@@ -31,7 +31,7 @@ A shared web app for planning a comms rack at PG International and fitting new M
 
 - **Patch leads look like real cables.** `drawLeads()` redraws each rack's `svg.leads` in pixels after `renderRack()`, and again on resize via a ResizeObserver. Each lead gets a shadow, a dark edge, a coloured jacket, a sheen, and an RJ45 plug and boot at each end. The route and length maths in `leadRoute()` are unchanged.
 - **Own equipment.** The shared state has `kit: [{id: 'c…', name, look, h}]`. `normalize()` calls `registerKit()`, which adds these into the catalogue `T` (built-in types are listed in `BUILTIN`). `LOOKS` maps each look to a draw style, and fixes the height for the styles that have ports.
-- **Build type and photo.** The shared state has `build: 'takeover' | 'new'` and `photo: <id> | null`. In shared mode the photo goes to `PUT/GET/DELETE /api/photo`, stored as `data/photo.jpg`, and the server accepts JPEG only. In local mode it's a data URL in `localStorage` (`pgi-rack-planner-photo`). The built-in `rack-photo.jpg` was removed on 2026-12-03, but it's still in git history.
+- **Build type and photo.** The shared state has `build: 'takeover' | 'new'` and `photo: <id> | null`. In shared mode the photo goes to `PUT/GET/DELETE /api/photo`, stored as `data/photo.jpg`, and the server accepts JPEG only. In local mode it's a data URL in `localStorage` (`pgi-rack-planner-photo`). The built-in `rack-photo.jpg` was removed on 2026-12-03 and stripped from git history, with main and v1.0 force-pushed.
 
 ## Gotchas
 
