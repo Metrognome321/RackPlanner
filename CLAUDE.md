@@ -3,6 +3,7 @@
 A shared web app for planning a comms rack at PG International and fitting new Meraki kit. The team works in one live layout from their browsers. `HANDOVER.md` has the full background: what the app does, the quote gaps, the data model, the lead-length maths and ideas not built yet. Read it before changing anything.
 
 - **Repo:** `Metrognome321/RackPlanner` (private), branch `main`. Commit and push every change.
+- **Pushing:** the remote is SSH (`git@github.com:Metrognome321/RackPlanner.git`), using `~/.ssh/id_ed25519_github` via the `github.com` entry in `~/.ssh/config`. The gh token has no `workflow` scope, so pushes over HTTPS that touch `.github/workflows/` get rejected.
 - **Source of truth:** this repo. The claude.ai artifact "Comms Rack Planner" is an older local-only copy.
 
 ## Running it
@@ -17,13 +18,14 @@ A shared web app for planning a comms rack at PG International and fitting new M
 - **Locally:** `.venv\Scripts\pyinstaller --onefile --name RackPlanner --add-data "static;static" app.py` puts the exe in `dist\` (git-ignored). Keep `--specpath` on D:, because PyInstaller fails if the spec and the source are on different drives.
 - **CI:** `.github/workflows/build-exe.yml` builds on every push to `main` and uploads the `RackPlanner-exe` artifact. A `v*` tag also attaches the exe to a GitHub Release.
 - **Onefile runs as two processes,** a bootloader and a server child. Killing the bootloader's PID leaves the server running, so stop it by name (`Stop-Process -Name RackPlanner`).
-- **Pushing workflow files** needs the `workflow` scope on the gh token: `gh auth refresh -h github.com -s workflow`.
 
 ## Verified (2026-12-03)
 
 - **From source:** the page loads, a port edit and placing a unit from the tray both save to `layout.json` and survive a reload, and history snapshots are written.
 - **API:** a stale version gets a 409, a newer `since` gets a 204, a bad body gets a 400, and path traversal gets a 404.
 - **Local exe:** it serves the bundled page and writes `data\` next to the exe.
+- **CI:** the first run (47108667880) went green in about 1 minute, including the smoke test. The artifact's exe started in 1 s, placed a unit, saved to `data\` next to the exe and survived a reload.
+- **CI warning:** checkout@v4, setup-python@v5 and upload-artifact@v4 target Node 20, which is deprecated. They still run, forced onto Node 24.
 
 ## Gotchas
 
