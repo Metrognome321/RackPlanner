@@ -49,7 +49,6 @@ It's a web app for planning an existing comms rack at PG International and fitti
 |---|---|
 | `app.py` | Flask app served by Waitress. Serves `static/` and the shared layout API. Works frozen (PyInstaller) or from source. |
 | `static/index.html` | The whole front end: one file with inline CSS and JS, and no build step or libraries (Google Fonts only). |
-| `static/rack-photo.jpg` | David's photo of the rack, with EXIF/GPS stripped. |
 | `run.bat` | Creates `.venv`, installs requirements and runs `app.py`. |
 | `requirements.txt` | flask 3.0.3, waitress 3.0.0 |
 | `.github/workflows/build-exe.yml` | Builds `RackPlanner.exe` with PyInstaller 6.11.1 (`--onefile --add-data "static;static"`), smoke-tests it and uploads it. On `v*` tags it attaches the exe to a release. |

@@ -149,7 +149,16 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .ed{display:grid;gap:10px}
 .ed .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .ed .pos{font:600 15px "IBM Plex Sans Condensed";color:var(--mute)}
-.photo img{width:100%;max-width:260px;border-radius:8px;display:block}
+.photo img{width:100%;max-height:440px;object-fit:contain;border-radius:8px;display:block;background:var(--bg)}
+.photo .ph{display:grid;place-items:center;min-height:120px;border:2px dashed var(--line);border-radius:8px;color:var(--mute);font-size:14px;text-align:center;padding:12px}
+.photo[hidden]{display:none}
+.pal.mine{border-style:dashed}
+.ownf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) 5.5em auto;gap:10px;align-items:end;margin-top:10px}
+.ownf input,.ownf select{width:100%}
+.mine-list{display:grid;gap:6px;margin-top:10px}
+.mine-list div{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 12px;font-size:14px}
+.mine-list small{color:var(--mute)}
+@media(max-width:600px){.ownf{grid-template-columns:minmax(0,1fr) 5.5em}.ownf label:first-child,.ownf label:nth-child(2){grid-column:1/-1}}
 textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;font:13px/1.4 ui-monospace,monospace}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .hd{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -182,8 +191,7 @@ body.leadmode .pa i[data-p]{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{filter:brightness(1.5)}}
 @media(prefers-reduced-motion:reduce){body.leadmode .pa i[data-p]{animation:none}}
 svg.leads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
-svg.leads path{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-svg.leads circle{vector-effect:non-scaling-stroke}
+svg.leads .cb{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .leadbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:65;display:flex;gap:12px;align-items:center;background:var(--sel);color:#04101f;padding:8px 8px 8px 16px;border-radius:10px;font-weight:600;box-shadow:0 10px 24px -10px #000a;max-width:calc(100vw - 24px)}
 .leadbar[hidden]{display:none}
 .leadbar button{background:#04101f;color:#fff;border-color:#04101f}
@@ -215,7 +223,7 @@ ul.pts li{margin-bottom:8px}
 <header class="top">
   <div>
     <h1>Comms rack plan</h1>
-    <p class="sub">The rack from your photo, drawn to scale by U. Drag units to move them, drag the new Meraki kit in from the tray, and mark anything that's coming out. The layout is estimated from the photo, so correct anything that doesn't match.</p>
+    <p class="sub">The rack drawn to scale by U. Drag units to move them, drag new kit in from the tray, and mark anything that's coming out.</p>
   </div>
   <div class="hd"><span class="sync" id="sync">Loading…</span><nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav></div>
 </header>
@@ -236,10 +244,11 @@ ul.pts li{margin-bottom:8px}
           <button id="b-delrack" class="danger">Delete rack</button>
           <label class="chk2"><input type="checkbox" id="r-all">Show all racks</label>
         </div>
+        <label class="f" style="margin-top:12px">Build type<select id="r-build"><option value="takeover">Taking over an existing rack</option><option value="new">New build</option></select></label>
         <div class="tools" style="margin-top:12px">
           <button class="pri" id="b-undo">Undo</button>
           <button id="b-clear">Take out removals</button>
-          <button id="b-reset">Reset to photo</button>
+          <button id="b-reset">Reset layout</button>
         </div>
         <dl class="stats" id="stats" style="margin-top:14px"></dl>
         <div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
@@ -278,11 +287,23 @@ ul.pts li{margin-bottom:8px}
         <h2>Add equipment</h2>
         <div class="pals" id="pals"></div>
         <p class="note">Drag onto the rack or tray, or tap to add it to the tray.</p>
+        <details id="own-d"><summary>Add your own equipment</summary>
+          <p class="note" style="margin:0">Anything that isn't in the list above. It's saved with the layout, so everyone sees it.</p>
+          <div class="ownf">
+            <label class="f">Name<input id="k-name" maxlength="40" placeholder="e.g. Synology RS822+"></label>
+            <label class="f">Looks like<select id="k-look"></select></label>
+            <label class="f">Height (U)<input id="k-h" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
+            <button id="k-add" class="pri">Add</button>
+          </div>
+          <div class="mine-list" id="k-mine"></div>
+        </details>
       </div>
 
-      <div class="card photo">
-        <h2>Your photo</h2>
-        <img src="rack-photo.jpg" alt="Photo of the existing comms rack: rows of patch panels and cable managers with red, green and purple patch leads">
+      <div class="card photo" id="photo-card">
+        <h2>Photo of the existing rack</h2>
+        <div id="photo-box"></div>
+        <div class="tools" style="margin-top:10px"><button id="photo-up">Upload a photo</button><button id="photo-rm" class="danger">Remove photo</button><input type="file" id="photo-in" accept="image/*" hidden></div>
+        <p class="note">Optional. Keep a photo of the rack you're taking over next to the plan. It's shrunk before upload, and phone location data is dropped.</p>
       </div>
 
       <div class="card">
@@ -386,7 +407,7 @@ ul.pts li{margin-bottom:8px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const KEY='pgi-rack-planner-v3',ME='pgi-rack-planner-me',CUR='pgi-rack-planner-cur',ALL='pgi-rack-planner-all';
+const KEY='pgi-rack-planner-v3',ME='pgi-rack-planner-me',CUR='pgi-rack-planner-cur',ALL='pgi-rack-planner-all',PHOTO='pgi-rack-planner-photo';
 const clampSize=n=>Math.max(4,Math.min(60,parseInt(n,10)||42));
 const T={
   patch24:{name:'Patch panel 24-port',h:1,draw:'patch',ports:24,pre:'PP-'},
@@ -406,6 +427,31 @@ const T={
   server1:{name:'Server 1U',h:1,draw:'server',pre:'Server '},
   server2:{name:'Server 2U',h:2,draw:'server',pre:'Server '}
 };
+const BUILTIN=Object.keys(T);
+// What a custom unit can look like. h fixes the height where the drawing (and port geometry) needs it.
+const LOOKS={
+  switch:{n:'Switch (48 ports + 4 SFP)',draw:'switch',h:1},
+  mx:{n:'Router or firewall (8 ports + 2 SFP)',draw:'mx',h:1},
+  patch24:{n:'Patch panel 24-port',draw:'patch',ports:24,h:1},
+  patch48:{n:'Patch panel 48-port',draw:'patch',ports:48,h:2},
+  server:{n:'Server, NAS or appliance',draw:'server'},
+  ups:{n:'UPS',draw:'ups'},
+  pdu:{n:'PDU',draw:'pdu',h:1},
+  fibre:{n:'Fibre panel',draw:'fibre',h:1},
+  mgr:{n:'Cable manager',draw:'mgr'},
+  shelf:{n:'Shelf',draw:'shelf'},
+  blank:{n:'Plain front',draw:'blank'}
+};
+const kitPre=n=>{const w=String(n).trim().split(/\s+/)[0]||'Unit';return w.slice(0,12)+'-'};
+function cleanKit(a){
+  return (Array.isArray(a)?a:[]).filter(k=>k&&/^c[a-z0-9]{1,20}$/.test(k.id)&&LOOKS[k.look]).slice(0,100)
+    .map(k=>({id:k.id,name:String(k.name||'Device').slice(0,40)||'Device',look:k.look,h:LOOKS[k.look].h||Math.max(1,Math.min(10,parseInt(k.h,10)||1))}));
+}
+// Put the layout's custom kit into the catalogue T, replacing any from a previous layout.
+function registerKit(kit){
+  for(const k of Object.keys(T))if(!BUILTIN.includes(k))delete T[k];
+  for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1}}
+}
 const STATUS={keep:'Keep',maybe:'Keep?',remove:'Remove',new:'New'};
 const DEFAULT_KEY=[
   {id:'switch',n:'Switch',c:'#8a8d93',poe:false},
@@ -444,6 +490,8 @@ function cleanPorts(p){
 }
 function normalize(o){
   if(!o||!Array.isArray(o.devices))return null;
+  const kit=cleanKit(o.kit);registerKit(kit);
+  const build=o.build==='new'?'new':'takeover',photo=typeof o.photo==='string'&&/^[0-9a-z]{1,24}$/.test(o.photo)?o.photo:null;
   const key=Array.isArray(o.key)&&o.key.length?o.key.filter(k=>k&&k.id).map(k=>({id:String(k.id),n:String(k.n||'Device').slice(0,30),c:HEX.test(k.c)?k.c:'#888888',poe:!!k.poe})):DEFAULT_KEY.map(k=>({...k}));
   let racks=Array.isArray(o.racks)&&o.racks.length?o.racks.filter(r=>r&&r.id).map(r=>({id:String(r.id),name:String(r.name||'Rack').slice(0,30),size:clampSize(r.size)})):[];
   if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42)}];
@@ -456,11 +504,11 @@ function normalize(o){
   const ids=new Set(devices.map(d=>d.id));
   const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&e.p>=0&&e.p<52;
   const leads=(Array.isArray(o.leads)?o.leads:[]).filter(l=>l&&okEnd(l.a)&&okEnd(l.b)).map(l=>({id:String(l.id||nid()),a:{d:String(l.a.d),p:l.a.p},b:{d:String(l.b.d),p:l.b.p}}));
-  return {racks,devices,key,leads,sel:null};
+  return {racks,devices,key,leads,kit,build,photo,sel:null};
 }
-function initial(){
-  // top to bottom from U42, estimated from the photo; null = empty U
-  const rows=[['vent','Top vent','remove'],['brush','Brush 1','remove'],
+function initial(build){
+  // top to bottom from U42, estimated from a photo of the existing rack; null = empty U
+  const rows=build==='new'?[]:[['vent','Top vent','remove'],['brush','Brush 1','remove'],
     ['patch24','PP-01'],['patch24','PP-02'],['cablemgr2','CM-01'],
     ['patch24','PP-03'],['patch24','PP-04'],['cablemgr2','CM-02'],
     ['patch24','PP-05'],['patch24','PP-06'],['cablemgr2','CM-03'],
@@ -477,10 +525,9 @@ function initial(){
     top-=h;
   }
   const pp=l=>devices.find(d=>d.label===l);
-  pp('PP-01').ports={0:{t:'switch',note:''}};
-  pp('PP-02').ports={4:{t:'ap',note:''},9:{t:'phone',note:''}};
+  if(build!=='new'){pp('PP-01').ports={0:{t:'switch',note:''}};pp('PP-02').ports={4:{t:'ap',note:''},9:{t:'phone',note:''}}}
   [['mx85','MX85-1'],['mx85','MX85-2'],['ms150','MS150-1'],['ms150','MS150-2']].forEach(([type,label])=>devices.push({id:nid(),type,label,u:null,rack:null,status:'new',ports:{}}));
-  return {racks:[{id:'r1',name:'Comms rack',size:42}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],sel:null};
+  return {racks:[{id:'r1',name:'Comms rack',size:42}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],kit:[],build:build==='new'?'new':'takeover',photo:null,sel:null};
 }
 
 let S=null;
@@ -491,7 +538,7 @@ let cur=null,showAll=false;try{cur=localStorage.getItem(CUR);showAll=localStorag
 const R=()=>S.racks.find(r=>r.id===cur)||S.racks[0];
 const rackOf=id=>S.racks.find(r=>r.id===id);
 function setCur(id){cur=id;try{localStorage.setItem(CUR,id)}catch(e){}}
-const data=()=>({racks:S.racks,devices:S.devices,key:S.key,leads:S.leads});
+const data=()=>({racks:S.racks,devices:S.devices,key:S.key,leads:S.leads,kit:S.kit,build:S.build,photo:S.photo});
 let leadMode=null,showLeads=true;
 const snap=()=>{hist.push(JSON.stringify(data()));if(hist.length>80)hist.shift()};
 function rebuildPT(){PT=Object.fromEntries(S.key.map(k=>[k.id,{n:k.n,c:k.c,k:ink(k.c),poe:k.poe}]))}
@@ -604,10 +651,60 @@ const leadColour=l=>{for(const e of [l.a,l.b]){const d=byId(e.d);const v=d&&d.po
 const fmtM=m=>m<1?Math.round(m*1000)+' mm':m.toFixed(2)+' m';
 const fmtSize=m=>m<1?(m*100).toFixed(0)+' cm':m+' m';
 function leadSVG(r){
-  if(!showLeads)return '';const H=r.size*MMU;let s='';
-  (S.leads||[]).forEach(l=>{const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;const c=leadColour(l);
-    s+=`<path d="M${q.pts.map(p=>p[0].toFixed(1)+' '+(H-p[1]).toFixed(1)).join('L')}" stroke="#000" stroke-opacity=".55" style="stroke-width:6"/><path d="M${q.pts.map(p=>p[0].toFixed(1)+' '+(H-p[1]).toFixed(1)).join('L')}" stroke="${c}"/>`});
-  return s?`<svg class="leads" viewBox="0 0 ${WMM} ${H.toFixed(1)}" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`:'';
+  return showLeads&&(S.leads||[]).length?`<svg class="leads" data-rack="${esc(r.id)}" aria-hidden="true"></svg>`:'';
+}
+// Shade a #rrggbb colour towards black (f<0) or white (f>0).
+function shade(h,f){const n=parseInt(String(h).slice(1),16)||0,m=f<0?0:255,a=Math.abs(f),c=v=>Math.round(v+(m-v)*a);return `rgb(${c(n>>16)},${c(n>>8&255)},${c(n&255)})`}
+// Smooth path through route points: straight runs with rounded corners (bend radius rr).
+function roundPath(pts,rr){
+  let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=1;i<pts.length-1;i++){
+    const [px,py]=pts[i-1],[x,y]=pts[i],[nx,ny]=pts[i+1];
+    const l1=Math.hypot(x-px,y-py),l2=Math.hypot(nx-x,ny-y);if(!l1||!l2)continue;
+    const k=Math.min(rr,l1/2,l2/2),ax=x+(px-x)/l1*k,ay=y+(py-y)/l1*k,bx=x+(nx-x)/l2*k,by=y+(ny-y)/l2*k;
+    d+=`L${ax.toFixed(1)} ${ay.toFixed(1)}Q${x.toFixed(1)} ${y.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+  }
+  const e=pts[pts.length-1];return d+`L${e[0].toFixed(1)} ${e[1].toFixed(1)}`;
+}
+// Draw the leads in each rack in real pixels, once the rack has been laid out.
+function drawLeads(){
+  for(const sv of document.querySelectorAll('#racks svg.leads')){
+    const r=rackOf(sv.dataset.rack),sl=sv.parentElement,w=sl.clientWidth,h=sl.clientHeight;if(!r||!w||!h)continue;
+    const top=r.size*MMU,sx=w/WMM,sy=h/top,u=MMU*sy,P=q=>[q[0]*sx,(top-q[1])*sy];
+    const cw=Math.max(3,u*.17),bl=u*.42;let s='';
+    (S.leads||[]).forEach(l=>{const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
+      const c=leadColour(l),pts=q.pts.map(P),n=pts.length;
+      // which way the cable leaves each plug: towards the next route point, or downwards if level
+      let da=Math.sign(pts[1][1]-pts[0][1]),db=Math.sign(pts[n-2][1]-pts[n-1][1]);
+      if(n===4&&Math.abs(pts[0][1]-pts[3][1])<1){da=1;db=1}
+      if(!da)da=Math.sign(pts[n-1][1]-pts[0][1])||1;if(!db)db=-da;
+      const end=(e,dir)=>{const d=byId(e.d),g=portGeo(d,e.p),x=(g.x+g.w/2)*sx,y0=(top-((d.u-1)*MMU+g.y1))*sy,y1=(top-((d.u-1)*MMU+g.y0))*sy,pw=g.w*sx;
+        return {x,y0,y1,pw,ey:(dir>0?y1:y0)+dir*bl,dir}};
+      const A=end(l.a,da),B=end(l.b,db);
+      let path;
+      if(n===4){// direct: an S-curve (or a hanging loop when both ports are level)
+        const k=Math.max(Math.abs(B.ey-A.ey)*.55,u*.9);
+        path=`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+da*k).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+db*k).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
+      }else{const p2=pts.slice();p2[0]=[A.x,A.ey];p2[n-1]=[B.x,B.ey];path=roundPath(p2,u*.75)}
+      // cable: shadow, dark edge, coloured jacket, sheen
+      s+=`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".5" stroke-width="${(cw+2).toFixed(1)}" transform="translate(1.5 2.5)" filter="url(#ldsh-${esc(r.id)})"/>`
+        +`<path class="cb" d="${path}" stroke="${shade(c,-.55)}" stroke-width="${(cw+1.4).toFixed(1)}"/>`
+        +`<path class="cb" d="${path}" stroke="${c}" stroke-width="${cw.toFixed(1)}"/>`
+        +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".32" stroke-width="${(cw*.3).toFixed(1)}"/>`;
+      // plug and boot at each end
+      for(const E of [A,B]){
+        const edge=E.dir>0?E.y1:E.y0,bw=Math.max(E.pw*.95,cw+2),tw=cw*1.25,ex=E.ey;
+        s+=`<path d="M${(E.x-bw/2).toFixed(1)} ${edge.toFixed(1)}L${(E.x+bw/2).toFixed(1)} ${edge.toFixed(1)}L${(E.x+tw/2).toFixed(1)} ${ex.toFixed(1)}L${(E.x-tw/2).toFixed(1)} ${ex.toFixed(1)}Z" fill="${shade(c,-.12)}" stroke="${shade(c,-.6)}" stroke-width=".8" stroke-linejoin="round"/>`;
+        for(const f of [.35,.65]){const y=edge+(ex-edge)*f,hw=(bw+(tw-bw)*f)/2-.8;s+=`<path d="M${(E.x-hw).toFixed(1)} ${y.toFixed(1)}H${(E.x+hw).toFixed(1)}" stroke="${shade(c,-.45)}" stroke-width=".8"/>`}
+        const hx=E.x-E.pw/2-.7,hy=E.y0-.7,hw=E.pw+1.4,hh=E.y1-E.y0+1.4;
+        s+=`<rect x="${hx.toFixed(1)}" y="${hy.toFixed(1)}" width="${hw.toFixed(1)}" height="${hh.toFixed(1)}" rx="1.2" fill="#dfe5ea" fill-opacity=".93" stroke="#00000099" stroke-width=".7"/>`
+          +`<rect x="${(E.x-E.pw*.3).toFixed(1)}" y="${(E.dir>0?E.y0+hh*.12:E.y1-hh*.12-1.4).toFixed(1)}" width="${(E.pw*.6).toFixed(1)}" height="1.4" fill="#c9a43a"/>`
+          +`<rect x="${(E.x-E.pw*.18).toFixed(1)}" y="${(E.y0+hh*.38).toFixed(1)}" width="${(E.pw*.36).toFixed(1)}" height="${(hh*.3).toFixed(1)}" rx=".6" fill="${shade(c,-.1)}" fill-opacity=".8"/>`;
+      }
+    });
+    sv.setAttribute('viewBox',`0 0 ${w} ${h}`);
+    sv.innerHTML=`<defs><filter id="ldsh-${esc(r.id)}" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>${s}`;
+  }
 }
 function leadAt(d,p){return (S.leads||[]).find(l=>(l.a.d===d&&l.a.p===p)||(l.b.d===d&&l.b.p===p))}
 function otherEnd(l,d,p){return l.a.d===d&&l.a.p===p?l.b:l.a}
@@ -633,7 +730,7 @@ function setLeadMode(m){
   renderRack();
 }
 function renderRack(){
-  const el=$('#racks');el.innerHTML=(showAll?S.racks:[R()]).map(rackHTML).join('');
+  const el=$('#racks');el.innerHTML=(showAll?S.racks:[R()]).map(rackHTML).join('');drawLeads();
   el.classList.toggle('all',showAll);$('.plan').classList.toggle('all',showAll&&S.racks.length>1);
   const c=R();
   $('#rtabs').innerHTML=S.racks.map(r=>`<button data-cur="${esc(r.id)}" aria-pressed="${r.id===c.id}">${esc(r.name)} <span style="opacity:.7">${r.size}U</span></button>`).join('');
@@ -695,11 +792,31 @@ function renderCounts(){
   const sw=S.devices.filter(d=>d.type==='ms150'&&d.status!=='remove').length*48;
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${sw} PoE ports</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,sw-total)} <small>on ${sw/48} × MS150</small></dd></div>`;
 }
-function paint(){renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads()}
+function paint(){renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPals();renderBuild()}
 function render(){paint();save()}
 function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads()}
 
-$('#pals').innerHTML=Object.entries(T).map(([k,t])=>`<div class="pal${t.meraki?' meraki':''}" data-tpl="${k}" tabindex="0" role="button">${esc(t.name)}<b>${t.h}U</b></div>`).join('');
+function renderPals(){
+  $('#pals').innerHTML=Object.entries(T).map(([k,t])=>`<div class="pal${t.meraki?' meraki':''}${t.custom?' mine':''}" data-tpl="${esc(k)}" tabindex="0" role="button">${esc(t.name)}<b>${t.h}U</b></div>`).join('');
+  $('#k-mine').innerHTML=S.kit.map(k=>{const n=S.devices.filter(d=>d.type===k.id).length;
+    return `<div><span>${esc(k.name)} <small>${k.h}U · ${esc(LOOKS[k.look].n)}${n?` · ${n} in use`:''}</small></span><button data-kitdel="${esc(k.id)}" aria-label="Remove ${esc(k.name)} from the list">✕</button></div>`}).join('');
+}
+$('#k-look').innerHTML=Object.entries(LOOKS).map(([k,l])=>`<option value="${k}">${esc(l.n)}</option>`).join('');
+function syncLook(){const L=LOOKS[$('#k-look').value];$('#k-h').disabled=!!L.h;if(L.h)$('#k-h').value=L.h}
+$('#k-look').addEventListener('change',syncLook);syncLook();
+$('#k-add').onclick=()=>{
+  const name=$('#k-name').value.trim(),look=$('#k-look').value;
+  if(!name){toast('Give it a name first');$('#k-name').focus();return}
+  if(Object.values(T).some(t=>t.name.toLowerCase()===name.toLowerCase())){toast(`There's already a "${name}" in the list`);return}
+  const k=cleanKit([{id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value}])[0];
+  snap();S.kit.push(k);registerKit(S.kit);$('#k-name').value='';render();toast(`${k.name} added. Drag it onto the rack or tap it.`);
+};
+$('#k-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('#k-add').click()});
+$('#k-mine').addEventListener('click',e=>{const b=e.target.closest('[data-kitdel]');if(!b)return;
+  const k=S.kit.find(x=>x.id===b.dataset.kitdel);if(!k)return;
+  const n=S.devices.filter(d=>d.type===k.id).length;
+  if(n){toast(`${n} ${k.name} unit${n>1?'s are':' is'} still in the plan. Delete ${n>1?'them':'it'} first.`);return}
+  snap();S.kit=S.kit.filter(x=>x!==k);registerKit(S.kit);render();toast(`${k.name} removed from the list`)});
 
 function newDev(type,rid,u){
   const t=T[type],n=S.devices.filter(d=>T[d.type].pre===t.pre).length+1;
@@ -779,6 +896,7 @@ $('#pick-lead').addEventListener('click',e=>{
 });
 $('#b-lead').onclick=()=>{if(pick)closePicker();setLeadMode({a:null})};
 $('#lead-cancel').onclick=()=>setLeadMode(null);
+if(window.ResizeObserver)new ResizeObserver(()=>drawLeads()).observe($('#racks'));else addEventListener('resize',drawLeads);
 $('#show-leads').addEventListener('change',e=>{showLeads=e.target.checked;renderRack()});
 $('#leads').addEventListener('click',e=>{const b=e.target.closest('[data-lrm]');if(!b)return;snap();S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render()});
 $('#pick-note').addEventListener('focus',()=>snap());
@@ -881,7 +999,42 @@ document.addEventListener('keydown',e=>{
 });
 function undo(){const v=hist.pop();if(!v){toast('Nothing to undo');return}const n=normalize(JSON.parse(v));if(!n)return;const sel=S.sel;S=n;S.sel=byId(sel)?sel:null;if(pick){pick=null;$('#pick').hidden=true}rebuildPT();render()}
 $('#b-undo').onclick=undo;
-$('#b-reset').onclick=()=>{snap();const key=S.key;S=initial();S.key=key;setCur('r1');rebuildPT();render();toast('Reset to the photo layout with one rack (your key is kept). Undo to go back.')};
+$('#b-reset').onclick=()=>{snap();const {key,kit,build,photo}=S;S=initial(build);Object.assign(S,{key,kit,build,photo});registerKit(kit);setCur('r1');rebuildPT();render();
+  toast((build==='new'?'Reset to an empty rack with the new kit in the tray':'Reset to the starting layout of the existing rack')+'. Your key and own equipment are kept. Undo to go back.')};
+function renderBuild(){
+  const tk=S.build!=='new';$('#r-build').value=S.build;$('#photo-card').hidden=!tk;
+  $('#b-reset').title=tk?'Back to the starting layout of the existing rack':'Back to an empty rack with the new kit in the tray';
+  if(!tk)return;
+  const box=$('#photo-box');let src=null;
+  if(S.photo){if(remote)src='api/photo?v='+S.photo;else{try{src=localStorage.getItem(PHOTO)}catch(e){}}}
+  if(box.dataset.src===(src||''))return;box.dataset.src=src||'';
+  box.innerHTML=src?`<img src="${esc(src)}" alt="Photo of the existing rack">`:'<div class="ph">No photo yet. Upload one to keep it next to the plan.</div>';
+  const im=box.querySelector('img');if(im)im.onerror=()=>{box.innerHTML='<div class="ph">The photo is missing. Upload it again.</div>'};
+  $('#photo-rm').hidden=!src;$('#photo-up').textContent=src?'Replace photo':'Upload a photo';
+}
+$('#r-build').addEventListener('change',e=>{snap();S.build=e.target.value==='new'?'new':'takeover';render();
+  toast(S.build==='new'?'New build: the photo card is hidden. Reset layout now starts from an empty rack.':'Takeover build: you can add a photo of the existing rack.')});
+// Shrink to at most 2000 px on the long side and re-encode as JPEG, which also drops EXIF and GPS.
+function shrinkPhoto(file){return new Promise((ok,bad)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    c.toBlob(b=>b?ok({blob:b,canvas:c}):bad(new Error('encode')),'image/jpeg',.85)};
+  im.onerror=()=>{URL.revokeObjectURL(url);bad(new Error('read'))};im.src=url})}
+$('#photo-up').onclick=()=>$('#photo-in').click();
+$('#photo-in').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  let sh;try{sh=await shrinkPhoto(f)}catch(err){toast("That file couldn't be read as a picture");return}
+  try{
+    if(remote){const r=await fetch('api/photo',{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:sh.blob});if(!r.ok)throw new Error(String(r.status));S.photo=(await r.json()).id}
+    else{let u=sh.canvas.toDataURL('image/jpeg',.7);if(u.length>3e6){const c=document.createElement('canvas'),k=1200/Math.max(sh.canvas.width,sh.canvas.height);c.width=sh.canvas.width*k;c.height=sh.canvas.height*k;c.getContext('2d').drawImage(sh.canvas,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',.7)}
+      localStorage.setItem(PHOTO,u);S.photo='l'+Date.now().toString(36)}
+  }catch(err){toast("The photo couldn't be saved. Try a smaller one.");return}
+  render();toast('Photo saved');
+});
+$('#photo-rm').onclick=async()=>{
+  try{if(remote){const r=await fetch('api/photo',{method:'DELETE'});if(!r.ok)throw new Error(String(r.status))}else localStorage.removeItem(PHOTO)}catch(err){toast("The photo couldn't be removed");return}
+  S.photo=null;render();toast('Photo removed');
+};
 $('#b-clear').onclick=()=>{const n=S.devices.filter(d=>d.status==='remove').length;if(!n){toast('Nothing is marked Remove');return}snap();S.devices=S.devices.filter(d=>d.status!=='remove');if(!byId(S.sel))S.sel=null;render();toast(`Took out ${n} unit${n>1?'s':''}`)};
 /* ---- racks ---- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cur]');if(!b)return;setCur(b.dataset.cur);renderRack();renderStats()});

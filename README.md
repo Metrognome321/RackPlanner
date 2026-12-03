@@ -41,6 +41,18 @@ In that case, add the rule through policy.
 To use another port, set `RACK_PORT` before starting, e.g. `set RACK_PORT=8090` in
 `run.bat` above the `python app.py` line, and open that port in the firewall instead.
 
+## Build type, photo and your own equipment
+
+- **Build type** (under the rack settings): "Taking over an existing rack" or "New build".
+  Reset layout goes back to the estimated existing rack for a takeover, or to an empty rack
+  with the new kit in the tray for a new build.
+- **Photo of the existing rack** (takeover builds only): upload one to keep it next to the plan.
+  The page shrinks it to 2000 px and re-encodes it as JPEG, which drops phone location data.
+  It's stored as `data/photo.jpg` and everyone sees it.
+- **Add your own equipment** (under Add equipment): give it a name, pick what it looks like
+  (switch, router or firewall, patch panel, server, UPS and so on) and its height. It's saved
+  with the layout, so the whole team gets it. Remove it from the list once no unit uses it.
+
 ## Planning patch leads
 
 Press **Plan a lead**, click a patch panel port, then a switch or MX port (or another patch port).
@@ -51,6 +63,7 @@ estimated" in the page to see the assumptions.
 ## Data and backups
 
 - `data/layout.json` is the current shared layout.
+- `data/photo.jpg` is the uploaded rack photo, if there is one.
 - `data/history/` keeps the last 200 saves (`layout-000123.json`). To roll back,
   stop the server, copy the history file you want over `layout.json`, and start it again.
 - "Copy layout" / "Paste a layout" in the page also work for ad-hoc backups.

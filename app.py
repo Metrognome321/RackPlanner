@@ -15,7 +15,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
 FROZEN = getattr(sys, "frozen", False)
 # When built as RackPlanner.exe, data lives next to the exe and the page is bundled inside it.
@@ -24,6 +24,8 @@ STATIC = Path(getattr(sys, "_MEIPASS", BASE)) / "static"
 DATA = BASE / "data"
 HIST = DATA / "history"
 FILE = DATA / "layout.json"
+PHOTO = DATA / "photo.jpg"
+MAX_PHOTO = 6 * 1024 * 1024
 KEEP_HISTORY = 200
 PORT = int(os.environ.get("RACK_PORT", "8080"))
 
@@ -31,7 +33,7 @@ DATA.mkdir(exist_ok=True)
 HIST.mkdir(exist_ok=True)
 
 app = Flask(__name__, static_folder=None)
-app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # 2 MB is plenty for a layout
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # a layout is small; a photo is shrunk by the page first
 lock = threading.Lock()
 
 
@@ -88,6 +90,37 @@ def put_layout():
         }
         write_doc(new)
     return jsonify({k: new[k] for k in ("version", "saved_by", "saved_at")})
+
+
+@app.get("/api/photo")
+def get_photo():
+    if not PHOTO.exists():
+        abort(404)
+    resp = send_file(PHOTO, mimetype="image/jpeg")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.put("/api/photo")
+def put_photo():
+    body = request.get_data(cache=False)
+    if len(body) > MAX_PHOTO or not body.startswith(b"\xff\xd8\xff"):
+        abort(400)  # the page always sends a JPEG
+    with lock:
+        tmp = PHOTO.with_suffix(".tmp")
+        tmp.write_bytes(body)
+        os.replace(tmp, PHOTO)
+    return jsonify({"id": format(int(time.time() * 1000), "x")})
+
+
+@app.delete("/api/photo")
+def delete_photo():
+    with lock:
+        try:
+            PHOTO.unlink()
+        except FileNotFoundError:
+            pass
+    return "", 204
 
 
 @app.get("/")
