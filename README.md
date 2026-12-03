@@ -53,6 +53,14 @@ To use another port, set `RACK_PORT` before starting, e.g. `set RACK_PORT=8090` 
   (switch, router or firewall, patch panel, server, UPS and so on) and its height. It's saved
   with the layout, so the whole team gets it. Remove it from the list once no unit uses it.
 
+## Topology tab
+
+The diagram is suggested from the kit that's actually installed in the racks. Kit in the tray, or marked
+Remove, isn't counted. It follows the rack as you change it. Drag boxes to move them. Click a box to rename
+it, connect it to another box or hide it. Click a line to label it or remove it. "Add box" adds your own,
+for example an ISP switch. Your changes are saved with the layout, and "Reset to suggestion" clears them.
+"Kit going in" and "Suggestions" are worked out from installed kit too, and there's a notes box for the team.
+
 ## Planning patch leads
 
 Press **Plan a lead**, click a patch panel port, then a switch or MX port (or another patch port).

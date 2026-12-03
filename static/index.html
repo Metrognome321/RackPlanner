@@ -207,6 +207,11 @@ svg.leads .cb{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .scroll{overflow-x:auto}
 .topo svg{display:block;width:100%;min-width:720px;height:auto}
 .topo svg text{font-family:"IBM Plex Sans Condensed",sans-serif;fill:var(--ink)}
+#tp-svg{user-select:none;-webkit-user-select:none}
+#tp-svg .tn{cursor:grab;touch-action:none}
+#tp-svg .tl{cursor:pointer}
+#tp-svg text{pointer-events:none}
+#tp-notes{min-height:110px;font:15px/1.45 "IBM Plex Sans",sans-serif;color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--mute);font-size:14px}
@@ -323,71 +328,19 @@ ul.pts li{margin-bottom:8px}
 
 <section class="view" id="v-topo" hidden>
   <div class="topo">
-    <div class="card scroll">
-      <h2>How the new kit connects</h2>
-      <svg viewBox="0 0 960 660" role="img" aria-label="Topology: ISP feed to an MX85 warm-spare pair, down to a stack of two MS150 switches, through the existing patch panels to four CW9164I access points and desk points">
-        <defs>
-          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8d8c86"/></marker>
-        </defs>
-        <g fill="none" stroke="#8d8c86" stroke-width="2.5">
-          <path d="M480 74V112"/>
-          <path d="M480 162V196"/>
-          <path d="M420 236L340 272"/><path d="M540 236L620 272"/>
-          <path d="M432 302H528" stroke-dasharray="6 6"/>
-          <path d="M340 336L410 396"/><path d="M620 336L550 448"/>
-          <path d="M480 494V528"/>
-          <path d="M400 568L160 604"/><path d="M440 568L300 604"/><path d="M520 568L440 604"/><path d="M560 568L580 604"/><path d="M600 568L780 600"/>
-        </g>
-        <path d="M640 408C690 408 690 456 640 456" fill="none" stroke="var(--new)" stroke-width="4"/>
-        <g>
-          <rect x="400" y="28" width="160" height="46" rx="23" fill="var(--card)" stroke="#8d8c86" stroke-width="2"/>
-          <text x="480" y="57" text-anchor="middle" font-size="17" font-weight="600">Internet</text>
-          <rect x="390" y="112" width="180" height="50" rx="8" fill="var(--card)" stroke="#8d8c86" stroke-width="2"/>
-          <text x="480" y="143" text-anchor="middle" font-size="16">ISP router / ONT</text>
-          <rect x="380" y="196" width="200" height="40" rx="8" fill="var(--card)" stroke="#8d8c86" stroke-width="2" stroke-dasharray="6 5"/>
-          <text x="480" y="221" text-anchor="middle" font-size="15">WAN split for warm spare</text>
-          <rect x="250" y="272" width="182" height="64" rx="8" fill="var(--card)" stroke="var(--new)" stroke-width="3"/>
-          <text x="341" y="300" text-anchor="middle" font-size="17" font-weight="600">MX85 · primary</text>
-          <text x="341" y="322" text-anchor="middle" font-size="14" fill-opacity=".7">Firewall / SD-WAN</text>
-          <rect x="528" y="272" width="182" height="64" rx="8" fill="var(--card)" stroke="var(--new)" stroke-width="3"/>
-          <text x="619" y="300" text-anchor="middle" font-size="17" font-weight="600">MX85 · warm spare</text>
-          <text x="619" y="322" text-anchor="middle" font-size="14" fill-opacity=".7">Takes over on failure</text>
-          <text x="480" y="294" text-anchor="middle" font-size="14" fill-opacity=".7">VRRP</text>
-          <rect x="320" y="388" width="320" height="106" rx="10" fill="var(--card)" stroke="var(--new)" stroke-width="3"/>
-          <rect x="340" y="396" width="280" height="24" rx="3" fill="#232427"/>
-          <text x="352" y="413" font-size="14" fill="#f3f3ef" style="fill:#f3f3ef">MS150-48LP-4G · switch 1</text>
-          <rect x="340" y="444" width="280" height="24" rx="3" fill="#232427"/>
-          <text x="352" y="461" font-size="14" style="fill:#f3f3ef">MS150-48LP-4G · switch 2</text>
-          <text x="480" y="486" text-anchor="middle" font-size="14" fill-opacity=".7">Stack · 370W PoE+ each</text>
-          <text x="698" y="436" font-size="14" fill-opacity=".75">Stack cables</text>
-          <text x="698" y="454" font-size="14" fill-opacity=".75">(order separately)</text>
-          <text x="352" y="364" font-size="14" fill-opacity=".75" text-anchor="end">1G uplink</text>
-          <text x="604" y="384" font-size="14" fill-opacity=".75">1G uplink</text>
-          <rect x="330" y="528" width="300" height="40" rx="6" fill="var(--card)" stroke="#8d8c86" stroke-width="2"/>
-          <text x="480" y="553" text-anchor="middle" font-size="15">Existing patch panels (kept)</text>
-        </g>
-        <g id="aps"></g>
-        <rect x="690" y="600" width="190" height="44" rx="8" fill="var(--card)" stroke="#8d8c86" stroke-width="2"/>
-        <text x="785" y="627" text-anchor="middle" font-size="15">Desks, phones, printers</text>
-      </svg>
+    <div class="card">
+      <h2>How the kit connects</h2>
+      <p class="note" style="margin:0 0 10px">Suggested from the kit installed in the racks, and it follows the rack as it changes. Drag boxes to move them. Click a box or a line to rename it, connect it or hide it.</p>
+      <div class="tools"><button id="tp-add">Add box</button><button id="tp-unhide" hidden>Show hidden</button><button id="tp-reset">Reset to suggestion</button></div>
+      <div class="scroll" style="margin-top:10px"><svg id="tp-svg" role="img" aria-label="Network topology suggested from the installed kit"></svg></div>
+      <div id="tp-ed" class="ed" style="margin-top:12px"></div>
     </div>
     <div class="card">
       <h2>Kit going in</h2>
-      <table>
-        <thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rack U</th></tr></thead>
-        <tbody>
-          <tr><td>Meraki MX85</td><td class="n">2</td><td class="n">2U</td></tr>
-          <tr><td>Meraki MS150-48LP-4G</td><td class="n">2</td><td class="n">2U</td></tr>
-          <tr><td>Catalyst 9164I AP (Meraki)</td><td class="n">4</td><td class="n">ceiling</td></tr>
-          <tr><td>Meraki rack mount kit</td><td class="n">2</td><td class="n">n/a</td></tr>
-        </tbody>
-      </table>
-      <ul class="pts">
-        <li>The new kit needs 4U, and a 1U cable manager under each switch makes cross-patching cleaner.</li>
-        <li>Both MX85s need their own WAN connection. With a single ISP port you'll need a small switch in front plus a spare public IP, or a second port from the ISP.</li>
-        <li>MS150 stacking cables don't come in the box, and they aren't on the quote.</li>
-        <li>The APs get PoE+ from the MS150s. They run fully on 802.3at, but the USB port stays off.</li>
-      </ul>
+      <div id="tp-kit"></div>
+      <h2 style="margin-top:18px">Suggestions</h2>
+      <ul class="pts" id="tp-hints"></ul>
+      <label class="f" style="margin-top:14px">Notes for the team<textarea id="tp-notes" maxlength="4000" placeholder="Quote gaps, licences, anything the team should know"></textarea></label>
     </div>
   </div>
 </section>
@@ -491,6 +444,7 @@ function cleanPorts(p){
 function normalize(o){
   if(!o||!Array.isArray(o.devices))return null;
   const kit=cleanKit(o.kit);registerKit(kit);
+  const topo=cleanTopo(o.topo),notes=typeof o.notes==='string'?o.notes.slice(0,4000):'';
   const build=o.build==='new'?'new':'takeover',photo=typeof o.photo==='string'&&/^[0-9a-z]{1,24}$/.test(o.photo)?o.photo:null;
   const key=Array.isArray(o.key)&&o.key.length?o.key.filter(k=>k&&k.id).map(k=>({id:String(k.id),n:String(k.n||'Device').slice(0,30),c:HEX.test(k.c)?k.c:'#888888',poe:!!k.poe})):DEFAULT_KEY.map(k=>({...k}));
   let racks=Array.isArray(o.racks)&&o.racks.length?o.racks.filter(r=>r&&r.id).map(r=>({id:String(r.id),name:String(r.name||'Rack').slice(0,30),size:clampSize(r.size)})):[];
@@ -504,7 +458,21 @@ function normalize(o){
   const ids=new Set(devices.map(d=>d.id));
   const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&e.p>=0&&e.p<52;
   const leads=(Array.isArray(o.leads)?o.leads:[]).filter(l=>l&&okEnd(l.a)&&okEnd(l.b)).map(l=>({id:String(l.id||nid()),a:{d:String(l.a.d),p:l.a.p},b:{d:String(l.b.d),p:l.b.p}}));
-  return {racks,devices,key,leads,kit,build,photo,sel:null};
+  return {racks,devices,key,leads,kit,build,photo,topo,notes,sel:null};
+}
+const TOPO0=()=>({pos:{},names:{},lab:{},hide:[],add:[],del:[],extra:[]});
+// Manual tweaks on top of the suggested topology: positions, names, line labels, hidden boxes, added/removed lines, own boxes.
+function cleanTopo(t){
+  const o=TOPO0();if(!t||typeof t!=='object')return o;
+  const id=v=>typeof v==='string'&&v.length>0&&v.length<=60,lk=v=>typeof v==='string'&&v.length<=121&&v.includes('|');
+  if(t.pos&&typeof t.pos==='object')for(const [k,v] of Object.entries(t.pos))if(id(k)&&Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))o.pos[k]=v.map(n=>Math.round(Math.max(0,Math.min(5000,n))));
+  if(t.names&&typeof t.names==='object')for(const [k,v] of Object.entries(t.names))if(id(k)&&typeof v==='string'&&v.trim())o.names[k]=v.slice(0,40);
+  if(t.lab&&typeof t.lab==='object')for(const [k,v] of Object.entries(t.lab))if(lk(k)&&typeof v==='string')o.lab[k]=v.slice(0,30);
+  if(Array.isArray(t.hide))o.hide=t.hide.filter(id).slice(0,200);
+  if(Array.isArray(t.del))o.del=t.del.filter(lk).slice(0,400);
+  if(Array.isArray(t.add))o.add=t.add.filter(l=>l&&id(l.a)&&id(l.b)&&l.a!==l.b).map(l=>({a:l.a,b:l.b})).slice(0,400);
+  if(Array.isArray(t.extra))o.extra=t.extra.filter(x=>x&&/^x[a-z0-9]{1,20}$/.test(x.id)).map(x=>({id:x.id,label:String(x.label||'Box').slice(0,40)||'Box'})).slice(0,60);
+  return o;
 }
 function initial(build){
   // top to bottom from U42, estimated from a photo of the existing rack; null = empty U
@@ -527,7 +495,7 @@ function initial(build){
   const pp=l=>devices.find(d=>d.label===l);
   if(build!=='new'){pp('PP-01').ports={0:{t:'switch',note:''}};pp('PP-02').ports={4:{t:'ap',note:''},9:{t:'phone',note:''}}}
   [['mx85','MX85-1'],['mx85','MX85-2'],['ms150','MS150-1'],['ms150','MS150-2']].forEach(([type,label])=>devices.push({id:nid(),type,label,u:null,rack:null,status:'new',ports:{}}));
-  return {racks:[{id:'r1',name:'Comms rack',size:42}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],kit:[],build:build==='new'?'new':'takeover',photo:null,sel:null};
+  return {racks:[{id:'r1',name:'Comms rack',size:42}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],kit:[],build:build==='new'?'new':'takeover',photo:null,topo:TOPO0(),notes:'',sel:null};
 }
 
 let S=null;
@@ -538,7 +506,7 @@ let cur=null,showAll=false;try{cur=localStorage.getItem(CUR);showAll=localStorag
 const R=()=>S.racks.find(r=>r.id===cur)||S.racks[0];
 const rackOf=id=>S.racks.find(r=>r.id===id);
 function setCur(id){cur=id;try{localStorage.setItem(CUR,id)}catch(e){}}
-const data=()=>({racks:S.racks,devices:S.devices,key:S.key,leads:S.leads,kit:S.kit,build:S.build,photo:S.photo});
+const data=()=>({racks:S.racks,devices:S.devices,key:S.key,leads:S.leads,kit:S.kit,build:S.build,photo:S.photo,topo:S.topo,notes:S.notes});
 let leadMode=null,showLeads=true;
 const snap=()=>{hist.push(JSON.stringify(data()));if(hist.length>80)hist.shift()};
 function rebuildPT(){PT=Object.fromEntries(S.key.map(k=>[k.id,{n:k.n,c:k.c,k:ink(k.c),poe:k.poe}]))}
@@ -575,7 +543,7 @@ function apply(doc){
   syncText(stamp(doc));
 }
 async function poll(){
-  if(!remote||dirty||drag||pick)return;
+  if(!remote||dirty||drag||pick||tdrag)return;
   const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea,select'))return;
   try{
     const r=await fetch('api/layout?since='+remote.version,{cache:'no-store'});
@@ -792,7 +760,7 @@ function renderCounts(){
   const sw=S.devices.filter(d=>d.type==='ms150'&&d.status!=='remove').length*48;
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${sw} PoE ports</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,sw-total)} <small>on ${sw/48} × MS150</small></dd></div>`;
 }
-function paint(){renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPals();renderBuild()}
+function paint(){renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPals();renderBuild();renderTopo()}
 function render(){paint();save()}
 function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads()}
 
@@ -999,7 +967,7 @@ document.addEventListener('keydown',e=>{
 });
 function undo(){const v=hist.pop();if(!v){toast('Nothing to undo');return}const n=normalize(JSON.parse(v));if(!n)return;const sel=S.sel;S=n;S.sel=byId(sel)?sel:null;if(pick){pick=null;$('#pick').hidden=true}rebuildPT();render()}
 $('#b-undo').onclick=undo;
-$('#b-reset').onclick=()=>{snap();const {key,kit,build,photo}=S;S=initial(build);Object.assign(S,{key,kit,build,photo});registerKit(kit);setCur('r1');rebuildPT();render();
+$('#b-reset').onclick=()=>{snap();const {key,kit,build,photo,topo,notes}=S;S=initial(build);Object.assign(S,{key,kit,build,photo,topo,notes});registerKit(kit);setCur('r1');rebuildPT();render();
   toast((build==='new'?'Reset to an empty rack with the new kit in the tray':'Reset to the starting layout of the existing rack')+'. Your key and own equipment are kept. Undo to go back.')};
 function renderBuild(){
   const tk=S.build!=='new';$('#r-build').value=S.build;$('#photo-card').hidden=!tk;
@@ -1068,8 +1036,169 @@ $('#b-load').onclick=()=>{
   snap();S=n;rebuildPT();render();toast('Layout loaded');
 };
 
-/* ---- topology APs ---- */
-$('#aps').innerHTML=[160,300,440,580].map((x,i)=>`<g><circle cx="${x}" cy="622" r="18" fill="var(--card)" stroke="var(--new)" stroke-width="3"/><path d="M${x-8} 618q8-8 16 0M${x-4} 623q4-4 8 0" fill="none" stroke="var(--new)" stroke-width="2.5"/><text x="${x+26}" y="618" font-size="14">CW9164I</text><text x="${x+26}" y="636" font-size="14" fill-opacity=".7">AP ${i+1}</text></g>`).join('');
+/* ---- topology: suggested from installed kit, with manual tweaks ---- */
+const lkey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+let tsel=null,tconnect=false,tdrag=null,tlive=null,tskipAt=0,tpos={};
+const installed=()=>S.devices.filter(d=>d.u!=null&&d.rack&&rackOf(d.rack)&&d.status!=='remove');
+function suggestTopo(){
+  const placed=installed(),N=[],L=[];
+  const by=dr=>placed.filter(d=>T[d.type].draw===dr).sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
+  const routers=by('mx'),switches=by('switch'),servers=by('server'),panels=by('patch');
+  if(!routers.length&&!switches.length&&!servers.length)return {N,L};
+  const dev=(d,tier)=>N.push({id:d.id,label:d.label||T[d.type].name,sub:T[d.type].name,tier,kind:d.status});
+  if(routers.length){
+    N.push({id:'inet',label:'Internet',tier:0,kind:'ext',pill:1},{id:'isp',label:'ISP router / ONT',tier:1,kind:'ext'});L.push({a:'inet',b:'isp'});
+    routers.forEach(r=>{dev(r,2);L.push({a:'isp',b:r.id})});
+    for(let i=1;i<routers.length;i++)L.push({a:routers[i-1].id,b:routers[i].id,dash:1,label:'HA / warm spare'});
+  }
+  switches.forEach(w=>dev(w,3));
+  for(let i=1;i<switches.length;i++)if(switches[i].type===switches[i-1].type)L.push({a:switches[i-1].id,b:switches[i].id,stack:1,label:'stack'});
+  if(routers.length&&switches.length)routers.forEach((r,i)=>L.push({a:r.id,b:switches[i%switches.length].id,label:'uplink'}));
+  const core=switches.length?switches:routers;
+  servers.forEach(v=>{dev(v,4);if(core.length)L.push({a:core[0].id,b:v.id})});
+  if(panels.length){
+    let total=0,used=0;const cnt={};
+    panels.forEach(pn=>{total+=T[pn.type].ports;Object.values(pn.ports||{}).forEach(v=>{if(PT[v.t]){used++;cnt[v.t]=(cnt[v.t]||0)+1}})});
+    N.push({id:'pp',label:`${panels.length} patch panel${panels.length>1?'s':''}`,sub:`${used} of ${total} ports mapped`,tier:4,kind:panels.every(x=>x.status==='new')?'new':'keep'});
+    core.forEach(c=>L.push({a:c.id,b:'pp'}));
+    S.key.forEach(k=>{const n=cnt[k.id];if(n){N.push({id:'ep:'+k.id,label:k.n,sub:`${n} port${n>1?'s':''}${k.poe?' · PoE':''}`,tier:5,kind:'ep',color:k.c});L.push({a:'pp',b:'ep:'+k.id})}});
+  }
+  return {N,L};
+}
+function effTopo(){
+  const t=S.topo,sg=suggestTopo(),hide=new Set(t.hide);
+  const N=sg.N.filter(n=>!hide.has(n.id)).concat(t.extra.map(x=>({id:x.id,label:x.label,tier:6,kind:'ext',extra:1})));
+  N.forEach(n=>{if(!n.extra&&t.names[n.id])n.label=t.names[n.id]});
+  const ids=new Set(N.map(n=>n.id)),del=new Set(t.del),seen=new Set(),L=[];
+  for(const l of sg.L){const k=lkey(l.a,l.b);if(del.has(k)||seen.has(k)||!ids.has(l.a)||!ids.has(l.b))continue;seen.add(k);L.push({...l,k})}
+  for(const l of t.add){const k=lkey(l.a,l.b);if(seen.has(k)||!ids.has(l.a)||!ids.has(l.b))continue;seen.add(k);L.push({a:l.a,b:l.b,k})}
+  L.forEach(l=>{if(t.lab[l.k]!=null)l.label=t.lab[l.k]});
+  return {N,L,hidden:sg.N.filter(n=>hide.has(n.id)).length};
+}
+function layoutTopo(N){
+  const tiers={};
+  N.forEach(n=>{n.w=Math.max(130,Math.round(Math.max(n.label.length*8.8,(n.sub||'').length*7.4))+34);n.h=n.sub?56:42;(tiers[n.tier]=tiers[n.tier]||[]).push(n)});
+  let W=960;
+  for(const r of Object.values(tiers)){const w=r.reduce((a,n)=>a+n.w,0)+(r.length+1)*28;if(w>W)W=w}
+  // rows in tier order, with empty tiers closed up
+  Object.keys(tiers).map(Number).sort((a,b)=>a-b).forEach((ti,row)=>{const r=tiers[ti],w=r.reduce((a,n)=>a+n.w,0),gap=(W-w)/(r.length+1);let x=gap;
+    r.forEach(n=>{n.x=x+n.w/2;n.y=34+row*104+n.h/2;x+=n.w+gap})});
+  let H=120;
+  N.forEach(n=>{const p=tlive&&tlive.id===n.id?tlive.p:S.topo.pos[n.id];if(p){n.x=p[0];n.y=p[1]}H=Math.max(H,n.y+n.h/2+30);W=Math.max(W,n.x+n.w/2+20)});
+  return {W:Math.ceil(W),H:Math.ceil(H)};
+}
+function renderTopo(full=true){
+  const E=effTopo(),svg=$('#tp-svg');
+  $('#tp-unhide').hidden=!E.hidden;$('#tp-unhide').textContent=`Show hidden (${E.hidden})`;
+  if(!E.N.length){svg.setAttribute('viewBox','0 0 960 120');tsel=null;tpos={};
+    svg.innerHTML='<text x="480" y="56" text-anchor="middle" font-size="17" fill-opacity=".75">Nothing installed yet.</text><text x="480" y="82" text-anchor="middle" font-size="15" fill-opacity=".6">Place a router, firewall, switch or server in a rack and a suggested layout appears here.</text>';
+    if(full){$('#tp-ed').innerHTML='';renderKit()}return}
+  const {W,H}=layoutTopo(E.N),byN=Object.fromEntries(E.N.map(n=>[n.id,n]));
+  if(tsel&&!(tsel.n?byN[tsel.n]:E.L.some(l=>l.k===tsel.l))){tsel=null;tconnect=false}
+  tpos=Object.fromEntries(E.N.map(n=>[n.id,[n.x,n.y]]));
+  const f=v=>v.toFixed(1);let s='';
+  E.L.forEach(l=>{const a=byN[l.a],b=byN[l.b],sel=tsel&&tsel.l===l.k,c=sel?'var(--sel)':l.stack?'var(--new)':'#8d8c86',pts=`x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}"`;
+    s+=`<g class="tl" data-l="${esc(l.k)}"><line ${pts} stroke="transparent" stroke-width="16"/><line ${pts} stroke="${c}" stroke-width="${l.stack||sel?3.5:2.5}"${l.dash?' stroke-dasharray="7 6"':''}/>`;
+    if(l.label){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,tw=l.label.length*7.2+14;s+=`<rect x="${f(mx-tw/2)}" y="${f(my-11)}" width="${f(tw)}" height="22" rx="5" fill="var(--card)"/><text x="${f(mx)}" y="${f(my+5)}" text-anchor="middle" font-size="13" fill-opacity=".85">${esc(l.label)}</text>`}
+    s+='</g>'});
+  E.N.forEach(n=>{const sel=tsel&&tsel.n===n.id,link=tconnect&&tsel&&tsel.n&&tsel.n!==n.id,x=n.x-n.w/2,y=n.y-n.h/2;
+    const st=sel?'var(--sel)':n.kind==='new'?'var(--new)':n.kind==='maybe'?'var(--may)':'#8d8c86';
+    s+=`<g class="tn" data-n="${esc(n.id)}"><rect x="${f(x)}" y="${f(y)}" width="${n.w}" height="${n.h}" rx="${n.pill?n.h/2:8}" fill="var(--card)" stroke="${st}" stroke-width="${sel||n.kind==='new'?3:2}"${n.extra||link?' stroke-dasharray="6 5"':''}/>`;
+    const cx=n.color&&HEX.test(n.color)?n.x+5:n.x;
+    if(n.color&&HEX.test(n.color))s+=`<rect x="${f(x+8)}" y="${f(y+9)}" width="6" height="${n.h-18}" rx="3" fill="${n.color}"/>`;
+    s+=n.sub?`<text x="${f(cx)}" y="${f(n.y-4)}" text-anchor="middle" font-size="16" font-weight="600">${esc(n.label)}</text><text x="${f(cx)}" y="${f(n.y+16)}" text-anchor="middle" font-size="13" fill-opacity=".7">${esc(n.sub)}</text>`
+      :`<text x="${f(cx)}" y="${f(n.y+6)}" text-anchor="middle" font-size="16" font-weight="600">${esc(n.label)}</text>`;
+    s+='</g>'});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.minWidth=Math.min(W,1400)*.75+'px';svg.innerHTML=s;
+  if(full){renderTopoEd(E,byN);renderKit()}
+}
+function renderTopoEd(E,byN){
+  const ed=$('#tp-ed');if(!tsel){ed.innerHTML='';return}
+  if(tsel.n){const n=byN[tsel.n];
+    ed.innerHTML=`<div class="pos">${tconnect?'Now click the box to connect it to, or to remove the line between them.':esc(n.extra?'Your box':n.sub||'Suggested box')}</div>
+    <label class="f">Name on the diagram<input id="tp-name" maxlength="40" value="${esc(n.label)}"></label>
+    <div class="tools"><button id="tp-conn"${tconnect?' class="pri"':''}>${tconnect?'Cancel':'Connect to…'}</button>${n.extra?'<button id="tp-del" class="danger">Delete box</button>':'<button id="tp-hide" class="danger">Hide box</button>'}${S.topo.pos[n.id]&&!n.extra?'<button id="tp-unpin">Put back</button>':''}</div>`}
+  else{const l=E.L.find(x=>x.k===tsel.l),a=byN[l.a],b=byN[l.b];
+    ed.innerHTML=`<div class="pos">Line: ${esc(a.label)} to ${esc(b.label)}</div><label class="f">Label on the line<input id="tp-lab" maxlength="30" value="${esc(l.label||'')}" placeholder="e.g. 1G uplink"></label><div class="tools"><button id="tp-ldel" class="danger">Remove line</button></div>`}
+}
+function renderKit(){
+  const placed=installed(),nw=placed.filter(d=>d.status==='new'),tray=S.devices.filter(d=>d.u==null),g={};
+  nw.forEach(d=>{const t=T[d.type];g[d.type]=g[d.type]||{n:t.name,q:0,u:0};g[d.type].q++;g[d.type].u+=t.h});
+  const rows=Object.values(g);
+  $('#tp-kit').innerHTML=rows.length?`<table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rack U</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${r.q}</td><td class="n">${r.u}U</td></tr>`).join('')}</tbody></table>`
+    :'<p class="note" style="margin:0">No new kit is installed yet. Units marked New show here once they\'re placed in a rack.</p>';
+  const h=[],by=dr=>placed.filter(d=>T[d.type].draw===dr),pairs=a=>{const c={};a.forEach(d=>c[d.type]=(c[d.type]||0)+1);return Object.entries(c).filter(e=>e[1]>1)};
+  const rt=by('mx'),sw=by('switch'),active=rt.length||sw.length||by('server').length||nw.length;
+  if(active){
+    if(nw.length)h.push(`The new kit takes ${nw.reduce((a,d)=>a+T[d.type].h,0)}U.`+(sw.length?' A 1U cable manager under each switch makes cross-patching cleaner.':''));
+    pairs(rt).forEach(([ty,n])=>h.push(`For the ${n} × ${T[ty].name} to run as a warm-spare (HA) pair, each needs its own WAN connection: a small switch in front plus a spare public IP, or a second port from the ISP.`));
+    pairs(sw).forEach(([ty,n])=>h.push(`Stacking the ${n} × ${T[ty].name} needs stacking cables, which usually don't come in the box. Check they're on the order.`));
+    if(placed.some(d=>T[d.type].meraki))h.push('Every Meraki device needs a licence. An MX warm-spare pair shares one, and each switch needs its own.');
+    let used=0,poe=0;placed.filter(d=>T[d.type].draw==='patch').forEach(pn=>Object.values(pn.ports||{}).forEach(v=>{if(PT[v.t]){used++;if(PT[v.t].poe)poe++}}));
+    if(sw.length&&used>sw.length*48)h.push(`${used} patch ports are mapped, but the switches only have ${sw.length*48} copper ports.`);
+    const ms=placed.filter(d=>d.type==='ms150').length;
+    if(poe)h.push(ms?`${poe} mapped port${poe>1?'s need':' needs'} PoE. The MS150s give PoE+ (802.3at) on all 48 ports, with 370 W per switch. APs run fully on PoE+, with the USB port off.`:`${poe} mapped port${poe>1?'s need':' needs'} PoE. Check the switches can power ${poe>1?'them':'it'}.`);
+    if(tray.length)h.push(`${tray.length} item${tray.length>1?'s are':' is'} still in the tray, so ${tray.length>1?"they're":"it's"} not in the diagram or the kit list yet.`);
+  }
+  $('#tp-hints').innerHTML=h.length?h.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Suggestions appear once kit is installed in a rack.</li>';
+  const ta=$('#tp-notes');if(document.activeElement!==ta)ta.value=S.notes||'';
+}
+function toggleLink(a,b){
+  const k=lkey(a,b),t=S.topo,on=effTopo().L.some(l=>l.k===k);snap();
+  if(on){const i=t.add.findIndex(l=>lkey(l.a,l.b)===k);if(i>=0)t.add.splice(i,1);else t.del.push(k);delete t.lab[k];toast('Line removed')}
+  else{const i=t.del.indexOf(k);if(i>=0)t.del.splice(i,1);else t.add.push({a,b});toast('Line added')}
+  tconnect=false;render();
+}
+function nodeClick(id){
+  if(tconnect&&tsel&&tsel.n&&tsel.n!==id){toggleLink(tsel.n,id);return}
+  tconnect=false;tsel={n:id};renderTopo();
+}
+const svgPt=e=>{const v=$('#tp-svg'),p=v.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(v.getScreenCTM().inverse())};
+$('#tp-svg').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.tn');if(!g||e.button>0)return;const id=g.dataset.n,c=tpos[id];if(!c)return;
+  const p=svgPt(e);tdrag={id,dx:p.x-c[0],dy:p.y-c[1],sx:e.clientX,sy:e.clientY,moved:false};e.preventDefault();
+});
+addEventListener('pointermove',e=>{
+  if(!tdrag)return;if(!tdrag.moved&&Math.hypot(e.clientX-tdrag.sx,e.clientY-tdrag.sy)<5)return;
+  tdrag.moved=true;const p=svgPt(e);tlive={id:tdrag.id,p:[Math.max(10,p.x-tdrag.dx),Math.max(10,p.y-tdrag.dy)]};renderTopo(false);
+});
+addEventListener('pointerup',()=>{
+  if(!tdrag)return;const d=tdrag;tdrag=null;
+  if(d.moved&&tlive){const p=tlive.p;tlive=null;tskipAt=Date.now();snap();S.topo.pos[d.id]=p.map(Math.round);tsel={n:d.id};render()}
+  else{tlive=null;tskipAt=Date.now();nodeClick(d.id)}
+});
+addEventListener('pointercancel',()=>{if(tdrag){tdrag=null;tlive=null;renderTopo()}});
+$('#tp-svg').addEventListener('click',e=>{
+  // a box press already handled this click (the box is redrawn, so the click may land on the svg)
+  if(e.target.closest('.tn')||Date.now()-tskipAt<300)return;
+  const l=e.target.closest('.tl');tconnect=false;tsel=l?{l:l.dataset.l}:null;renderTopo();
+});
+$('#tp-ed').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!tsel)return;const t=S.topo;
+  if(b.id==='tp-conn'){tconnect=!tconnect;renderTopo();return}
+  snap();
+  if(b.id==='tp-hide'){t.hide.push(tsel.n);tsel=null;toast('Box hidden. "Show hidden" brings it back.')}
+  else if(b.id==='tp-del'){const id=tsel.n;t.extra=t.extra.filter(x=>x.id!==id);delete t.pos[id];t.add=t.add.filter(l=>l.a!==id&&l.b!==id);tsel=null}
+  else if(b.id==='tp-unpin')delete t.pos[tsel.n];
+  else if(b.id==='tp-ldel'){const k=tsel.l,i=t.add.findIndex(l=>lkey(l.a,l.b)===k);if(i>=0)t.add.splice(i,1);else t.del.push(k);delete t.lab[k];tsel=null}
+  else{hist.pop();return}
+  tconnect=false;render();
+});
+$('#tp-ed').addEventListener('focusin',e=>{if(e.target.matches('input'))snap()});
+$('#tp-ed').addEventListener('input',e=>{
+  if(!tsel)return;const t=S.topo,v=e.target.value;
+  if(e.target.id==='tp-name'){const x=t.extra.find(x=>x.id===tsel.n);if(x)x.label=v.slice(0,40)||'Box';else if(v.trim())t.names[tsel.n]=v.slice(0,40);else delete t.names[tsel.n]}
+  else if(e.target.id==='tp-lab')t.lab[tsel.l]=v.slice(0,30);
+  renderTopo(false);save();
+});
+$('#tp-add').onclick=()=>{
+  snap();const id='x'+Date.now().toString(36),vb=$('#tp-svg').viewBox.baseVal;
+  S.topo.extra.push({id,label:'New box'});S.topo.pos[id]=[Math.round((vb&&vb.width||960)/2),Math.round((vb&&vb.height||90)+20)];
+  tsel={n:id};tconnect=false;render();const i=$('#tp-name');if(i){i.focus();i.select()}
+};
+$('#tp-unhide').onclick=()=>{snap();S.topo.hide=[];render();toast('Hidden boxes are back')};
+$('#tp-reset').onclick=()=>{snap();S.topo=TOPO0();tsel=null;tconnect=false;render();toast('Back to the suggested layout. Undo to go back.')};
+$('#tp-notes').addEventListener('input',e=>{S.notes=e.target.value.slice(0,4000);save()});
 
 /* ---- routing ---- */
 function route(){
