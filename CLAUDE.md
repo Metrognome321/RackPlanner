@@ -1,6 +1,6 @@
 # RackPlanner
 
-A shared web app for planning the takeover of a comms rack at PG International and fitting new Meraki kit. The team works in one live layout from their browsers. `HANDOVER.md` has the full background: what the app does, the quote gaps, the data model, the lead-length maths and ideas not built yet. Read it before changing anything.
+A shared web app for planning a comms rack at PG International and fitting new Meraki kit. The team works in one live layout from their browsers. `HANDOVER.md` has the full background: what the app does, the quote gaps, the data model, the lead-length maths and ideas not built yet. Read it before changing anything.
 
 - **Repo:** `Metrognome321/RackPlanner` (private), branch `main`. Commit and push every change.
 - **Source of truth:** this repo. The claude.ai artifact "Comms Rack Planner" is an older local-only copy.

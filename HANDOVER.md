@@ -15,7 +15,7 @@ This was built in a claude.ai chat on 3 Dec 2026 and is being handed over to Cla
 
 ## What it is
 
-It's a web app for planning the takeover of an existing comms rack at PG International and fitting new Meraki kit. The team uses it in a browser and everyone shares one live layout.
+It's a web app for planning an existing comms rack at PG International and fitting new Meraki kit. The team uses it in a browser and everyone shares one live layout.
 
 - **Rack elevation:** the rack is drawn to scale by U, with real-looking faceplates. Units can be dragged within a rack, between racks, and to or from a tray of new kit.
 - **Unit statuses:** each unit is Keep, Keep? (undecided), Remove or New. "Take out removals" shows the rack after the old kit has gone.
