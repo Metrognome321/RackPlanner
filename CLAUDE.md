@@ -1,0 +1,30 @@
+# RackPlanner
+
+A shared web app for planning the takeover of a comms rack at PG International and fitting new Meraki kit. The team works in one live layout from their browsers. `HANDOVER.md` has the full background: what the app does, the quote gaps, the data model, the lead-length maths and ideas not built yet. Read it before changing anything.
+
+- **Repo:** `Metrognome321/RackPlanner` (private), branch `main`. Commit and push every change.
+- **Source of truth:** this repo. The claude.ai artifact "Comms Rack Planner" is an older local-only copy.
+
+## Running it
+
+- **From source:** run `run.bat`, or `.venv\Scripts\python app.py`, then open http://localhost:8080. The venv has Python 3.13 with flask, waitress and pyinstaller 6.11.1.
+- **In Claude Code:** the `rackplanner` entry in `C:\claude\.claude\launch.json` runs it on 127.0.0.1:8080 without opening a browser.
+- **Env vars:** `RACK_PORT`, `RACK_HOST` and `RACK_NO_BROWSER`.
+- **Data:** `data\layout.json` plus `data\history\` (the last 200 saves). It's git-ignored. Test edits made from this PC land there, so delete `data\` to get back to the seed layout.
+
+## Building the exe
+
+- **Locally:** `.venv\Scripts\pyinstaller --onefile --name RackPlanner --add-data "static;static" app.py` puts the exe in `dist\` (git-ignored). Keep `--specpath` on D:, because PyInstaller fails if the spec and the source are on different drives.
+- **CI:** `.github/workflows/build-exe.yml` builds on every push to `main` and uploads the `RackPlanner-exe` artifact. A `v*` tag also attaches the exe to a GitHub Release.
+- **Onefile runs as two processes,** a bootloader and a server child. Killing the bootloader's PID leaves the server running, so stop it by name (`Stop-Process -Name RackPlanner`).
+- **Pushing workflow files** needs the `workflow` scope on the gh token: `gh auth refresh -h github.com -s workflow`.
+
+## Verified (2026-12-03)
+
+- **From source:** the page loads, a port edit and placing a unit from the tray both save to `layout.json` and survive a reload, and history snapshots are written.
+- **API:** a stale version gets a 409, a newer `since` gets a 204, a bad body gets a 400, and path traversal gets a 404.
+- **Local exe:** it serves the bundled page and writes `data\` next to the exe.
+
+## Gotchas
+
+- **Rolling back:** the README says to copy a history file over `layout.json`, but that lowers the version number. Open browsers poll with `?since=<their version>`, so they get a 204 and keep showing the newer layout until they reload. Their next save also gets a 409, and then they load the rolled-back copy. Tell people to refresh after a rollback.
