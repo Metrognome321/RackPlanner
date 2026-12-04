@@ -6,7 +6,7 @@
 <title>Comms Rack Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a planning tool for an IT team taking over a comms rack
    IDEA a rack elevation sheet, the drawing a cabling contractor hands over, made live
@@ -256,6 +256,198 @@ ul.pts li{margin-bottom:8px}
 @media(max-width:600px){:root{--u:22px}.bigpp{grid-template-columns:repeat(6,minmax(0,1fr))}.rack{grid-template-columns:26px minmax(0,1fr) 26px}.rail span{font-size:13px}.ported .labs{max-width:52%}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 
+/* ==== v2: NOC theme and workspace layout ====
+   IDEA a network operations centre: the rack lit like a cold aisle, kit LEDs blinking, cyan readouts
+   LAYOUT wide screens: toolbar, library | rack canvas | inspector tabs, status bar; narrow: stacked */
+:root{--bg:#06090d;--card:#0b1118;--line:#1a2633;--ink:#d6e4ef;--mute:#7690a4;--acc:#3ad1ff;--sel:#3ad1ff;--new:#2fe3a0;--rem:#ff4f69;--may:#ffb648;--pane:#0a1017;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --i-undo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E");
+  --i-lead:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3v5M18 16v5'/%3E%3Crect x='3.5' y='8' width='5' height='4' rx='.5'/%3E%3Crect x='15.5' y='12' width='5' height='4' rx='.5'/%3E%3Cpath d='M6 12c0 5 12-1 12 4'/%3E%3C/svg%3E");
+  --i-print:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9V3h10v6'/%3E%3Crect x='3' y='9' width='18' height='8' rx='1'/%3E%3Cpath d='M7 14h10v7H7z'/%3E%3C/svg%3E");
+  --i-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='m20 20-4.5-4.5'/%3E%3C/svg%3E");
+  --i-unit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='8' width='18' height='8' rx='1'/%3E%3Cpath d='M6 12h6M16 12h2'/%3E%3C/svg%3E")}
+/* type: mono for labels, figures and chrome */
+label.f,.stats dt,.poe dt,th,.rtabs button,.sync,.key,.crumb{font-family:var(--mono)}
+label.f,.stats dt,.poe dt,th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+label.f input,label.f select,label.f textarea{font:15px "IBM Plex Sans",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.lib input,.lib select{font-size:14px;min-height:38px}
+.lib .kgr input,.lib .kgr select{padding:0 8px}
+h1{font:600 14px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;margin:0;white-space:nowrap}
+h2{font:600 11.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.stats dd,.poe dd{font-family:var(--mono);font-weight:500;color:var(--acc)}
+button,select,input,textarea,.pal,.stats,.poe,.tray,.rackwrap{border-radius:0}
+button.pri{background:linear-gradient(#5fdcff,#22b8ea);border-color:#7fe3ff;color:#031018;box-shadow:0 0 18px -4px #3ad1ff,inset 0 1px 0 #ffffff66}
+button.pri:hover{background:linear-gradient(#7fe3ff,#3ac6f0)}
+input[type=checkbox]{accent-color:var(--acc)}
+button.ic{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+button.ic::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+/* toolbar */
+header.top{margin:0;padding:0;position:relative;display:flex;flex-wrap:wrap;align-items:stretch;gap:0;border-bottom:1px solid var(--line);background:linear-gradient(#0d1620,#0a1118)}
+header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent 5%,#3ad1ff 35%,#bff1ff 50%,#3ad1ff 65%,transparent 95%);opacity:.8}
+.brandbox{display:flex;align-items:center;gap:10px;padding:0 22px 0 16px;min-height:52px;border-right:1px solid var(--line)}
+.brand{width:22px;height:22px;color:var(--acc);filter:drop-shadow(0 0 6px #3ad1ff);flex:none}
+.crumb{font-size:13px;color:var(--mute);letter-spacing:.04em;white-space:nowrap}
+.crumb b{color:var(--ink);font-weight:500}
+nav.tabs{margin:0 0 0 6px;gap:0;align-items:stretch}
+nav.tabs a{min-height:52px;padding:0 16px;font:500 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:0}
+nav.tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc),0 14px 24px -18px #3ad1ff;text-shadow:0 0 12px #3ad1ff99}
+.tbar{display:flex;align-items:center;gap:6px;padding:8px 14px;margin-left:auto;border-left:1px solid var(--line)}
+.tbar button{min-height:36px;padding:0 12px;font-size:14px}
+.tbar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.sync{font-size:11.5px;letter-spacing:.04em;padding:0 16px;margin:0;border-left:1px solid var(--line)}
+.sync::before{box-shadow:0 0 8px currentColor;color:var(--new)}
+main{padding:0}
+/* panes and cards */
+.pane{background:linear-gradient(180deg,#0c141d,var(--pane))}
+.pane .card{border-top:1px solid var(--line);padding:14px 16px 16px}
+.pane .card:first-child{border-top:0}
+.pane .card>h2:first-child{display:flex;align-items:center;justify-content:space-between;margin:-14px -16px 12px;padding:0 16px;height:38px;border-bottom:1px solid var(--line);background:#0e161f}
+.pane h2 small{font-size:11px;letter-spacing:.04em;color:var(--mute);text-transform:none;font-weight:400}
+/* library */
+.lsearch{position:relative;margin-bottom:10px}
+.lsearch input{width:100%;min-height:36px;padding-left:32px;font:13px var(--mono);background:var(--bg)}
+.lsearch::before{content:"";position:absolute;left:10px;top:10px;width:16px;height:16px;background:var(--mute);-webkit-mask:var(--i-search) center/contain no-repeat;mask:var(--i-search) center/contain no-repeat;pointer-events:none}
+.pane .pals{display:block}
+.lgrp{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:12px 0 4px;display:flex;justify-content:space-between;color:var(--mute)}
+.lgrp span:first-child{color:#8fdcff}
+.lgrp:first-child{margin-top:0}
+.lgrp[hidden]{display:none}
+.pane .pal{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;min-height:34px;padding:4px 8px;margin:0 0 2px;border:1px solid transparent;background:none;font-size:13.5px}
+.pane .pal::before{content:"";height:7px;border:1px solid #4f6779;background:linear-gradient(#1d2a36,#111a23)}
+.pane .pal[data-h="2"]::before{height:14px}
+.pane .pal[data-h="3"]::before,.pane .pal[data-h="4"]::before{height:20px}
+.pane .pal.meraki::before{border-color:var(--new);background:#0f2a22}
+.pane .pal.mine{border-style:solid}
+.pane .pal:hover,.pane .pal:focus-visible{background:linear-gradient(90deg,#0f2a3a,#0d1a25);border-color:#3ad1ff55}
+.pane .pal:hover::before{border-color:var(--acc);box-shadow:0 0 8px #3ad1ff88}
+.pane .pal b{font:500 11px var(--mono);color:var(--mute)}
+.pane .pal[hidden]{display:none}
+.lib .note{font-size:12px}
+.lib .ownf{grid-template-columns:1fr 1fr}
+.lib .ownf label:first-child,.lib .ownf label:nth-child(2){grid-column:1/-1}
+.lib .kgr{grid-template-columns:minmax(0,1fr) 3.6em 5.4em 36px}
+.lib .mine-list div{font-size:13px}
+/* canvas: the lit aisle */
+.plan{display:block;min-width:0;padding:24px 20px 40px;background:radial-gradient(circle,#7fdcff14 1px,transparent 1.3px) 0 0/22px 22px,radial-gradient(ellipse 70% 60% at 50% 35%,#13628a 0%,#0a3349 34%,#06121b 70%,#04080c 100%)}
+.plan>.key{justify-content:center;margin:0 0 18px;font-size:11.5px;gap:6px 10px}
+.plan>.key span{border:1px solid var(--line);padding:3px 10px;background:var(--card)}
+.racks:not(.all){justify-content:center}
+.plan .rackwrap{position:relative;border-color:#3ad1ff55;box-shadow:0 0 0 1px #3ad1ff22,0 0 110px -6px #3ad1ff88,0 60px 120px -40px #000}
+.plan .rackwrap::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,#7fe3ff 20%,#e9fbff 50%,#7fe3ff 80%,transparent);box-shadow:0 0 14px 2px #3ad1ff;border-radius:2px}
+.racks.all .rackwrap.cur{box-shadow:0 0 0 2px var(--acc),0 0 110px -6px #3ad1ff88}
+.rackhead{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#9fe6ff}
+.rail{background:linear-gradient(90deg,#0c131b,#16212c 55%,#0b1219)}
+.rail span{font-family:var(--mono);font-size:11px;color:#4f6779}
+.slots{background:repeating-linear-gradient(#060b10 0 calc(var(--u) - 1px),#101a24 calc(var(--u) - 1px) var(--u))}
+.rackwrap{background:#03060a}
+/* kit lights */
+.new .face{box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009,0 0 14px -2px #2fe3a088}
+.dev.sel .face{box-shadow:0 0 0 2px #e9fbff,0 0 0 4px var(--acc),0 0 26px 2px #3ad1ffaa;animation:selglow 2.4s ease-in-out infinite}
+@keyframes selglow{50%{box-shadow:0 0 0 2px #e9fbff,0 0 0 4px var(--acc),0 0 40px 6px #3ad1ffcc}}
+.led,.pa i.lk{animation:blink 2.8s steps(1) infinite}
+.dev:nth-child(3n) .led,.dev:nth-child(3n) .pa i.lk{animation-duration:1.7s}
+.dev:nth-child(4n+1) .led,.dev:nth-child(4n+1) .pa i.lk{animation-duration:3.6s;animation-delay:-1.1s}
+@keyframes blink{0%,62%,70%,100%{opacity:1}64%,68%{opacity:.25}}
+.pa i.ld.sp,.pa i.ld.sf{box-shadow:inset 0 0 0 2px #fff,0 0 6px #7fe3ff;animation:act 1.3s steps(1) infinite}
+.pa i.ld:nth-of-type(2n){animation-duration:.9s}
+.pa i.ld:nth-of-type(3n){animation-duration:1.9s;animation-delay:-.4s}
+@keyframes act{0%,100%{box-shadow:inset 0 0 0 2px #fff,0 0 6px #7fe3ff}45%{box-shadow:inset 0 0 0 2px #2fe3a0,0 0 9px #2fe3a0}}
+svg.leads .cb{filter:drop-shadow(0 0 3px #3ad1ff55)}
+.remove .tag{box-shadow:0 0 10px -1px #ff4f69}
+.new .tag{box-shadow:0 0 10px -2px #2fe3a0}
+.sync::before{animation:blink 3.2s steps(1) infinite}
+/* inspector */
+.insp{display:flex;flex-direction:column}
+.itabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:var(--bg)}
+.itabs button{flex:1;min-height:42px;border:0;border-radius:0;background:none;color:var(--mute);font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px}
+.itabs button:hover{color:var(--ink)}
+.itabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc);background:var(--card);text-shadow:0 0 10px #3ad1ff88}
+.itabs i{font-style:normal;font-size:10.5px;padding:1px 6px;background:var(--line);color:var(--ink);letter-spacing:0;text-shadow:none}
+.itabs i[hidden]{display:none}
+.ipanes{flex:1;min-height:0}
+.ipane[hidden]{display:none}
+.insp .rset{grid-template-columns:1fr 1fr}
+.insp .rset .chk2{grid-column:1/-1}
+.insp .ed .pos{font:500 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-bottom:10px;border-bottom:1px solid var(--line)}
+.insp #ed-label{font:600 20px "IBM Plex Sans Condensed",sans-serif;min-height:46px;color:var(--ink)}
+.insp .ed>.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line)}
+.insp .ed>.tools button{border:0;border-left:1px solid var(--line);min-height:38px;font-size:13px;background:var(--bg)}
+.insp .ed>.tools button:first-child{border-left:0}
+.insp .ed>.tools button:hover{background:#111c27}
+.insp .ed>.tools button.danger{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);color:#ff7a8c}
+.insp #ed:not(:has(label)){display:grid;justify-items:center;text-align:center;gap:6px;padding:40px 12px;border:1px dashed var(--line)}
+.insp #ed:not(:has(label))::before{content:"";width:36px;height:36px;background:var(--mute);opacity:.6;-webkit-mask:var(--i-unit) center/contain no-repeat;mask:var(--i-unit) center/contain no-repeat;margin-bottom:6px}
+.insp #ed:not(:has(label)) p:first-child{color:var(--ink)}
+.uprev{position:relative;height:calc(var(--u) * var(--h,1) + 28px);padding:14px 16px;background:radial-gradient(ellipse at 50% 0%,#0f4a66,#07141d 80%);border:1px solid #3ad1ff44;box-shadow:inset 0 1px 0 #7fe3ff33}
+.uprev .dev{position:absolute;left:16px;right:16px;top:14px;height:calc(var(--u) * var(--h,1));pointer-events:none}
+.uprev .labs{display:none}
+.uprev .dev.sel .face{box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009;animation:none}
+.uprev .new .face{box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009,0 0 14px -2px #2fe3a088}
+.insp .krow{grid-template-columns:36px minmax(0,1fr) auto 2.6em 36px;gap:6px;padding:0}
+.insp .krow input[type=color]{width:36px;height:38px;padding:10px 8px}
+.insp .krow input[data-f=n]{font-size:14px;min-height:38px}
+.insp .krow .chk{font-size:12px;min-height:38px}
+.insp .krow button.x{width:36px;min-height:36px}
+.insp .tools button,.lib .tools button{min-height:36px;font-size:13px}
+.insp .lt{font-size:13px}
+.leadbar{top:64px;box-shadow:0 0 30px -6px #3ad1ff,0 10px 24px -10px #000a}
+/* status bar */
+footer.status{display:flex;flex-wrap:wrap;align-items:stretch;position:relative;border-top:1px solid var(--line);background:linear-gradient(#0a1118,#0d1620);font:12px var(--mono)}
+footer.status::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,#3ad1ff66 50%,transparent)}
+footer.status dl{display:flex;flex-wrap:wrap;margin:0;border:0;border-radius:0;overflow:visible}
+footer.status dl div{display:flex;align-items:center;gap:8px;padding:8px 14px;border-left:1px solid var(--line);margin:0;line-height:1}
+footer.status dl:first-child div:first-child{border-left:0}
+footer.status dt{font-size:10.5px;letter-spacing:.08em}
+footer.status dd{font:500 13px var(--mono);line-height:1;color:var(--acc);text-shadow:0 0 10px #3ad1ff88}
+footer.status dd small{font-size:11px;text-shadow:none}
+footer.status .more{display:none}
+/* topology view */
+#v-topo{padding:20px max(2vw,16px) 32px}
+#tp-svg{background:radial-gradient(ellipse 70% 70% at 50% 40%,#0c3346,transparent 75%)}
+/* wide screens: one-screen workspace */
+@media(min-width:1000px){
+  body{height:100vh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+  header.top{flex-wrap:nowrap}
+  main{min-height:0;overflow:hidden}
+  #v-rack:not([hidden]){height:100%;display:grid;grid-template-columns:300px minmax(0,1fr) 384px}
+  #v-topo{height:100%;overflow:auto}
+  .pane{min-height:0;overflow:auto}
+  .lib{border-right:1px solid var(--line)}
+  .insp{border-left:1px solid var(--line);overflow:hidden}
+  .ipanes{overflow:auto}
+  .plan{min-height:0;overflow:auto;padding:28px 32px 40px}
+  footer.status{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+  footer.status dl{flex-wrap:nowrap}
+}
+@media(min-width:1000px) and (max-width:1320px){
+  #v-rack:not([hidden]){grid-template-columns:250px minmax(0,1fr) 330px}
+  .plan{padding:20px 16px 32px}
+  .crumb,.sync{display:none}
+  footer.status dt{font-size:9.5px}
+  footer.status dl div{padding:8px 10px}
+}
+/* narrow screens: stacked, rack first */
+@media(max-width:999px){
+  header.top{flex-wrap:wrap}
+  .brandbox{flex:1 1 100%;border-right:0;border-bottom:1px solid var(--line)}
+  .tbar{margin-left:auto;flex-wrap:wrap}
+  .sync{flex:1 1 100%;padding:6px 16px;border-left:0;border-top:1px solid var(--line)}
+  #v-rack:not([hidden]){display:flex;flex-direction:column}
+  .plan{order:-1}
+  .lib{order:1;border-top:1px solid var(--line)}
+  .insp{border-top:1px solid var(--line)}
+  footer.status dl div{padding:6px 10px}
+}
+@media(max-width:600px){
+  .brandbox{padding:0 12px}
+  .crumb{display:none}
+  nav.tabs a{padding:0 12px}
+  .tbar{padding:8px 10px;flex:1 1 100%;margin:0;border-left:0;border-top:1px solid var(--line)}
+  .tbar button{padding:0 10px;font-size:13px}
+  .plan{padding:16px 8px 24px}
+}
+@media(prefers-reduced-motion:reduce){.led,.pa i.lk,.pa i.ld,.dev.sel .face,.sync::before{animation:none}}
+
 /* print */
 dialog#prt{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:18px 20px;width:min(460px,calc(100vw - 32px))}
 dialog#prt::backdrop{background:#000a}
@@ -265,6 +457,8 @@ dialog#prt::backdrop{background:#000a}
 #print{display:none}
 body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:700px;background:#fff;color:#111;font:12px/1.4 "IBM Plex Sans",system-ui,sans-serif}
 #print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print h1,#print h2,#print th{text-transform:none;letter-spacing:0}
+#print .rackhead{color:#d4d4cf}
 #print .psec+.psec{break-before:page}
 #print .ph1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #111;padding-bottom:4px;margin-bottom:12px}
 #print h1{font:700 20px/1.2 "IBM Plex Sans Condensed",sans-serif;letter-spacing:0;color:#111}
@@ -304,110 +498,125 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 </head>
 <body>
 <header class="top">
-  <div>
+  <div class="brandbox">
+    <svg class="brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="1"/><path d="M7 7h10M7 11h10M7 15h10M7 19h6"/></svg>
     <h1>Comms rack plan</h1>
+    <span class="crumb" id="crumb"></span>
   </div>
-  <div class="hd"><span class="sync" id="sync">Loading…</span><button id="b-print">Print…</button><nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav></div>
+  <nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav>
+  <div class="tbar">
+    <button id="b-undo" class="ic" style="--i:var(--i-undo)">Undo</button>
+    <span class="sep"></span>
+    <button id="b-lead" class="pri ic" style="--i:var(--i-lead)">Plan a lead</button>
+    <button id="b-print" class="ic" style="--i:var(--i-print)">Print…</button>
+  </div>
+  <span class="sync" id="sync">Loading…</span>
 </header>
 
 <main>
 <section class="view" id="v-rack">
+  <aside class="pane lib" aria-label="Equipment">
+    <div class="card">
+      <h2>Library</h2>
+      <div class="lsearch"><input id="lib-q" type="search" placeholder="Search kit" aria-label="Search the equipment library"></div>
+      <div class="pals" id="pals"></div>
+      <p class="note">Drag into the rack, or tap to put it in the tray.</p>
+      <details id="own-d"><summary>Add your own equipment</summary>
+        <p class="note" style="margin:0">Saved with the layout, so the whole team gets it.</p>
+        <div class="ownf">
+          <label class="f">Name<input id="k-name" maxlength="40" placeholder="e.g. Synology RS822+"></label>
+          <label class="f">Looks like<select id="k-look"></select></label>
+          <label class="f">Height (U)<input id="k-h" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
+          <button id="k-add" class="pri">Add</button>
+        </div>
+        <div id="k-gbox" hidden>
+          <p class="note" style="margin:10px 0 6px">Ports, left to right, in groups named the way they're printed on the front, e.g. 2 × WAN and 4 × LAN.</p>
+          <div id="k-groups" class="kgs"></div>
+          <div class="tools" style="margin-top:6px"><button id="k-gadd">Add a group</button><span class="note" id="k-gsum" style="margin:0"></span></div>
+          <div class="tray kprev" id="k-prev" aria-label="Preview"></div>
+        </div>
+        <div class="tools" id="k-editbar" hidden style="margin-top:8px"><span class="note" id="k-editmsg" style="margin:0"></span><button id="k-cancel">Cancel</button></div>
+        <div class="mine-list" id="k-mine"></div>
+      </details>
+    </div>
+    <div class="card">
+      <h2 id="tray-h">Tray</h2>
+      <div class="tray" id="tray"></div>
+      <p class="note">Drag kit in or out of the rack. On a phone, tap a unit first.</p>
+    </div>
+  </aside>
+
   <div class="plan">
+    <div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
     <div class="racks" id="racks"></div>
+  </div>
 
-    <div class="side">
-      <div class="card wide">
-        <div class="rtabs" id="rtabs" role="group" aria-label="Racks"></div>
-        <div class="rset">
-          <label class="f">Rack name<input id="r-name" maxlength="30"></label>
-          <label class="f">Height (U)<input id="r-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
-          <datalist id="r-sizes"><option value="6"><option value="9"><option value="12"><option value="15"><option value="18"><option value="22"><option value="24"><option value="27"><option value="32"><option value="36"><option value="42"><option value="45"><option value="47"><option value="48"></datalist>
-          <button id="b-addrack">Add rack</button>
-          <button id="b-delrack" class="danger">Delete rack</button>
-          <label class="chk2"><input type="checkbox" id="r-all">Show all racks</label>
+  <aside class="pane insp" aria-label="Inspector">
+    <div class="itabs" role="tablist" aria-label="Inspector">
+      <button role="tab" id="it-unit" aria-controls="ip-unit" aria-selected="true">Unit</button>
+      <button role="tab" id="it-ports" aria-controls="ip-ports" aria-selected="false">Ports <i id="bd-ports" hidden></i></button>
+      <button role="tab" id="it-leads" aria-controls="ip-leads" aria-selected="false">Leads <i id="bd-leads" hidden></i></button>
+      <button role="tab" id="it-rack" aria-controls="ip-rack" aria-selected="false">Rack</button>
+    </div>
+    <div class="ipanes">
+      <div class="ipane" id="ip-unit" role="tabpanel" aria-labelledby="it-unit">
+        <div class="card"><div class="ed" id="ed"></div></div>
+      </div>
+      <div class="ipane" id="ip-ports" role="tabpanel" aria-labelledby="it-ports" hidden>
+        <div class="card">
+          <p class="note" style="margin:0 0 10px">Click a port in the rack to say what it feeds. Tick PoE for kit powered by the switch.</p>
+          <div class="keyed" id="keyed"></div>
+          <div class="tools" style="margin-top:10px"><button id="b-addkey">Add device type</button></div>
         </div>
-        <label class="f" style="margin-top:12px">Build type<select id="r-build"><option value="takeover">Taking over an existing rack</option><option value="new">New build</option></select></label>
-        <div class="tools" style="margin-top:12px">
-          <button id="b-undo">Undo</button>
-          <button id="b-clear">Take out removals</button>
-          <button id="b-reset">Reset layout</button>
+      </div>
+      <div class="ipane" id="ip-leads" role="tabpanel" aria-labelledby="it-leads" hidden>
+        <div class="card">
+          <label class="chk2"><input type="checkbox" id="show-leads" checked>Show leads on the rack</label>
+          <div class="scroll" id="leads" style="margin-top:6px"></div>
+          <div class="shop" id="shop"></div>
+          <details style="margin-top:8px"><summary>How the length is estimated</summary>
+            <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Units up to 4U apart are patched directly through the cable manager between them. Units further apart go out to the nearest side of the rack, along it, and back in. Every lead gets 180 mm for the plugs, bend radius and stand-off at both ends, plus 5% slack, and is then rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up). Leads between racks assume 600 mm wide racks side by side, routed over the top. Check a couple of runs with a tape measure before ordering in bulk.</p>
+          </details>
         </div>
-        <dl class="stats" id="stats" style="margin-top:14px"></dl>
-        <div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
       </div>
-
-      <div class="card">
-        <h2>Tray</h2>
-        <div class="tray" id="tray"></div>
-        <p class="note">Drag kit in or out of the rack. On a phone, tap a unit first.</p>
-      </div>
-
-      <div class="card">
-        <h2 id="ed-h">Selected unit</h2>
-        <div class="ed" id="ed"></div>
-      </div>
-
-      <div class="card wide">
-        <h2>Key and patch map</h2>
-        <p class="note" style="margin:0 0 10px">Click a port in the rack to say what it feeds. Tick PoE for kit powered by the switch.</p>
-        <div class="keyed" id="keyed"></div>
-        <div class="tools" style="margin-top:10px"><button id="b-addkey">Add device type</button></div>
-        <dl class="poe" id="poe"></dl>
-      </div>
-
-      <div class="card wide">
-        <h2>Patch leads</h2>
-        <div class="tools"><button id="b-lead" class="pri">Plan a lead</button><label class="chk2"><input type="checkbox" id="show-leads" checked>Show leads on the rack</label></div>
-        <div class="scroll" id="leads" style="margin-top:10px"></div>
-        <div class="shop" id="shop"></div>
-        <details style="margin-top:8px"><summary>How the length is estimated</summary>
-          <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Units up to 4U apart are patched directly through the cable manager between them. Units further apart go out to the nearest side of the rack, along it, and back in. Every lead gets 180 mm for the plugs, bend radius and stand-off at both ends, plus 5% slack, and is then rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up). Leads between racks assume 600 mm wide racks side by side, routed over the top. Check a couple of runs with a tape measure before ordering in bulk.</p>
-        </details>
-      </div>
-
-      <div class="card wide">
-        <h2>Add equipment</h2>
-        <div class="pals" id="pals"></div>
-        <p class="note">Drag into the rack, or tap to put it in the tray.</p>
-        <details id="own-d"><summary>Add your own equipment</summary>
-          <p class="note" style="margin:0">Saved with the layout, so the whole team gets it.</p>
-          <div class="ownf">
-            <label class="f">Name<input id="k-name" maxlength="40" placeholder="e.g. Synology RS822+"></label>
-            <label class="f">Looks like<select id="k-look"></select></label>
-            <label class="f">Height (U)<input id="k-h" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
-            <button id="k-add" class="pri">Add</button>
+      <div class="ipane" id="ip-rack" role="tabpanel" aria-labelledby="it-rack" hidden>
+        <div class="card">
+          <h2>Racks</h2>
+          <div class="rtabs" id="rtabs" role="group" aria-label="Racks"></div>
+          <div class="rset">
+            <label class="f">Rack name<input id="r-name" maxlength="30"></label>
+            <label class="f">Height (U)<input id="r-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
+            <datalist id="r-sizes"><option value="6"><option value="9"><option value="12"><option value="15"><option value="18"><option value="22"><option value="24"><option value="27"><option value="32"><option value="36"><option value="42"><option value="45"><option value="47"><option value="48"></datalist>
+            <button id="b-addrack">Add rack</button>
+            <button id="b-delrack" class="danger">Delete rack</button>
+            <label class="chk2"><input type="checkbox" id="r-all">Show all racks</label>
           </div>
-          <div id="k-gbox" hidden>
-            <p class="note" style="margin:10px 0 6px">Ports, left to right, in groups named the way they're printed on the front, e.g. 2 × WAN and 4 × LAN.</p>
-            <div id="k-groups" class="kgs"></div>
-            <div class="tools" style="margin-top:6px"><button id="k-gadd">Add a group</button><span class="note" id="k-gsum" style="margin:0"></span></div>
-            <div class="tray kprev" id="k-prev" aria-label="Preview"></div>
+          <label class="f" style="margin-top:12px">Build type<select id="r-build"><option value="takeover">Taking over an existing rack</option><option value="new">New build</option></select></label>
+          <div class="tools" style="margin-top:12px">
+            <button id="b-clear">Take out removals</button>
+            <button id="b-reset">Reset layout</button>
           </div>
-          <div class="tools" id="k-editbar" hidden style="margin-top:8px"><span class="note" id="k-editmsg" style="margin:0"></span><button id="k-cancel">Cancel</button></div>
-          <div class="mine-list" id="k-mine"></div>
-        </details>
-      </div>
-
-      <div class="card photo" id="photo-card">
-        <h2>Photo of the existing rack</h2>
-        <div id="photo-box"></div>
-        <div class="tools" style="margin-top:10px"><button id="photo-up">Upload a photo</button><button id="photo-rm" class="danger">Remove photo</button><input type="file" id="photo-in" accept="image/*" hidden></div>
-        <p class="note">Optional. Keep a photo of the rack you're taking over next to the plan. It's shrunk before upload, and phone location data is dropped.</p>
-      </div>
-
-      <div class="card">
-        <h2>Save or share the layout</h2>
-        <div class="tools"><button id="b-copy">Copy layout</button></div>
-        <details id="io-d"><summary>Paste a layout</summary>
-          <textarea id="io" spellcheck="false" aria-label="Layout JSON"></textarea>
-          <div class="tools" style="margin-top:8px"><button id="b-load">Load layout</button></div>
-        </details>
-        <label class="f srv" style="margin-top:10px">Your name, shown to the team when you save<input id="me" maxlength="40" autocomplete="name"></label>
-        <p class="note loc">Changes save automatically in this browser only.</p>
-        <p class="note srv">Changes save to the shared server automatically, and everyone's screen updates within a few seconds.</p>
+        </div>
+        <div class="card photo" id="photo-card">
+          <h2>Photo of the existing rack</h2>
+          <div id="photo-box"></div>
+          <div class="tools" style="margin-top:10px"><button id="photo-up">Upload a photo</button><button id="photo-rm" class="danger">Remove photo</button><input type="file" id="photo-in" accept="image/*" hidden></div>
+          <p class="note">Optional. It's shrunk before upload, and phone location data is dropped.</p>
+        </div>
+        <div class="card">
+          <h2>Save or share</h2>
+          <div class="tools"><button id="b-copy">Copy layout</button></div>
+          <details id="io-d"><summary>Paste a layout</summary>
+            <textarea id="io" spellcheck="false" aria-label="Layout JSON"></textarea>
+            <div class="tools" style="margin-top:8px"><button id="b-load">Load layout</button></div>
+          </details>
+          <label class="f srv" style="margin-top:10px">Your name, shown to the team when you save<input id="me" maxlength="40" autocomplete="name"></label>
+          <p class="note loc">Changes save automatically in this browser only.</p>
+          <p class="note srv">Changes save to the shared server automatically, and everyone's screen updates within a few seconds.</p>
+        </div>
       </div>
     </div>
-  </div>
+  </aside>
 </section>
 
 <section class="view" id="v-topo" hidden>
@@ -429,6 +638,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   </div>
 </section>
 </main>
+<footer class="status" aria-label="Rack figures"><dl class="stats" id="stats"></dl><dl class="poe" id="poe"></dl></footer>
 <div class="pick" id="pick" hidden role="dialog" aria-labelledby="pick-h">
   <div class="ph" id="pick-h">Port</div>
   <div id="pick-key" style="display:grid;gap:10px">
@@ -817,8 +1027,9 @@ function drawLeads(root=$('#racks')){
 }
 function leadAt(d,p){return (S.leads||[]).find(l=>(l.a.d===d&&l.a.p===p)||(l.b.d===d&&l.b.p===p))}
 function otherEnd(l,d,p){return l.a.d===d&&l.a.p===p?l.b:l.a}
+function badge(sel,n){const b=$(sel);b.hidden=!n;b.textContent=n||''}
 function renderLeads(){
-  const ls=(S.leads||[]).filter(l=>byId(l.a.d)&&byId(l.b.d));S.leads=ls;
+  const ls=(S.leads||[]).filter(l=>byId(l.a.d)&&byId(l.b.d));S.leads=ls;badge('#bd-leads',ls.length);
   if(!ls.length){$('#leads').innerHTML='<p class="note" style="margin:0">No leads planned yet. Press "Plan a lead", then click the two ports, for example PP-01 port 1 and then MS150-1 port 1. Both units need to be in a rack.</p>';$('#shop').innerHTML='';return}
   const shop={};
   $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),a=byId(l.a.d),b=byId(l.b.d);if(q)shop[q.size]=(shop[q.size]||0)+1;
@@ -846,10 +1057,12 @@ function renderRack(){
   if(document.activeElement!==$('#r-name'))$('#r-name').value=c.name;
   if(document.activeElement!==$('#r-size'))$('#r-size').value=c.size;
   $('#r-all').checked=showAll;$('#b-delrack').disabled=S.racks.length<2;
+  $('#crumb').innerHTML=`/ <b>${esc(c.name)}</b> · ${c.size}U`;
 }
 function renderTray(){
   const st=S.devices.filter(d=>d.u==null);
   $('#tray').innerHTML=st.length?st.map(d=>devHTML(d,false)).join(''):'<div class="empty">Tray is empty</div>';
+  $('#tray-h').innerHTML=`Tray <small>${st.length?st.length+' waiting':'empty'}</small>`;
 }
 function freeRuns(r){
   const occ=new Array(r.size+1).fill(false);
@@ -873,7 +1086,7 @@ function renderEditor(){
   if(!d){ed.innerHTML='<p class="note" style="margin:0">Nothing selected. Click a unit in the rack or tray.</p><p class="note" style="margin:6px 0 0">Double-click to rename · arrow keys move 1U · Delete removes</p>';return}
   const t=T[d.type],h=t.h,isPP=t.draw==='patch';
   const dr=rackOf(d.rack);const pos=d.u==null||!dr?'In the tray':`${esc(dr.name)} · `+(h>1?`U${d.u}–U${d.u+h-1}`:`U${d.u}`);
-  ed.innerHTML=`<div class="pos">${esc(t.name)} · ${h}U · ${pos}</div>
+  ed.innerHTML=`<div class="uprev" style="--h:${h}" aria-hidden="true">${devHTML(d,false)}</div><div class="pos">${esc(t.name)} · ${h}U · ${pos}</div>
   <label class="f">${isPP?'Panel label (e.g. PP-01 Floor 1 east)':'Label'}<input id="ed-label" value="${esc(d.label)}" maxlength="40"></label>
   <label class="f">Status<select id="ed-status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===d.status?' selected':''}>${v}</option>`).join('')}</select></label>
   <div class="two"><label class="f">Rack<select id="ed-rack">${S.racks.map(r=>`<option value="${esc(r.id)}"${r.id===(d.rack||R().id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
@@ -898,6 +1111,7 @@ function renderCounts(){
   S.devices.forEach(d=>{if(T[d.type].draw!=='patch'||d.status==='remove')return;panels+=T[d.type].ports;Object.values(d.ports||{}).forEach(v=>{if(!PT[v.t])return;cnt[v.t]=(cnt[v.t]||0)+1;total++;if(PT[v.t].poe)poe++})});
   const max=Math.max(1,...Object.values(cnt));
   document.querySelectorAll('#keyed .krow').forEach(r=>{const k=r.dataset.k,p=PT[k];if(!p)return;const i=r.querySelector('.tr i');i.style.width=((cnt[k]||0)/max*100)+'%';i.style.setProperty('--c',p.c);r.querySelector('b').textContent=cnt[k]||0});
+  badge('#bd-ports',total);
   const sw=S.devices.filter(d=>d.type==='ms150'&&d.status!=='remove').length*48;
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${sw} PoE ports</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,sw-total)} <small>on ${sw/48} × MS150</small></dd></div>`;
 }
@@ -905,8 +1119,17 @@ function paint(){renderRack();renderTray();renderStats();renderEditor();renderKe
 function render(){paint();save()}
 function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads()}
 
+const LIBG=[['Network',['mx85','ms150']],['Patching',['patch24','patch48','cablemgr','cablemgr2','brush','fibre']],['Power',['pdu','ups2']],['Servers',['server1','server2']],['Panels and shelves',['vent','blank1','blank2','shelf']],['Your equipment',[]]];
+function filterLib(){
+  const q=$('#lib-q').value.trim().toLowerCase(),pals=$('#pals');
+  pals.querySelectorAll('.pal').forEach(p=>p.hidden=!!q&&!p.textContent.toLowerCase().includes(q));
+  pals.querySelectorAll('.lgrp').forEach(h=>{let n=h.nextElementSibling,any=false;while(n&&!n.classList.contains('lgrp')){if(!n.hidden)any=true;n=n.nextElementSibling}h.hidden=!any});
+}
 function renderPals(){
-  $('#pals').innerHTML=Object.entries(T).map(([k,t])=>`<div class="pal${t.meraki?' meraki':''}${t.custom?' mine':''}" data-tpl="${esc(k)}" tabindex="0" role="button">${esc(t.name)}<b>${t.h}U</b></div>`).join('');
+  const bins=LIBG.map(g=>[g[0],[]]);
+  Object.entries(T).forEach(([k,t])=>{const i=t.custom?bins.length-1:Math.max(0,LIBG.findIndex(g=>g[1].includes(k)));bins[i<0?bins.length-1:i][1].push([k,t])});
+  $('#pals').innerHTML=bins.filter(b=>b[1].length).map(([n,ks])=>`<div class="lgrp"><span>${n}</span><span>${ks.length}</span></div>`+ks.map(([k,t])=>`<div class="pal${t.meraki?' meraki':''}${t.custom?' mine':''}" data-tpl="${esc(k)}" data-h="${t.h}" tabindex="0" role="button">${esc(t.name)}<b>${t.h}U</b></div>`).join('')).join('');
+  filterLib();
   $('#k-mine').innerHTML=S.kit.map(k=>{const n=S.devices.filter(d=>d.type===k.id).length;
     const what=k.look==='net'?groupSum(k.groups):LOOKS[k.look].n;
     return `<div><span>${esc(k.name)} <small>${k.h}U · ${esc(what)}${n?` · ${n} in use`:''}</small></span><span class="acts"><button data-kitedit="${esc(k.id)}">Edit</button><button data-kitdel="${esc(k.id)}" aria-label="Remove ${esc(k.name)} from the list" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span></div>`}).join('');
@@ -992,7 +1215,8 @@ function moveBy(d,delta){
   if(u>=1&&u+H(d)-1<=r.size){snap();d.u=u;render();focusSel()}else toast('No free space in that direction');
 }
 function focusSel(){const q=cssq(S.sel||'');const el=document.querySelector(`#racks [data-id="${q}"],#tray [data-id="${q}"]`);if(el)el.focus({preventScroll:true})}
-function select(id){S.sel=id;renderRack();renderTray();renderEditor();save()}
+function showTab(n){document.querySelectorAll('.itabs [role=tab]').forEach(b=>{const on=b.id==='it-'+n;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#'+b.getAttribute('aria-controls')).hidden=!on})}
+function select(id){S.sel=id;if(id)showTab('unit');renderRack();renderTray();renderEditor();save()}
 
 /* ---- key editing ---- */
 $('#keyed').addEventListener('focusin',e=>{if(e.target.dataset.f)snap()});
@@ -1058,6 +1282,9 @@ $('#pick-lead').addEventListener('click',e=>{
   else{closePicker();setLeadMode({a:{d,p}})}
 });
 $('#b-lead').onclick=()=>{if(pick)closePicker();setLeadMode({a:null})};
+$('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.id.slice(3))});
+$('.itabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=[...document.querySelectorAll('.itabs [role=tab]')],i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];showTab(n.id.slice(3));n.focus()});
+$('#lib-q').addEventListener('input',filterLib);
 $('#lead-cancel').onclick=()=>setLeadMode(null);
 if(window.ResizeObserver)new ResizeObserver(()=>drawLeads()).observe($('#racks'));else addEventListener('resize',drawLeads);
 $('#show-leads').addEventListener('change',e=>{showLeads=e.target.checked;renderRack()});

@@ -7,7 +7,7 @@ the same layout, and other people's changes show up on your screen within a few 
 [latest release](https://github.com/Metrognome321/RackPlanner/releases/latest) and run it.
 Python is only for working on the code.
 
-![The rack view: a 42U rack drawn to scale, with patch leads, status tags and the patch map](docs/screenshots/rack.png)
+![The rack view: the equipment library on the left, a 42U rack drawn to scale in the middle, and the selected unit with its ports on the right](docs/screenshots/rack.png)
 
 | Topology, suggested from the installed kit | Printed patch lead schedule |
 |---|---|
@@ -26,7 +26,7 @@ Python is only for working on the code.
    should use. Leave the window open; close it to stop the planner.
 3. Your team opens `http://<laptop-name>:8080`, for example `http://PGI-LT-0123:8080`.
    You can also use the laptop's IP address.
-4. Set your name in "Save or share the layout" so the team can see who changed what.
+4. Set your name under the **Rack** tab, in "Save or share the layout", so the team can see who changed what.
 
 The shared layout is kept in a `data` folder next to the exe. To update, swap in the new exe
 and keep the `data` folder.
@@ -53,15 +53,24 @@ set RACK_PORT=8090
 RackPlanner.exe
 ```
 
+## Finding your way round
+
+- **Left:** the equipment library (search it, drag kit into the rack or click to put it in the tray) and the tray of kit
+  waiting to go in.
+- **Middle:** the rack, drawn to scale. Click a unit to select it, drag it to move it.
+- **Right:** four tabs. **Unit** for the selected unit, **Ports** for the patch map, **Leads**
+  for the lead schedule and shopping list, **Rack** for rack size, build type, photo and saving.
+- **Bottom:** the rack figures (space used, power, PoE budget).
+
 ## Build type, photo and your own equipment
 
-- **Build type** (under the rack settings): "Taking over an existing rack" or "New build".
+- **Build type** (under the **Rack** tab on the right): "Taking over an existing rack" or "New build".
   Reset layout goes back to the estimated existing rack for a takeover, or to an empty rack
   with the new kit in the tray for a new build.
 - **Photo of the existing rack** (takeover builds only): upload one to keep it next to the plan.
   The page shrinks it to 2000 px and re-encodes it as JPEG, which drops phone location data.
   It's stored as `data/photo.jpg` and everyone sees it.
-- **Add your own equipment** (under Add equipment): give it a name, pick what it looks like
+- **Add your own equipment** (at the bottom of the library on the left): give it a name, pick what it looks like
   (switch, router or firewall, patch panel, server, UPS and so on) and its height. It's saved
   with the layout, so the whole team gets it. Remove it from the list once no unit uses it.
 - **Set the ports yourself:** pick "Network device (set the ports)" and list the ports in groups,
