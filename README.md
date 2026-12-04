@@ -60,6 +60,23 @@ To use another port, set `RACK_PORT` before starting, e.g. `set RACK_PORT=8090` 
   the same named port when you add ports. If you take away ports that have leads, the page lists
   those leads and asks before removing them.
 
+## Printing
+
+Press **Print…** at the top of the page and pick what to print. Each part starts on a new A4 page;
+choose "Save as PDF" as the printer to get a PDF.
+
+- **Rack drawings** for every rack, with patch leads if you like, and a list of units top to bottom.
+- **Patch lead schedule:** every lead with its number (L001, L002…), from, to, what it feeds, route
+  and lead length, a Done column to tick, and the leads to order.
+- **Patch panel port map:** each panel's ports with what they feed, the port label and what they're
+  patched to. Unused ports are left out unless you ask for them.
+- **Cable labels:** two cut-out labels per lead, one for each end. Each shows the port that end plugs
+  into first, then where the other end goes, e.g. `PP-01/1 to MS150-1/1` and `MS150-1/1 to PP-01/1`,
+  with the lead number and a stripe in the lead's colour.
+
+Lead numbers stay with a lead once it's made, so printed labels still match after other leads are
+added or removed. Pressing Ctrl+P on the page prints the rack, schedule and port map.
+
 ## Topology tab
 
 The diagram is suggested from the kit that's actually installed in the racks. Kit in the tray, or marked

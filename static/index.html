@@ -230,6 +230,51 @@ ul.pts li{margin-bottom:8px}
 @media(max-width:900px){.topo{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){:root{--u:22px}.bigpp{grid-template-columns:repeat(6,minmax(0,1fr))}.rack{grid-template-columns:26px minmax(0,1fr) 26px}.rail span{font-size:13px}.ported .labs{max-width:52%}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* print */
+dialog#prt{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px 20px;width:min(460px,calc(100vw - 32px))}
+dialog#prt::backdrop{background:#000a}
+.prt-o{display:grid;gap:2px}
+.prt-o .chk2{white-space:normal}
+.prt-o .sub2{padding-left:28px;color:var(--mute)}
+#print{display:none}
+body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:700px;background:#fff;color:#111;font:12px/1.4 "IBM Plex Sans",system-ui,sans-serif}
+#print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print .psec+.psec{break-before:page}
+#print .ph1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #111;padding-bottom:4px;margin-bottom:12px}
+#print h1{font:700 20px/1.2 "IBM Plex Sans Condensed",sans-serif;letter-spacing:0;color:#111}
+#print .ph1 div{font-size:11px;color:#555;white-space:nowrap}
+#print h2{font:600 14px/1.3 "IBM Plex Sans Condensed",sans-serif;margin:12px 0 4px;color:#111}
+#print h2 small{font-weight:400;color:#555}
+#print .pr-wrap{display:flex;justify-content:center}
+#print .rackwrap{box-shadow:none;width:620px;max-width:none}
+#print .rackhead{cursor:default}
+#print .ptab{width:100%;border-collapse:collapse;font-size:11px}
+#print .ptab th,#print .ptab td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}
+#print .ptab th{background:#eee;font:600 11px/1.4 "IBM Plex Sans",system-ui,sans-serif;color:#333}
+#print .ptab .n{text-align:right;white-space:nowrap}
+#print .ptab td.tick{width:36px}
+#print .ptab tr{break-inside:avoid}
+#print .pmap{table-layout:fixed}
+#print .pmap th:nth-child(1){width:48px}
+#print .pmap th:nth-child(2),#print .pmap th:nth-child(4){width:30%}
+#print .ptab small{color:#666}
+#print .dot{box-shadow:inset 0 0 0 1px #0004}
+#print .pnote{font-size:11px;color:#444;margin:8px 0}
+#print .ppan{break-inside:avoid-page}
+#print .plabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px dashed #999;border-left:1px dashed #999}
+#print .plab{position:relative;height:62px;padding:6px 8px 6px 15px;border-right:1px dashed #999;border-bottom:1px dashed #999;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#print .plab i{position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--c);box-shadow:inset -1px 0 0 #0003}
+#print .plab b{font:700 14px/1.2 "IBM Plex Sans Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#print .plab span{font-size:11px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#print .plab em{position:absolute;right:6px;top:3px;font:600 10px "IBM Plex Sans Condensed",sans-serif;color:#555;font-style:normal}
+@media print{
+  @page{size:A4;margin:12mm}
+  :root{color-scheme:light}
+  html,body{background:#fff!important;color:#111}
+  body.printing>*:not(#print){display:none!important}
+  body.printing #print{position:static;width:auto;padding:0 2px}
+}
 </style>
 </head>
 <body>
@@ -238,7 +283,7 @@ ul.pts li{margin-bottom:8px}
     <h1>Comms rack plan</h1>
     <p class="sub">The rack drawn to scale by U. Drag units to move them, drag new kit in from the tray, and mark anything that's coming out.</p>
   </div>
-  <div class="hd"><span class="sync" id="sync">Loading…</span><nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav></div>
+  <div class="hd"><span class="sync" id="sync">Loading…</span><button id="b-print">Print…</button><nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav></div>
 </header>
 
 <main>
@@ -371,6 +416,21 @@ ul.pts li{margin-bottom:8px}
 </div>
 <div class="leadbar" id="leadbar" hidden role="status"><span id="leadmsg"></span><button id="lead-cancel">Cancel</button></div>
 <div class="toast" id="toast" role="status"></div>
+
+<dialog id="prt" aria-labelledby="prt-h">
+  <h2 id="prt-h">Print</h2>
+  <div class="prt-o">
+    <label class="chk2"><input type="checkbox" id="prt-rack" checked>Rack drawings, with a unit list</label>
+    <label class="chk2 sub2"><input type="checkbox" id="prt-leads" checked>Show patch leads on the drawings</label>
+    <label class="chk2"><input type="checkbox" id="prt-sched" checked>Patch lead schedule (from, to, lead length)</label>
+    <label class="chk2"><input type="checkbox" id="prt-map" checked>Patch panel port map</label>
+    <label class="chk2 sub2"><input type="checkbox" id="prt-unused">Include unused ports</label>
+    <label class="chk2"><input type="checkbox" id="prt-labels">Cable labels, one for each end of every lead</label>
+  </div>
+  <p class="note">Each part starts on a new A4 page. To save a PDF, pick "Save as PDF" as the printer.</p>
+  <div class="tools" style="justify-content:flex-end;margin-top:12px"><button id="prt-x">Cancel</button><button id="prt-go" class="pri">Print</button></div>
+</dialog>
+<div id="print"></div>
 
 <script>
 {
@@ -510,7 +570,10 @@ function normalize(o){
   const ids=new Set(devices.map(d=>d.id));
   const np=Object.fromEntries(devices.map(d=>[d.id,nports(T[d.type])]));
   const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&e.p>=0&&e.p<np[String(e.d)];
-  const leads=(Array.isArray(o.leads)?o.leads:[]).filter(l=>l&&okEnd(l.a)&&okEnd(l.b)).map(l=>({id:String(l.id||nid()),a:{d:String(l.a.d),p:l.a.p},b:{d:String(l.b.d),p:l.b.p}}));
+  const leads=(Array.isArray(o.leads)?o.leads:[]).filter(l=>l&&okEnd(l.a)&&okEnd(l.b)).map(l=>({id:String(l.id||nid()),n:Number.isInteger(l.n)&&l.n>0&&l.n<100000?l.n:0,a:{d:String(l.a.d),p:l.a.p},b:{d:String(l.b.d),p:l.b.p}}));
+  // every lead keeps a number for its cable labels; give old leads (and duplicates) the next free ones
+  const taken=new Set();leads.forEach(l=>{if(l.n&&!taken.has(l.n))taken.add(l.n);else l.n=0});
+  let nx=Math.max(0,...taken);leads.forEach(l=>{if(!l.n)l.n=++nx});
   return {racks,devices,key,leads,kit,build,photo,topo,notes,sel:null};
 }
 const TOPO0=()=>({pos:{},names:{},lab:{},hide:[],add:[],del:[],extra:[]});
@@ -668,6 +731,7 @@ function leadRoute(l){
   const est=(run+ALLOW)*1.05/1000,size=SIZES.find(x=>x>=est)||Math.ceil(est);
   return {A,B,pts,mode,est,size};
 }
+const leadNo=l=>'L'+String(l.n||0).padStart(3,'0');
 const leadColour=l=>{for(const e of [l.a,l.b]){const d=byId(e.d);const v=d&&d.ports&&d.ports[e.p];if(v&&PT[v.t])return PT[v.t].c}return '#e6e6e1'};
 const fmtM=m=>m<1?Math.round(m*1000)+' mm':m.toFixed(2)+' m';
 const fmtSize=m=>m<1?(m*100).toFixed(0)+' cm':m+' m';
@@ -688,8 +752,8 @@ function roundPath(pts,rr){
   const e=pts[pts.length-1];return d+`L${e[0].toFixed(1)} ${e[1].toFixed(1)}`;
 }
 // Draw the leads in each rack in real pixels, once the rack has been laid out.
-function drawLeads(){
-  for(const sv of document.querySelectorAll('#racks svg.leads')){
+function drawLeads(root=$('#racks')){
+  for(const sv of root.querySelectorAll('svg.leads')){
     const r=rackOf(sv.dataset.rack),sl=sv.parentElement,w=sl.clientWidth,h=sl.clientHeight;if(!r||!w||!h)continue;
     const top=r.size*MMU,sx=w/WMM,sy=h/top,u=MMU*sy,P=q=>[q[0]*sx,(top-q[1])*sy];
     const cw=Math.max(3,u*.17),bl=u*.42;let s='';
@@ -733,8 +797,8 @@ function renderLeads(){
   const ls=(S.leads||[]).filter(l=>byId(l.a.d)&&byId(l.b.d));S.leads=ls;
   if(!ls.length){$('#leads').innerHTML='<p class="note" style="margin:0">No leads planned yet. Press "Plan a lead", then click the two ports, for example PP-01 port 1 and then MS150-1 port 1. Both units need to be in a rack.</p>';$('#shop').innerHTML='';return}
   const shop={};
-  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),a=byId(l.a.d),b=byId(l.b.d);if(q)shop[q.size]=(shop[q.size]||0)+1;
-    return `<tr><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(portName(a,l.a.p))}</td><td class="w">${esc(portName(b,l.b.p))}</td><td>${q?q.mode:'Not in a rack'}</td><td class="n">${q?fmtM(q.est):'–'}</td><td class="n"><b>${q?fmtSize(q.size):'–'}</b></td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead">✕</button></td></tr>`}).join('')}</tbody></table>`;
+  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),a=byId(l.a.d),b=byId(l.b.d);if(q)shop[q.size]=(shop[q.size]||0)+1;
+    return `<tr><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(portName(a,l.a.p))}</td><td class="w">${esc(portName(b,l.b.p))}</td><td>${q?q.mode:'Not in a rack'}</td><td class="n">${q?fmtM(q.est):'–'}</td><td class="n"><b>${q?fmtSize(q.size):'–'}</b></td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead">✕</button></td></tr>`}).join('')}</tbody></table>`;
   const sizes=Object.keys(shop).map(Number).sort((x,y)=>x-y);
   $('#shop').innerHTML=sizes.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+sizes.map(z=>`<span><b>${shop[z]}</b> × ${fmtSize(z)}</span>`).join(''):'';
 }
@@ -742,7 +806,7 @@ function createLead(a,b){
   if(a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return}
   snap();const same=e=>l=>!((l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p));
   const before=S.leads.length;S.leads=S.leads.filter(same(a)).filter(same(b));const replaced=before-S.leads.length;
-  const l={id:nid(),a,b};S.leads.push(l);render();
+  const l={id:nid(),n:Math.max(0,...S.leads.map(x=>x.n||0))+1,a,b};S.leads.push(l);render();
   const q=leadRoute(l);toast((q?`Lead planned: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`:'Lead planned. Put both units in a rack to get a length.')+(replaced?` (replaced ${replaced} old lead${replaced>1?'s':''})`:''));
 }
 function setLeadMode(m){
@@ -1142,6 +1206,74 @@ $('#b-load').onclick=()=>{
   if(!n){toast("That doesn't look like a saved layout");return}
   snap();S=n;rebuildPT();render();toast('Layout loaded');
 };
+
+/* ---- printing: rack drawings, lead schedule, panel port map, cable labels ---- */
+// Short port name for labels and tables: PP-01/1, MS150-1/SFP2, Kerio-1/WAN1.
+function portShort(d,p){const t=T[d.type];let s=String(p+1);
+  if(t.draw==='switch'&&p>=48)s='SFP'+(p-47);else if(t.draw==='mx'&&p>=8)s='SFP'+(p-7);
+  else if(t.draw==='net'){const m=t.map[p];if(m&&m.name)s=m.name+(m.i+1)}
+  return `${d.label||t.name}/${s}`}
+const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+// top to bottom, rack by rack, with the tray last
+function rackOrder(d){const r=rackOf(d.rack);return d.u==null||!r?[1e6,0]:[S.racks.indexOf(r),-d.u]}
+const byRackPos=(a,b)=>{const x=rackOrder(a),y=rackOrder(b);return x[0]-y[0]||x[1]-y[1]||natural(a.label,b.label)};
+// Every lead with its ends in reading order: the patch panel end first, otherwise the unit higher up.
+function schedule(){
+  return (S.leads||[]).map(l=>{let A=l.a,B=l.b;const da=byId(A.d),db=byId(B.d);if(!da||!db)return null;
+    const pa=T[da.type].draw==='patch',pb=T[db.type].draw==='patch';
+    if((pb&&!pa)||(pa===pb&&byRackPos(db,da)<0)||(da===db&&B.p<A.p))[A,B]=[B,A];
+    return {l,A,B,da:byId(A.d),db:byId(B.d)}}).filter(Boolean)
+    .sort((x,y)=>byRackPos(x.da,y.da)||x.A.p-y.A.p);
+}
+const leadFeeds=l=>{for(const e of [l.a,l.b]){const d=byId(e.d),v=d&&d.ports&&d.ports[e.p];if(v&&PT[v.t])return PT[v.t].n+(v.note?' · '+v.note:'')}return ''};
+function printHead(title){const who=($('#me').value||'').trim();
+  return `<header class="ph1"><h1>${esc(title)}</h1><div>${esc(new Date().toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}${who?' · printed by '+esc(who):''}</div></header>`}
+function unitRows(list){return list.map(d=>`<tr><td>${d.u==null?'–':H(d)>1?`U${d.u}–${d.u+H(d)-1}`:`U${d.u}`}</td><td>${esc(d.label)}</td><td>${esc(T[d.type].name)}</td><td>${STATUS[d.status]}</td></tr>`).join('')}
+const UNIT_HEAD='<thead><tr><th>U</th><th>Label</th><th>Equipment</th><th>Status</th></tr></thead>';
+function buildPrint(o){
+  const sel=S.sel,sl=showLeads;S.sel=null;showLeads=o.leads;let h='';
+  try{
+    if(o.rack){
+      S.racks.forEach(r=>{const u=Math.max(12,Math.min(24,Math.floor(860/r.size))),units=S.devices.filter(d=>d.rack===r.id&&d.u!=null).sort(byRackPos);
+        h+=`<section class="psec">${printHead(`${r.name} · ${r.size}U · front view`)}<div class="pr-wrap" style="--u:${u}px">${rackHTML(r)}</div>`
+          +(units.length?`<h2>Units in ${esc(r.name)}, top to bottom</h2><table class="ptab">${UNIT_HEAD}<tbody>${unitRows(units)}</tbody></table>`:'')+'</section>'});
+      const tray=S.devices.filter(d=>d.u==null);
+      if(tray.length)h+=`<section class="psec">${printHead('In the tray, not placed yet')}<table class="ptab">${UNIT_HEAD}<tbody>${unitRows(tray)}</tbody></table></section>`;
+    }
+    const sc=o.sched||o.labels?schedule():[];
+    if(o.sched){const shop={};
+      const rows=sc.map(x=>{const q=leadRoute(x.l);if(q)shop[q.size]=(shop[q.size]||0)+1;
+        return `<tr><td><b>${leadNo(x.l)}</b></td><td><span class="dot" style="--c:${leadColour(x.l)}"></span>${esc(portShort(x.da,x.A.p))}</td><td>${esc(portShort(x.db,x.B.p))}</td><td>${esc(leadFeeds(x.l))}</td><td>${q?q.mode:'Not in a rack'}</td><td class="n">${q?fmtSize(q.size):'–'}</td><td class="tick"></td></tr>`}).join('');
+      const sizes=Object.keys(shop).map(Number).sort((a,b)=>a-b);
+      h+=`<section class="psec">${printHead('Patch lead schedule')}`+(sc.length?`<table class="ptab"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Feeds</th><th>Route</th><th class="n">Lead</th><th>Done</th></tr></thead><tbody>${rows}</tbody></table>`
+        +(sizes.length?`<p class="pnote"><b>To order:</b> ${sizes.map(z=>`${shop[z]} × ${fmtSize(z)}`).join(', ')}</p>`:''):'<p>No leads planned yet.</p>')+'</section>';
+    }
+    if(o.map){const panels=S.devices.filter(d=>T[d.type].draw==='patch').sort(byRackPos);
+      h+=`<section class="psec">${printHead('Patch panel port map')}`+(panels.length?panels.map(d=>{const t=T[d.type],r=rackOf(d.rack),rows=[];
+        for(let p=0;p<t.ports;p++){const v=(d.ports||{})[p],m=v&&PT[v.t],l=leadAt(d.id,p);if(!m&&!l&&!o.unused)continue;
+          const oe=l&&otherEnd(l,d.id,p),od=oe&&byId(oe.d);
+          rows.push(`<tr><td>${p+1}</td><td>${m?`<span class="dot" style="--c:${m.c}"></span>${esc(m.n)}`:''}</td><td>${m?esc(v.note||''):''}</td><td>${od?`${esc(portShort(od,oe.p))} <small>${leadNo(l)}</small>`:''}</td></tr>`)}
+        return `<div class="ppan"><h2>${esc(d.label||t.name)} <small>${esc(t.name)} · ${d.u!=null&&r?`${esc(r.name)}, U${d.u}`:'In the tray'}${d.status!=='keep'?' · '+STATUS[d.status]:''}</small></h2>`
+          +(rows.length?`<table class="ptab pmap"><thead><tr><th>Port</th><th>Feeds</th><th>Port label</th><th>Patched to</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="pnote">No ports in use.</p>')+'</div>'}).join(''):'<p>No patch panels in the plan.</p>')+'</section>';
+    }
+    if(o.labels){
+      h+=`<section class="psec">${printHead('Cable labels')}<p class="pnote">Two per lead, one for each end. Each label shows the port that end plugs into, then where the other end goes. Cut along the dashed lines.</p>`
+        +(sc.length?`<div class="plabs">${sc.map(x=>[[x.da,x.A,x.db,x.B],[x.db,x.B,x.da,x.A]].map(([d1,e1,d2,e2])=>`<div class="plab" style="--c:${leadColour(x.l)}"><i></i><b>${esc(portShort(d1,e1.p))}</b><span>to ${esc(portShort(d2,e2.p))}</span><em>${leadNo(x.l)}</em></div>`).join('')).join('')}</div>`:'<p>No leads planned yet.</p>')+'</section>';
+    }
+  }finally{S.sel=sel;showLeads=sl}
+  return h||'<p>Nothing was picked to print.</p>';
+}
+function preparePrint(o){const el=$('#print');el.innerHTML=buildPrint(o);document.body.classList.add('printing');drawLeads(el)}
+const PRT='pgi-rack-planner-print',PRT_IDS=['rack','leads','sched','map','unused','labels'];
+$('#b-print').onclick=()=>{let o={};try{o=JSON.parse(localStorage.getItem(PRT))||{}}catch(e){}
+  PRT_IDS.forEach(k=>{if(typeof o[k]==='boolean')$('#prt-'+k).checked=o[k]});$('#prt').showModal()};
+$('#prt-go').onclick=()=>{const o=Object.fromEntries(PRT_IDS.map(k=>[k,$('#prt-'+k).checked]));
+  try{localStorage.setItem(PRT,JSON.stringify(o))}catch(e){}
+  $('#prt').close();preparePrint(o);setTimeout(()=>print(),60)};
+$('#prt-x').onclick=()=>$('#prt').close();
+// Ctrl+P straight from the page prints the rack, lead schedule and port map.
+addEventListener('beforeprint',()=>{if(!document.body.classList.contains('printing'))preparePrint({rack:true,leads:showLeads,sched:true,map:true,unused:false,labels:false})});
+addEventListener('afterprint',()=>{document.body.classList.remove('printing');$('#print').innerHTML=''});
 
 /* ---- topology: suggested from installed kit, with manual tweaks ---- */
 const lkey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
