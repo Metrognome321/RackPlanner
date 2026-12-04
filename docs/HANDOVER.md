@@ -10,7 +10,7 @@ This was built in a claude.ai chat on 3 Dec 2026 and is being handed over to Cla
    git push -u origin main
    ```
 2. **Check the exe build.** The push triggers `.github/workflows/build-exe.yml` on `windows-latest`. Confirm it goes green and that the `RackPlanner-exe` artifact contains `RackPlanner.exe`. The workflow has never run, so fix it if it fails (PyInstaller flags and the smoke test are the likely suspects).
-3. **Test locally on Windows.** Run `run.bat` (or `python app.py`), open http://localhost:8080, place a unit, refresh, and check the change persists in `data\layout.json`. Then try the exe from the Actions artifact the same way.
+3. **Test locally on Windows.** Run `src/run.bat` (or `python src/app.py`), open http://localhost:8080, place a unit, refresh, and check the change persists in `data\layout.json`. Then try the exe from the Actions artifact the same way.
 4. **Optional release.** `git tag v1.0 && git push --tags` attaches the exe to a GitHub Release.
 
 ## What it is
@@ -47,16 +47,16 @@ It's a web app for planning an existing comms rack at PG International and fitti
 
 | File | What |
 |---|---|
-| `app.py` | Flask app served by Waitress. Serves `static/` and the shared layout API. Works frozen (PyInstaller) or from source. |
-| `static/index.html` | The whole front end: one file with inline CSS and JS, and no build step or libraries (Google Fonts only). |
-| `run.bat` | Creates `.venv`, installs requirements and runs `app.py`. |
-| `requirements.txt` | flask 3.0.3, waitress 3.0.0 |
+| `src/app.py` | Flask app served by Waitress. Serves `static/` and the shared layout API. Works frozen (PyInstaller) or from source. |
+| `src/static/index.html` | The whole front end: one file with inline CSS and JS, and no build step or libraries (Google Fonts only). |
+| `src/run.bat` | Creates `.venv`, installs requirements and runs `src/app.py`. |
+| `src/requirements.txt` | flask 3.0.3, waitress 3.0.0 |
 | `.github/workflows/build-exe.yml` | Builds `RackPlanner.exe` with PyInstaller 6.11.1 (`--onefile --add-data "static;static"`), smoke-tests it and uploads it. On `v*` tags it attaches the exe to a release. |
 | `README.md` | User-facing instructions: running it, firewall, backups, exe notes. |
 
 `data/` (git-ignored) holds `layout.json` and `history/layout-NNNNNN.json`, which keeps the last 200 saves.
 
-## Server API (`app.py`)
+## Server API (`src/app.py`)
 
 - **`GET /api/layout`:** returns `{version, data, saved_by, saved_at}`. Add `?since=N` to get a `204` if nothing is newer than version N.
 - **`PUT /api/layout`:** body `{version, data, name}`. Returns `409` plus the current document if `version` is stale (optimistic locking). Otherwise it writes atomically, bumps the version and snapshots to history.
@@ -64,7 +64,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Paths:** when frozen, `data/` sits next to the exe and `static/` comes from `sys._MEIPASS`.
 - **No auth:** anyone who can reach the URL can edit. David may want a simple passcode later.
 
-## Front end (`static/index.html`)
+## Front end (`src/static/index.html`)
 
 - **Storage:** on load it tries `fetch('api/layout')`. If that returns JSON, it's in shared mode: it debounces PUTs (700 ms), polls every 4 s, shows a "Shared · saved by X at HH:MM" badge, and asks for the user's name. If not, it falls back to `localStorage` (this is how the claude.ai artifact copy works). Local-only keys: `pgi-rack-planner-v3` (state), `-me` (name), `-cur` (current rack), `-all` (side-by-side toggle).
 - **Shared state** (what's sent to the server):

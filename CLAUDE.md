@@ -1,6 +1,6 @@
 # RackPlanner
 
-A shared web app for planning a comms rack at PG International and fitting new Meraki kit. The team works in one live layout from their browsers. `HANDOVER.md` has the full background: what the app does, the quote gaps, the data model, the lead-length maths and ideas not built yet. Read it before changing anything.
+A shared web app for planning a comms rack at PG International and fitting new Meraki kit. The team works in one live layout from their browsers. `docs/HANDOVER.md` has the full background: what the app does, the quote gaps, the data model, the lead-length maths and ideas not built yet. Read it before changing anything.
 
 - **Repo:** `Metrognome321/RackPlanner` (private), branch `main`. Commit and push every change.
 - **Pushing:** the remote is SSH (`git@github.com:Metrognome321/RackPlanner.git`), using `~/.ssh/id_ed25519_github` via the `github.com` entry in `~/.ssh/config`. The gh token has no `workflow` scope, so pushes over HTTPS that touch `.github/workflows/` get rejected.
@@ -8,14 +8,14 @@ A shared web app for planning a comms rack at PG International and fitting new M
 
 ## Running it
 
-- **From source:** run `run.bat`, or `.venv\Scripts\python app.py`, then open http://localhost:8080. The venv has Python 3.13 with flask, waitress and pyinstaller 6.11.1.
+- **From source:** run `src\run.bat`, or `.venv\Scripts\python src\app.py`, then open http://localhost:8080. The venv has Python 3.13 with flask, waitress and pyinstaller 6.11.1.
 - **In Claude Code:** the `rackplanner` entry in `C:\claude\.claude\launch.json` runs it on 127.0.0.1:8080 without opening a browser.
 - **Env vars:** `RACK_PORT`, `RACK_HOST` and `RACK_NO_BROWSER`.
 - **Data:** `data\layout.json` plus `data\history\` (the last 200 saves). It's git-ignored. Test edits made from this PC land there, so delete `data\` to get back to the seed layout.
 
 ## Building the exe
 
-- **Locally:** `.venv\Scripts\pyinstaller --onefile --name RackPlanner --add-data "static;static" app.py` puts the exe in `dist\` (git-ignored). Keep `--specpath` on D:, because PyInstaller fails if the spec and the source are on different drives.
+- **Locally:** `.venv\Scripts\pyinstaller --onefile --name RackPlanner --add-data "src/static;static" src/app.py` puts the exe in `dist\` (git-ignored). Keep `--specpath` on D:, because PyInstaller fails if the spec and the source are on different drives.
 - **CI:** `.github/workflows/build-exe.yml` builds on every push to `main` and uploads the `RackPlanner-exe` artifact. A `v*` tag also attaches the exe to a GitHub Release.
 - **Onefile runs as two processes,** a bootloader and a server child. Killing the bootloader's PID leaves the server running, so stop it by name (`Stop-Process -Name RackPlanner`).
 

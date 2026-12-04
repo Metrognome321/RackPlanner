@@ -3,7 +3,7 @@
 Serves the planner page and stores one shared layout in data/layout.json.
 Every save also keeps a numbered copy in data/history/ (last 200).
 
-Run:  RackPlanner.exe, run.bat, or:  python app.py
+Run:  RackPlanner.exe, src/run.bat, or:  python src/app.py
 Then open http://<this-laptop-name>:8080 from any machine on the network.
 """
 import json
@@ -19,8 +19,10 @@ from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
 FROZEN = getattr(sys, "frozen", False)
 # When built as RackPlanner.exe, data lives next to the exe and the page is bundled inside it.
-BASE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
-STATIC = Path(getattr(sys, "_MEIPASS", BASE)) / "static"
+HERE = Path(__file__).resolve().parent
+# From source, data lives at the top of the repo, next to src/.
+BASE = Path(sys.executable).resolve().parent if FROZEN else HERE.parent
+STATIC = Path(getattr(sys, "_MEIPASS", HERE)) / "static"
 DATA = BASE / "data"
 HIST = DATA / "history"
 FILE = DATA / "layout.json"

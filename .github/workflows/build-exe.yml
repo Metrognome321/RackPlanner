@@ -20,10 +20,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pyinstaller==6.11.1
+        run: pip install -r src/requirements.txt pyinstaller==6.11.1
 
       - name: Build RackPlanner.exe
-        run: pyinstaller --onefile --name RackPlanner --add-data "static;static" app.py
+        run: pyinstaller --onefile --name RackPlanner --add-data "src/static;static" src/app.py
 
       - name: Smoke test
         shell: pwsh

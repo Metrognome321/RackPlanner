@@ -124,8 +124,11 @@ estimated" in the page to see the assumptions.
 
 Only needed if you're changing the planner itself. Everyone else just uses the exe.
 
+The code is in `src`: `app.py` is the server and `static/index.html` is the whole page.
+[docs/HANDOVER.md](docs/HANDOVER.md) explains how it fits together.
+
 1. Install Python 3.10 or later (`py --version` in PowerShell).
-2. Double-click `run.bat`. The first run creates a `.venv` folder and installs
+2. Double-click `src\run.bat`. The first run creates a `.venv` folder at the top of the repo and installs
    Flask and Waitress. After that it just starts on http://localhost:8080.
 3. To publish a new exe, push a tag: `git tag v1.5 && git push --tags`. The "Build Windows exe"
    workflow builds it on GitHub and attaches it to a release.
