@@ -3,10 +3,24 @@
 A small web server that hosts the rack planner for the team. Everyone sees and edits
 the same layout, and other people's changes show up on your screen within a few seconds.
 
-## Run it: the exe (easiest)
+**No Python needed:** download `RackPlanner.exe` from the
+[latest release](https://github.com/Metrognome321/RackPlanner/releases/latest) and run it.
+Python is only for working on the code.
+
+![The rack view: a 42U rack drawn to scale, with patch leads, status tags and the patch map](docs/screenshots/rack.png)
+
+| Topology, suggested from the installed kit | Printed patch lead schedule |
+|---|---|
+| ![Topology tab](docs/screenshots/topology.png) | ![Patch lead schedule printout](docs/screenshots/print-schedule.png) |
+
+| Printed cable labels, one for each end | Your own device with its own ports |
+|---|---|
+| ![Cable labels printout](docs/screenshots/print-labels.png) | ![Adding a network device with 2 WAN and 4 LAN ports](docs/screenshots/own-device.png) |
+
+## Run it: the exe (easiest, no Python)
 
 Download `RackPlanner.exe` from the latest release (or the latest "Build Windows exe"
-run under Actions), put it in its own folder, and double-click it. It opens the planner
+run under Actions), put it in its own folder, and double-click it. Nothing else needs installing. It opens the planner
 in your browser and prints the address your team should use. The shared layout is
 kept in a `data` folder next to the exe. Close the window to stop it.
 
@@ -16,7 +30,7 @@ builds it on Windows and attaches it to a GitHub release.
 The exe isn't code-signed, so SmartScreen may warn the first time ("More info" > "Run anyway").
 Endpoint protection sometimes flags PyInstaller builds too. If it does, allow it, or use the Python route below.
 
-## Run it: from source (Windows)
+## Run it: from source (only if you're changing the code)
 
 1. You need Python 3.10 or later (`py --version` in PowerShell).
 2. Double-click `run.bat`. The first run creates a `.venv` folder and installs
