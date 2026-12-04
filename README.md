@@ -52,6 +52,13 @@ To use another port, set `RACK_PORT` before starting, e.g. `set RACK_PORT=8090` 
 - **Add your own equipment** (under Add equipment): give it a name, pick what it looks like
   (switch, router or firewall, patch panel, server, UPS and so on) and its height. It's saved
   with the layout, so the whole team gets it. Remove it from the list once no unit uses it.
+- **Set the ports yourself:** pick "Network device (set the ports)" and list the ports in groups,
+  left to right, e.g. 2 × WAN and 4 × LAN (RJ45 or SFP, up to 96 ports, 8 groups). A preview shows
+  the front. Ports are named after their group ("Kerio-1 WAN 1"), take patch leads, and a device
+  with a WAN group sits in the router/firewall row of the topology; without one it's a switch.
+- **Edit** your own equipment at any time to rename it or change its height or ports. Leads stay on
+  the same named port when you add ports. If you take away ports that have leads, the page lists
+  those leads and asks before removing them.
 
 ## Topology tab
 

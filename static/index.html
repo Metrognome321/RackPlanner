@@ -158,6 +158,14 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .mine-list{display:grid;gap:6px;margin-top:10px}
 .mine-list div{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 12px;font-size:14px}
 .mine-list small{color:var(--mute)}
+.mine-list span{flex:1;min-width:0}
+.mine-list .acts{display:flex;gap:4px;flex:none}
+.kgs{display:grid;gap:6px}
+.kgr{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 7em 44px;gap:8px;align-items:center}
+.kgr input,.kgr select{width:100%}
+.kgr button{padding:0;font-size:18px;line-height:1}
+.kprev{margin-top:10px;min-height:0}
+#k-gbox[hidden],#k-editbar[hidden]{display:none}
 @media(max-width:600px){.ownf{grid-template-columns:minmax(0,1fr) 5.5em}.ownf label:first-child,.ownf label:nth-child(2){grid-column:1/-1}}
 textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;font:13px/1.4 ui-monospace,monospace}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -300,6 +308,13 @@ ul.pts li{margin-bottom:8px}
             <label class="f">Height (U)<input id="k-h" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
             <button id="k-add" class="pri">Add</button>
           </div>
+          <div id="k-gbox" hidden>
+            <p class="note" style="margin:10px 0 6px">Ports, left to right, in groups named the way they're printed on the front, e.g. 2 × WAN and 4 × LAN.</p>
+            <div id="k-groups" class="kgs"></div>
+            <div class="tools" style="margin-top:6px"><button id="k-gadd">Add a group</button><span class="note" id="k-gsum" style="margin:0"></span></div>
+            <div class="tray kprev" id="k-prev" aria-label="Preview"></div>
+          </div>
+          <div class="tools" id="k-editbar" hidden style="margin-top:8px"><span class="note" id="k-editmsg" style="margin:0"></span><button id="k-cancel">Cancel</button></div>
           <div class="mine-list" id="k-mine"></div>
         </details>
       </div>
@@ -383,6 +398,7 @@ const T={
 const BUILTIN=Object.keys(T);
 // What a custom unit can look like. h fixes the height where the drawing (and port geometry) needs it.
 const LOOKS={
+  net:{n:'Network device (set the ports)',draw:'net'},
   switch:{n:'Switch (48 ports + 4 SFP)',draw:'switch',h:1},
   mx:{n:'Router or firewall (8 ports + 2 SFP)',draw:'mx',h:1},
   patch24:{n:'Patch panel 24-port',draw:'patch',ports:24,h:1},
@@ -396,14 +412,49 @@ const LOOKS={
   blank:{n:'Plain front',draw:'blank'}
 };
 const kitPre=n=>{const w=String(n).trim().split(/\s+/)[0]||'Unit';return w.slice(0,12)+'-'};
+// Port groups on a "network device": [{id,n:'WAN',c:2,t:'rj'|'sfp'}], left to right, at most MAXP ports in all.
+const MAXP=96,MAXG=8;
+function cleanGroups(a){
+  let left=MAXP;const out=[],seen=new Set();
+  for(const g of (Array.isArray(a)?a:[]).slice(0,MAXG)){
+    if(!g||typeof g!=='object')continue;
+    const c=Math.min(left,Math.max(0,parseInt(g.c,10)||0));if(!c)continue;
+    let id=typeof g.id==='string'&&/^g[0-9a-z]{1,12}$/.test(g.id)&&!seen.has(g.id)?g.id:null;
+    for(let i=0;!id;i++)if(!seen.has('g'+i))id='g'+i;
+    seen.add(id);left-=c;out.push({id,n:String(g.n||'').trim().slice(0,12),c,t:g.t==='sfp'?'sfp':'rj'});
+  }
+  return out;
+}
+const groupSum=gs=>gs.map(g=>`${g.c} ${g.n||(g.t==='sfp'?'SFP':'ports')}`).join(' · ');
 function cleanKit(a){
   return (Array.isArray(a)?a:[]).filter(k=>k&&/^c[a-z0-9]{1,20}$/.test(k.id)&&LOOKS[k.look]).slice(0,100)
-    .map(k=>({id:k.id,name:String(k.name||'Device').slice(0,40)||'Device',look:k.look,h:LOOKS[k.look].h||Math.max(1,Math.min(10,parseInt(k.h,10)||1))}));
+    .map(k=>{const o={id:k.id,name:String(k.name||'Device').slice(0,40)||'Device',look:k.look,h:LOOKS[k.look].h||Math.max(1,Math.min(10,parseInt(k.h,10)||1))};
+      if(k.look==='net'){o.groups=cleanGroups(k.groups);if(!o.groups.length)o.groups=[{id:'g0',n:'LAN',c:8,t:'rj'}]}
+      return o});
+}
+// Where each port of a network device sits, in mm (same frame as portGeo). Ports are right-aligned like a
+// firewall's, in as few rows as fit (up to 2 per U), numbered down each column like a switch.
+function netLayout(groups,h){
+  const HM=h*MMU,X0=150,X1=440,GAP=7,room=X1-X0,gaps=GAP*Math.max(0,groups.length-1);
+  const width=(r,pt)=>groups.reduce((a,g)=>a+Math.ceil(g.c/r)*pt,0)+gaps;
+  let rows=1;while(rows<2*h&&width(rows,rows>1?10.4:13)>room)rows++;
+  let pitch=rows>1?10.4:13;const w0=width(rows,pitch);
+  if(w0>room)pitch*=(room-gaps)/(w0-gaps);
+  const gp=2.7;let ph=rows===1?Math.min(22,HM*.5):13;
+  if(rows*ph+(rows-1)*gp>HM*.9)ph=(HM*.9-(rows-1)*gp)/rows;
+  const block=rows*ph+(rows-1)*gp,top=(HM+block)/2,map=[];
+  let x=X1-width(rows,pitch);const start=x;
+  groups.forEach(g=>{
+    for(let i=0;i<g.c;i++){const col=Math.floor(i/rows),row=i%rows,y1=top-row*(ph+gp);
+      map.push({x:x+col*pitch,w:pitch*(g.t==='sfp'?.86:.83),y0:y1-ph,y1,gid:g.id,i,sfp:g.t==='sfp',name:g.n})}
+    x+=Math.ceil(g.c/rows)*pitch+GAP});
+  return {map,lk:Math.max(0,start-12)};
 }
 // Put the layout's custom kit into the catalogue T, replacing any from a previous layout.
 function registerKit(kit){
   for(const k of Object.keys(T))if(!BUILTIN.includes(k))delete T[k];
-  for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1}}
+  for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1};
+    if(k.look==='net'){const g=netLayout(k.groups,k.h);Object.assign(T[k.id],{groups:k.groups,ports:g.map.length,map:g.map,lk:g.lk})}}
 }
 const STATUS={keep:'Keep',maybe:'Keep?',remove:'Remove',new:'New'};
 const DEFAULT_KEY=[
@@ -423,7 +474,7 @@ const ink=c=>{const n=parseInt(c.slice(1),16);return (0.299*(n>>16&255)+0.587*(n
 const U=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||22;
 const cssq=v=>window.CSS&&CSS.escape?CSS.escape(v):String(v).replace(/["\\]/g,'\\$&');
 const MMU=44.45,WMM=450,ALLOW=180,SIZES=[0.15,0.25,0.3,0.5,1,1.5,2,3,5,7.5,10,15,20];
-const NP={patch:t=>t.ports,switch:()=>52,mx:()=>10};
+const NP={patch:t=>t.ports,switch:()=>52,mx:()=>10,net:t=>t.ports};
 const nports=t=>NP[t.draw]?NP[t.draw](t):0;
 // port rectangle in mm: x from the left rail, y0/y1 measured up from the bottom of the unit
 function portGeo(d,p){
@@ -431,9 +482,10 @@ function portGeo(d,p){
   if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:125+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
   if(t.draw==='switch'){if(p<48){const c=Math.floor(p/2),top=p%2===0;return {x:150+c*10.4,w:8.6,y0:MMU*(top?.53:.17),y1:MMU*(top?.83:.47)}}return {x:404+(p-48)*10.6,w:9,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='mx'){if(p<8)return {x:280+p*13,w:11,y0:MMU*.25,y1:MMU*.75};return {x:392+(p-8)*14,w:12,y0:MMU*.3,y1:MMU*.7}}
+  if(t.draw==='net')return t.map[p]||null;
   return null;
 }
-function portName(d,p){const t=T[d.type];if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
+function portName(d,p){const t=T[d.type];if(t.draw==='net'){const m=t.map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
 let uid=0;const nid=()=>'d'+Date.now().toString(36)+(uid++).toString(36);
 
 function cleanPorts(p){
@@ -456,7 +508,8 @@ function normalize(o){
     return x;
   });
   const ids=new Set(devices.map(d=>d.id));
-  const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&e.p>=0&&e.p<52;
+  const np=Object.fromEntries(devices.map(d=>[d.id,nports(T[d.type])]));
+  const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&e.p>=0&&e.p<np[String(e.d)];
   const leads=(Array.isArray(o.leads)?o.leads:[]).filter(l=>l&&okEnd(l.a)&&okEnd(l.b)).map(l=>({id:String(l.id||nid()),a:{d:String(l.a.d),p:l.a.p},b:{d:String(l.b.d),p:l.b.p}}));
   return {racks,devices,key,leads,kit,build,photo,topo,notes,sel:null};
 }
@@ -576,9 +629,9 @@ function face(d){
       const hot=(pick&&pick.id===d.id&&pick.p===p)||(leadMode&&leadMode.a&&leadMode.a.d===d.id&&leadMode.a.p===p)?' hot':'',ld=linked.has(p)?' ld':'';
       if(t.draw==='patch'){const v=ports[p];
         s+=v&&PT[v.t]?`<i data-p="${p}" class="pp on${hot}${ld}" style="${pos};--c:${PT[v.t].c}" title="${esc(portName(d,p))}: ${esc(PT[v.t].n)}${v.note?' · '+esc(v.note):''}"></i>`:`<i data-p="${p}" class="pp${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}: unused"></i>`;
-      }else{const sfp=(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8);s+=`<i data-p="${p}" class="${sfp?'sf':'sp'}${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`}
+      }else{const sfp=(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)||(t.draw==='net'&&g.sfp);s+=`<i data-p="${p}" class="${sfp?'sf':'sp'}${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`}
     }
-    if(t.draw!=='patch')s+=`<i class="lk" style="left:${t.draw==='mx'?57:30}%;top:calc(50% - 2.5px)"></i>`;
+    if(t.draw!=='patch')s+=`<i class="lk" style="left:${t.draw==='mx'?57:t.draw==='net'?(t.lk/WMM*100).toFixed(2):30}%;top:calc(50% - 2.5px)"></i>`;
     return '<div class="pa">'+s+'</div>';
   }
   if(t.draw==='mgr'){return '<div class="mg">'+'<em></em>'.repeat(14)+'</div>'}
@@ -591,7 +644,7 @@ function face(d){
 function devHTML(d,rk){
   const t=T[d.type],h=t.h;
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
-  const ported=['patch','switch','mx','fibre','pdu','server'].includes(t.draw)?' ported':'';
+  const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
   const tag=d.status==='keep'?'':`<span class="tag">${STATUS[d.status]}</span>`;
   return `<div class="dev f-${t.draw} ${d.status}${ported}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}height:calc(var(--u) * ${h})" tabindex="0" role="button" aria-label="${esc(d.label)}, ${esc(t.name)}, ${STATUS[d.status]}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
@@ -694,7 +747,7 @@ function createLead(a,b){
 }
 function setLeadMode(m){
   leadMode=m;document.body.classList.toggle('leadmode',!!m);$('#leadbar').hidden=!m;
-  if(m)$('#leadmsg').textContent=m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end.`:'Click the first port: a patch panel, switch or MX port.';
+  if(m)$('#leadmsg').textContent=m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end.`:'Click the first port: on a patch panel, switch, firewall or any device with ports.';
   renderRack();
 }
 function renderRack(){
@@ -767,24 +820,78 @@ function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();
 function renderPals(){
   $('#pals').innerHTML=Object.entries(T).map(([k,t])=>`<div class="pal${t.meraki?' meraki':''}${t.custom?' mine':''}" data-tpl="${esc(k)}" tabindex="0" role="button">${esc(t.name)}<b>${t.h}U</b></div>`).join('');
   $('#k-mine').innerHTML=S.kit.map(k=>{const n=S.devices.filter(d=>d.type===k.id).length;
-    return `<div><span>${esc(k.name)} <small>${k.h}U · ${esc(LOOKS[k.look].n)}${n?` · ${n} in use`:''}</small></span><button data-kitdel="${esc(k.id)}" aria-label="Remove ${esc(k.name)} from the list">✕</button></div>`}).join('');
+    const what=k.look==='net'?groupSum(k.groups):LOOKS[k.look].n;
+    return `<div><span>${esc(k.name)} <small>${k.h}U · ${esc(what)}${n?` · ${n} in use`:''}</small></span><span class="acts"><button data-kitedit="${esc(k.id)}">Edit</button><button data-kitdel="${esc(k.id)}" aria-label="Remove ${esc(k.name)} from the list">✕</button></span></div>`}).join('');
 }
+/* own equipment form: add, or edit one already in the list (kEdit = its id) */
+let kGroups=[{n:'LAN',c:8,t:'rj'}],kEdit=null;
 $('#k-look').innerHTML=Object.entries(LOOKS).map(([k,l])=>`<option value="${k}">${esc(l.n)}</option>`).join('');
-function syncLook(){const L=LOOKS[$('#k-look').value];$('#k-h').disabled=!!L.h;if(L.h)$('#k-h').value=L.h}
-$('#k-look').addEventListener('change',syncLook);syncLook();
+const kH=()=>Math.max(1,Math.min(10,parseInt($('#k-h').value,10)||1));
+function syncLook(){const L=LOOKS[$('#k-look').value];$('#k-h').disabled=!!L.h;if(L.h)$('#k-h').value=L.h;$('#k-gbox').hidden=$('#k-look').value!=='net';renderGroups()}
+function renderGroups(){
+  if($('#k-look').value!=='net')return;
+  $('#k-groups').innerHTML=kGroups.map((g,i)=>`<div class="kgr" data-g="${i}"><input data-f="n" maxlength="12" value="${esc(g.n)}" placeholder="Name, e.g. LAN" aria-label="Group ${i+1} name"><input data-f="c" type="number" min="1" max="${MAXP}" inputmode="numeric" value="${esc(g.c)}" aria-label="Group ${i+1} number of ports"><select data-f="t" aria-label="Group ${i+1} port type"><option value="rj"${g.t!=='sfp'?' selected':''}>RJ45</option><option value="sfp"${g.t==='sfp'?' selected':''}>SFP</option></select><button data-gdel aria-label="Remove group ${i+1}"${kGroups.length<2?' disabled':''}>✕</button></div>`).join('');
+  $('#k-gadd').disabled=kGroups.length>=MAXG;renderPreview();
+}
+function renderPreview(){
+  const gs=cleanGroups(kGroups),n=gs.reduce((a,g)=>a+g.c,0),raw=kGroups.reduce((a,g)=>a+(parseInt(g.c,10)||0),0);
+  $('#k-gsum').textContent=n?`${n} port${n>1?'s':''}${raw>MAXP?` (${MAXP} at most)`:''}`:'Give a group at least 1 port';
+  if(!n){$('#k-prev').innerHTML='';return}
+  const h=kH(),L=netLayout(gs,h),HM=h*MMU,name=$('#k-name').value.trim()||'New device';
+  const ports=L.map.map(g=>`<i class="${g.sfp?'sf':'sp'}" style="left:${(g.x/WMM*100).toFixed(2)}%;width:${(g.w/WMM*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%" title="${esc(g.name?g.name+' '+(g.i+1):'Port '+(g.i+1))}"></i>`).join('');
+  $('#k-prev').innerHTML=`<div class="dev f-net ported" style="height:calc(var(--u) * ${h});cursor:default"><div class="face"><div class="pa">${ports}<i class="lk" style="left:${(L.lk/WMM*100).toFixed(2)}%;top:calc(50% - 2.5px)"></i></div><span class="labs"><span class="lab">${esc(name)}</span></span></div></div>`;
+}
+$('#k-look').addEventListener('change',syncLook);
+$('#k-h').addEventListener('input',renderPreview);
+$('#k-name').addEventListener('input',()=>{if($('#k-look').value==='net')renderPreview()});
+$('#k-groups').addEventListener('input',e=>{const r=e.target.closest('[data-g]');if(!r)return;const g=kGroups[+r.dataset.g];if(!g)return;g[e.target.dataset.f]=e.target.value;renderPreview()});
+$('#k-groups').addEventListener('click',e=>{const b=e.target.closest('[data-gdel]');if(!b||kGroups.length<2)return;kGroups.splice(+b.closest('[data-g]').dataset.g,1);renderGroups()});
+$('#k-gadd').onclick=()=>{if(kGroups.length>=MAXG)return;kGroups.push({n:'',c:4,t:'rj'});renderGroups();const r=$('#k-groups').lastElementChild;if(r)r.querySelector('input').focus()};
+function kitForm(k){// k = a kit entry to edit, or null to go back to adding
+  kEdit=k?k.id:null;
+  $('#k-name').value=k?k.name:'';$('#k-look').disabled=!!k;
+  if(k){$('#k-look').value=k.look;$('#k-h').value=k.h;kGroups=k.look==='net'?k.groups.map(g=>({...g})):[{n:'LAN',c:8,t:'rj'}]}
+  else kGroups=[{n:'LAN',c:8,t:'rj'}];
+  $('#k-add').textContent=k?'Save':'Add';$('#k-editbar').hidden=!k;$('#k-editmsg').textContent=k?`Editing ${k.name}`:'';
+  syncLook();
+}
+syncLook();
+$('#k-cancel').onclick=()=>kitForm(null);
 $('#k-add').onclick=()=>{
   const name=$('#k-name').value.trim(),look=$('#k-look').value;
   if(!name){toast('Give it a name first');$('#k-name').focus();return}
-  if(Object.values(T).some(t=>t.name.toLowerCase()===name.toLowerCase())){toast(`There's already a "${name}" in the list`);return}
-  const k=cleanKit([{id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value}])[0];
-  snap();S.kit.push(k);registerKit(S.kit);$('#k-name').value='';render();toast(`${k.name} added. Drag it onto the rack or tap it.`);
+  const old=kEdit&&S.kit.find(x=>x.id===kEdit);
+  if(Object.entries(T).some(([id,t])=>id!==kEdit&&t.name.toLowerCase()===name.toLowerCase())){toast(`There's already a "${name}" in the list`);return}
+  if(look==='net'&&!cleanGroups(kGroups).length){toast('Give at least one group a number of ports');return}
+  const k=cleanKit([{id:old?old.id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value,groups:kGroups}])[0];
+  if(old){saveKit(old,k);return}
+  snap();S.kit.push(k);registerKit(S.kit);kitForm(null);render();toast(`${k.name} added. Drag it onto the rack or tap it.`);
 };
+// Save changes to own equipment. Leads follow their port by group, so adding a WAN port doesn't shift the LAN leads.
+function saveKit(old,k){
+  const units=S.devices.filter(d=>d.type===old.id),oldT=T[old.id];
+  if(k.h!==old.h){const bad=units.filter(d=>d.u!=null&&(d.u+k.h-1>rackOf(d.rack).size||!fits(d.rack,d.u,k.h,d.id)));
+    if(bad.length){toast(`No room for ${k.h}U where ${bad.map(d=>d.label).join(', ')} ${bad.length>1?'are':'is'}. Move ${bad.length>1?'them':'it'} first.`);return}}
+  const remap=new Map(),ids=new Set(units.map(d=>d.id));
+  if(old.look==='net'){const at={};let p=0;k.groups.forEach(g=>{at[g.id]=p;p+=g.c});
+    oldT.map.forEach((m,i)=>{const g=k.groups.find(x=>x.id===m.gid);remap.set(i,g&&m.i<g.c?at[g.id]+m.i:null)})}
+  const moved=e=>ids.has(e.d)&&remap.size?remap.get(e.p):e.p;
+  const lost=S.leads.filter(l=>moved(l.a)==null||moved(l.b)==null);
+  if(lost.length&&!confirm(`${lost.length} planned lead${lost.length>1?'s use ports':' uses a port'} you've taken away:\n\n${lost.slice(0,8).map(l=>`${portName(byId(l.a.d),l.a.p)} to ${portName(byId(l.b.d),l.b.p)}`).join('\n')}${lost.length>8?`\n…and ${lost.length-8} more`:''}\n\nSave anyway and remove ${lost.length>1?'those leads':'that lead'}?`))return;
+  snap();
+  S.leads=S.leads.filter(l=>!lost.includes(l)).map(l=>({...l,a:{d:l.a.d,p:moved(l.a)},b:{d:l.b.d,p:moved(l.b)}}));
+  S.kit[S.kit.indexOf(old)]=k;registerKit(S.kit);kitForm(null);render();
+  toast(`${k.name} saved${units.length?`, ${units.length} unit${units.length>1?'s':''} updated`:''}${lost.length?`, ${lost.length} lead${lost.length>1?'s':''} removed`:''}`);
+}
 $('#k-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('#k-add').click()});
-$('#k-mine').addEventListener('click',e=>{const b=e.target.closest('[data-kitdel]');if(!b)return;
+$('#k-mine').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-kitedit]');
+  if(ed){const k=S.kit.find(x=>x.id===ed.dataset.kitedit);if(k){$('#own-d').open=true;kitForm(k);$('#k-name').focus()}return}
+  const b=e.target.closest('[data-kitdel]');if(!b)return;
   const k=S.kit.find(x=>x.id===b.dataset.kitdel);if(!k)return;
   const n=S.devices.filter(d=>d.type===k.id).length;
   if(n){toast(`${n} ${k.name} unit${n>1?'s are':' is'} still in the plan. Delete ${n>1?'them':'it'} first.`);return}
-  snap();S.kit=S.kit.filter(x=>x!==k);registerKit(S.kit);render();toast(`${k.name} removed from the list`)});
+  snap();S.kit=S.kit.filter(x=>x!==k);registerKit(S.kit);if(kEdit===k.id)kitForm(null);render();toast(`${k.name} removed from the list`)});
 
 function newDev(type,rid,u){
   const t=T[type],n=S.devices.filter(d=>T[d.type].pre===t.pre).length+1;
@@ -1040,19 +1147,27 @@ $('#b-load').onclick=()=>{
 const lkey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 let tsel=null,tconnect=false,tdrag=null,tlive=null,tskipAt=0,tpos={};
 const installed=()=>S.devices.filter(d=>d.u!=null&&d.rack&&rackOf(d.rack)&&d.status!=='remove');
+// What a unit does in the network. A network device with a WAN (or Internet) port group is a router or firewall;
+// one without is a switch.
+const isWan=g=>/wan|internet/i.test(g.n);
+function role(d){const t=T[d.type];return t.draw==='mx'?'router':t.draw==='net'?(t.groups.some(isWan)?'router':'switch'):t.draw}
+// Copper access ports on a switch: all 48 on the switch look, the RJ45 ports outside WAN groups on a network device.
+const copper=d=>{const t=T[d.type];return t.draw==='switch'?48:t.draw==='net'?t.groups.filter(g=>g.t!=='sfp'&&!isWan(g)).reduce((a,g)=>a+g.c,0):0};
 function suggestTopo(){
   const placed=installed(),N=[],L=[];
-  const by=dr=>placed.filter(d=>T[d.type].draw===dr).sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
-  const routers=by('mx'),switches=by('switch'),servers=by('server'),panels=by('patch');
+  const by=r=>placed.filter(d=>role(d)===r).sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
+  const routers=by('router'),switches=by('switch'),servers=by('server'),panels=by('patch');
   if(!routers.length&&!switches.length&&!servers.length)return {N,L};
   const dev=(d,tier)=>N.push({id:d.id,label:d.label||T[d.type].name,sub:T[d.type].name,tier,kind:d.status});
   if(routers.length){
     N.push({id:'inet',label:'Internet',tier:0,kind:'ext',pill:1},{id:'isp',label:'ISP router / ONT',tier:1,kind:'ext'});L.push({a:'inet',b:'isp'});
     routers.forEach(r=>{dev(r,2);L.push({a:'isp',b:r.id})});
-    for(let i=1;i<routers.length;i++)L.push({a:routers[i-1].id,b:routers[i].id,dash:1,label:'HA / warm spare'});
+    // only two of the same model make an HA pair
+    const ty={};routers.forEach(r=>(ty[r.type]=ty[r.type]||[]).push(r));
+    Object.values(ty).forEach(g=>{for(let i=1;i<g.length;i++)L.push({a:g[i-1].id,b:g[i].id,dash:1,label:'HA / warm spare'})});
   }
   switches.forEach(w=>dev(w,3));
-  for(let i=1;i<switches.length;i++)if(switches[i].type===switches[i-1].type)L.push({a:switches[i-1].id,b:switches[i].id,stack:1,label:'stack'});
+  for(let i=1;i<switches.length;i++)if(switches[i].type===switches[i-1].type&&T[switches[i].type].draw==='switch')L.push({a:switches[i-1].id,b:switches[i].id,stack:1,label:'stack'});
   if(routers.length&&switches.length)routers.forEach((r,i)=>L.push({a:r.id,b:switches[i%switches.length].id,label:'uplink'}));
   const core=switches.length?switches:routers;
   servers.forEach(v=>{dev(v,4);if(core.length)L.push({a:core[0].id,b:v.id})});
@@ -1127,15 +1242,16 @@ function renderKit(){
   const rows=Object.values(g);
   $('#tp-kit').innerHTML=rows.length?`<table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rack U</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${r.q}</td><td class="n">${r.u}U</td></tr>`).join('')}</tbody></table>`
     :'<p class="note" style="margin:0">No new kit is installed yet. Units marked New show here once they\'re placed in a rack.</p>';
-  const h=[],by=dr=>placed.filter(d=>T[d.type].draw===dr),pairs=a=>{const c={};a.forEach(d=>c[d.type]=(c[d.type]||0)+1);return Object.entries(c).filter(e=>e[1]>1)};
-  const rt=by('mx'),sw=by('switch'),active=rt.length||sw.length||by('server').length||nw.length;
+  const h=[],by=r=>placed.filter(d=>role(d)===r),pairs=a=>{const c={};a.forEach(d=>c[d.type]=(c[d.type]||0)+1);return Object.entries(c).filter(e=>e[1]>1)};
+  const rt=by('router'),sw=by('switch'),active=rt.length||sw.length||by('server').length||nw.length;
   if(active){
     if(nw.length)h.push(`The new kit takes ${nw.reduce((a,d)=>a+T[d.type].h,0)}U.`+(sw.length?' A 1U cable manager under each switch makes cross-patching cleaner.':''));
     pairs(rt).forEach(([ty,n])=>h.push(`For the ${n} × ${T[ty].name} to run as a warm-spare (HA) pair, each needs its own WAN connection: a small switch in front plus a spare public IP, or a second port from the ISP.`));
-    pairs(sw).forEach(([ty,n])=>h.push(`Stacking the ${n} × ${T[ty].name} needs stacking cables, which usually don't come in the box. Check they're on the order.`));
+    pairs(sw.filter(d=>T[d.type].draw==='switch')).forEach(([ty,n])=>h.push(`Stacking the ${n} × ${T[ty].name} needs stacking cables, which usually don't come in the box. Check they're on the order.`));
     if(placed.some(d=>T[d.type].meraki))h.push('Every Meraki device needs a licence. An MX warm-spare pair shares one, and each switch needs its own.');
     let used=0,poe=0;placed.filter(d=>T[d.type].draw==='patch').forEach(pn=>Object.values(pn.ports||{}).forEach(v=>{if(PT[v.t]){used++;if(PT[v.t].poe)poe++}}));
-    if(sw.length&&used>sw.length*48)h.push(`${used} patch ports are mapped, but the switches only have ${sw.length*48} copper ports.`);
+    const cu=sw.reduce((a,d)=>a+copper(d),0);
+    if(sw.length&&used>cu)h.push(`${used} patch ports are mapped, but the switches only have ${cu} copper ports.`);
     const ms=placed.filter(d=>d.type==='ms150').length;
     if(poe)h.push(ms?`${poe} mapped port${poe>1?'s need':' needs'} PoE. The MS150s give PoE+ (802.3at) on all 48 ports, with 370 W per switch. APs run fully on PoE+, with the USB port off.`:`${poe} mapped port${poe>1?'s need':' needs'} PoE. Check the switches can power ${poe>1?'them':'it'}.`);
     if(tray.length)h.push(`${tray.length} item${tray.length>1?'s are':' is'} still in the tray, so ${tray.length>1?"they're":"it's"} not in the diagram or the kit list yet.`);
