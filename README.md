@@ -17,29 +17,22 @@ Python is only for working on the code.
 |---|---|
 | ![Cable labels printout](docs/screenshots/print-labels.png) | ![Adding a network device with 2 WAN and 4 LAN ports](docs/screenshots/own-device.png) |
 
-## Run it: the exe (easiest, no Python)
+## Run it
 
-Download `RackPlanner.exe` from the latest release (or the latest "Build Windows exe"
-run under Actions), put it in its own folder, and double-click it. Nothing else needs installing. It opens the planner
-in your browser and prints the address your team should use. The shared layout is
-kept in a `data` folder next to the exe. Close the window to stop it.
+1. Download `RackPlanner.exe` from the
+   [latest release](https://github.com/Metrognome321/RackPlanner/releases/latest) and put it in
+   its own folder. Nothing else needs installing.
+2. Double-click it. It opens the planner in your browser and prints the address your team
+   should use. Leave the window open; close it to stop the planner.
+3. Your team opens `http://<laptop-name>:8080`, for example `http://PGI-LT-0123:8080`.
+   You can also use the laptop's IP address.
+4. Set your name in "Save or share the layout" so the team can see who changed what.
 
-To publish a new exe, push a tag: `git tag v1.1 && git push --tags`. The workflow
-builds it on Windows and attaches it to a GitHub release.
+The shared layout is kept in a `data` folder next to the exe. To update, swap in the new exe
+and keep the `data` folder.
 
 The exe isn't code-signed, so SmartScreen may warn the first time ("More info" > "Run anyway").
-Endpoint protection sometimes flags PyInstaller builds too. If it does, allow it, or use the Python route below.
-
-## Run it: from source (only if you're changing the code)
-
-1. You need Python 3.10 or later (`py --version` in PowerShell).
-2. Double-click `run.bat`. The first run creates a `.venv` folder and installs
-   Flask and Waitress. After that it just starts.
-3. Open http://localhost:8080 on the laptop to check it works.
-4. Your team opens `http://<laptop-name>:8080`, for example `http://PGI-LT-0123:8080`.
-   You can also use the laptop's IP address.
-
-Set your name in "Save or share the layout" so the team can see who changed what.
+Endpoint protection sometimes flags PyInstaller builds too. If it does, allow it.
 
 ## Let the team reach it
 
@@ -52,8 +45,13 @@ New-NetFirewallRule -DisplayName "Rack Planner 8080" -Direction Inbound -Protoco
 If the laptop's firewall is managed by Intune or GPO, local rules may be ignored.
 In that case, add the rule through policy.
 
-To use another port, set `RACK_PORT` before starting, e.g. `set RACK_PORT=8090` in
-`run.bat` above the `python app.py` line, and open that port in the firewall instead.
+To use another port, make a `start.bat` next to the exe with these two lines, start the
+planner from that instead, and open that port in the firewall:
+
+```bat
+set RACK_PORT=8090
+RackPlanner.exe
+```
 
 ## Build type, photo and your own equipment
 
@@ -121,3 +119,13 @@ estimated" in the page to see the assumptions.
 - Anyone on the network who can reach the URL can edit. There's no login.
 - If two people save at the same moment, the second person gets the first person's
   version loaded and a message to redo their last change.
+
+## Working on the code
+
+Only needed if you're changing the planner itself. Everyone else just uses the exe.
+
+1. Install Python 3.10 or later (`py --version` in PowerShell).
+2. Double-click `run.bat`. The first run creates a `.venv` folder and installs
+   Flask and Waitress. After that it just starts on http://localhost:8080.
+3. To publish a new exe, push a tag: `git tag v1.5 && git push --tags`. The "Build Windows exe"
+   workflow builds it on GitHub and attaches it to a release.
