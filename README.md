@@ -58,7 +58,9 @@ RackPlanner.exe
 - **Left:** the equipment library (pick a brand and a type, or search; drag kit into the rack or click to put it in
   the tray) and the tray of kit waiting to go in. Drag the library's right-hand edge to make it wider or narrower
   (double-click the edge to reset it).
-- **Middle:** the rack, drawn to scale. Click a unit to select it, drag it to move it.
+- **Middle:** the rack, drawn to scale. Click a unit to select it, drag it to move it. The zoom buttons above it
+  make it bigger or smaller: **Fit** sizes it to fill the space (handy for small 10-inch racks), **Actual** goes
+  back to 100%. Your choice is remembered in this browser.
 - **Right:** four tabs. **Unit** for the selected unit, **Ports** for the patch map, **Leads**
   for the lead schedule and shopping list, **Rack** for rack size, build type, photo and saving.
 - **Bottom:** the rack figures (space used, power, PoE budget).
@@ -69,7 +71,9 @@ The library holds about 360 models: UniFi, Meraki and Cisco switches, gateways, 
 and UPS units, plus general kit such as patch panels, brush panels, shelves, PDUs, fibre ONTs and mini PCs.
 
 - Pick a **brand** (General, UniFi, Meraki, Cisco, or Your equipment), then a **type** (switches, routers and
-  firewalls, and so on). Or search by name or part number, e.g. "lite 16" or "MS130".
+  firewalls, and so on). Or search by name or part number, e.g. "lite 16" or "MS130". With a brand picked you
+  also see the general rack accessories that go with any brand: patch panels, brush panels and cable managers,
+  shelves, blanking panels and PDUs.
 - The list is folded into groups: click a type to open it, and big types open into product families
   (e.g. "Catalyst 1300" or "Meraki MS130"). Groups stay as you leave them; a search opens every group with a match.
 - The badges show how each model can go in: **19"**, **10"**, and/or **Shelf** (desktop kit that sits on a shelf).

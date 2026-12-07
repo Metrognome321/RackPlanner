@@ -51,6 +51,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
 | `src/static/index.html` | The whole front end: one file with inline CSS and JS, and no build step or libraries (Google Fonts only). |
 | `src/static/catalog.js` | The equipment catalogue (UniFi, Meraki, Cisco and general kit), generated. Never edit it by hand. |
 | `scripts/build_catalog.py` | Builds `catalog.js` from `catalog_source.json` (the frozen, fact-checked research) plus `catalog_overrides.json` (hand fixes). `catalog_ids.json` locks every id ever issued. |
+| `scripts/catalog_source_10in.json` | Extra researched 10-inch accessories (patch panels, shelves, blanking, cable managers, PDUs, fans), loaded by the build as more research devices. |
 | `scripts/check_catalog.mjs` | Checks `catalog.js`: ids, port groups, mounts, and that every port draws inside its unit. Run it after every rebuild. |
 | `src/run.bat` | Creates `.venv`, installs requirements and runs `src/app.py`. |
 | `src/requirements.txt` | flask 3.0.3, waitress 3.0.0 |

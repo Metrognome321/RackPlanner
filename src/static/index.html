@@ -387,8 +387,21 @@ main{padding:0}
 .lib .mine-list div{font-size:13px}
 /* canvas: the lit aisle */
 .plan{display:block;min-width:0;padding:24px 20px 40px;background:radial-gradient(circle,#7fdcff14 1px,transparent 1.3px) 0 0/22px 22px,radial-gradient(ellipse 70% 60% at 50% 35%,#13628a 0%,#0a3349 34%,#06121b 70%,#04080c 100%)}
-.plan>.key{justify-content:center;margin:0 0 18px;font-size:11.5px;gap:6px 10px}
-.plan>.key span{border:1px solid var(--line);padding:3px 10px;background:var(--card)}
+.vtop{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px}
+.plan .key{justify-content:center;margin:0;font-size:11.5px;gap:6px 10px}
+.plan .key span{border:1px solid var(--line);padding:3px 10px;background:var(--card)}
+.vbar{display:flex;align-items:center;border:1px solid var(--line);background:var(--card)}
+.vbar button{min-height:30px;min-width:34px;padding:0 9px;border:0;border-left:1px solid var(--line);border-radius:0;background:none;font-size:13px}
+.vbar button:first-child{border-left:0;font-size:16px}
+.vbar button[data-z=in]{font-size:16px}
+.vbar button[aria-pressed=true]{color:var(--acc);background:#3ad1ff1c}
+.vbar span{min-width:3.6em;text-align:center;font:500 11.5px var(--mono);color:var(--mute);border-left:1px solid var(--line);line-height:30px}
+/* zoomed racks: everything is drawn from --u (px per U) and --z (scale), set on #racks */
+#racks.zoomed .rackwrap{width:calc(var(--rw,620px) * var(--z,1));max-width:none}
+#racks.zoomed.all .rackwrap{width:calc(var(--rw,620px) * var(--z,1) * .84)}
+#racks.zoomed .lab,#racks.zoomed .tag{font-size:clamp(11px,calc(13px * var(--z,1)),17px)}
+#racks.zoomed .rackhead{font-size:clamp(12px,calc(15px * var(--z,1)),24px)}
+#racks.zoomed .rail span{font-size:clamp(10px,calc(13px * var(--z,1)),20px)}
 .racks:not(.all){justify-content:center}
 .plan .rackwrap{position:relative;border-color:#3ad1ff55;box-shadow:0 0 0 1px #3ad1ff22,0 0 110px -6px #3ad1ff88,0 60px 120px -40px #000}
 .plan .rackwrap::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,#7fe3ff 20%,#e9fbff 50%,#7fe3ff 80%,transparent);box-shadow:0 0 14px 2px #3ad1ff;border-radius:2px}
@@ -631,7 +644,8 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   </aside>
 
   <div class="plan">
-    <div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
+    <div class="vtop"><div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
+      <div class="vbar" id="vbar" role="group" aria-label="Zoom"><button data-z="out" aria-label="Zoom out" title="Zoom out">−</button><span id="zv" aria-live="polite">100%</span><button data-z="in" aria-label="Zoom in" title="Zoom in">+</button><button data-z="1" title="Actual size (100%)">Actual</button><button data-z="fit" title="Fit the rack to the screen">Fit</button></div></div>
     <div class="racks" id="racks"></div>
   </div>
 
@@ -909,7 +923,9 @@ const SPARE=['#e84393','#00b894','#6c5ce7','#a0522d','#00cec9','#fd79a8','#2d343
 const HEX=/^#[0-9a-f]{6}$/i;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ink=c=>{const n=parseInt(c.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>150?'#1a1a1a':'#ffffff'};
-const U=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||22;
+// px per U in the rack view (zoom sets it on #racks); BASEU is the page's normal size
+const BASEU=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||22;
+const U=()=>parseFloat(getComputedStyle($('#racks')).getPropertyValue('--u'))||BASEU();
 const cssq=v=>window.CSS&&CSS.escape?CSS.escape(v):String(v).replace(/["\\]/g,'\\$&');
 // Face widths in the drawing's mm frame: 19-inch kit spans WMM, 10-inch kit W10 (254/483 of it).
 const MMU=44.45,WMM=450,W10=236,ALLOW=180,SIZES=[0.15,0.25,0.3,0.5,1,1.5,2,3,5,7.5,10,15,20];
@@ -969,7 +985,7 @@ const nports=t=>NP[t.draw]?NP[t.draw](t):0;
 // port rectangle in mm: x from the left rail, y0/y1 measured up from the bottom of the unit
 function portGeo(d,p){
   const t=T[d.type];
-  if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?30:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
+  if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?68:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
   if(t.draw==='switch'){if(p<48){const c=Math.floor(p/2),top=p%2===0;return {x:150+c*10.4,w:8.6,y0:MMU*(top?.53:.17),y1:MMU*(top?.83:.47)}}return {x:404+(p-48)*10.6,w:9,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='mx'){if(p<8)return {x:280+p*13,w:11,y0:MMU*.25,y1:MMU*.75};return {x:392+(p-8)*14,w:12,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='net')return geoOf(d).map[p]||null;
@@ -1363,7 +1379,7 @@ function face(d){
 // How much of a unit's front (as a %) its label can use: up to the first port or link light, so it never covers them.
 function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
   if(t.draw==='net'){const g=geoOf(d);x=Math.min(g.lk,...g.map.map(p=>p.x))}
-  else if(t.draw==='switch')x=146;else if(t.draw==='mx')x=270;else if(t.draw==='patch')x=t.w===10?26:120;
+  else if(t.draw==='switch')x=146;else if(t.draw==='mx')x=270;else if(t.draw==='patch')x=t.w===10?64:120;
   return x==null?null:Math.max(22,Math.min(70,x/f.fw*100-2)).toFixed(1)+'%'}
 function devHTML(d,rk){
   const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),lws=lw?`--lw:${lw};`:'';
@@ -1379,13 +1395,15 @@ function devHTML(d,rk){
   const wd=m.std===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
   return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
+// drawn width of a rack at 100%: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
+function rackDims(r){const inner=r.std===10?316:600,pad=Math.max(10,Math.round((r.mm-(r.std===10?254:483))/2*.6));return {inner,pad,w:inner+2*pad}}
 function rackHTML(r){
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
   // shelf kit is drawn after the rack units, so it sits on top of its shelf
   const inR=S.devices.filter(d=>d.rack===r.id&&d.u!=null);
   const devs=inR.filter(d=>!d.on).map(d=>devHTML(d,r)).join('')+inR.filter(d=>d.on).map(d=>devHTML(d,r)).join('')+leadSVG(r);
   // drawn width: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
-  const inner=r.std===10?316:600,pad=Math.max(10,Math.round((r.mm-(r.std===10?254:483))/2*.6));
+  const {inner,pad}=rackDims(r);
   return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--rw:${inner+2*pad}px;--rp:${pad}px"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · front view</span><span>${r.size}U · ${r.std}" · ${r.mm} × ${r.dep} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
 }
 /* ---- patch leads ---- */
@@ -1489,8 +1507,30 @@ function setLeadMode(m){
   if(m)$('#leadmsg').textContent=m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end.`:'Click the first port: on a patch panel, switch, firewall or any device with ports.';
   renderRack();
 }
+/* ---- zoom: a number (1 = 100%) or 'fit' (as big as fits the rack area), remembered in this browser ---- */
+const ZK='pgi-rack-planner-zoom';let zoom=1,curZ=1;
+try{const v=localStorage.getItem(ZK);zoom=v==='fit'?'fit':Math.max(.4,Math.min(5,parseFloat(v)||1))}catch(e){}
+// Set the rack view's scale. Returns true if it changed.
+function applyZoom(){
+  const el=$('#racks'),pl=$('.plan'),base=BASEU(),rs=showAll?S.racks:[R()];let z=zoom;
+  if(zoom==='fit'){
+    const cs=getComputedStyle(pl),vt=$('.vtop').getBoundingClientRect().height+18;
+    const aw=pl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-8;
+    const wide=matchMedia('(min-width:1000px)').matches,ah=(wide?pl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom):innerHeight*.75)-vt-(showAll?24:0);
+    // a rack is its U rows plus about 70 px of heading and frame; its width scales with z
+    const tw=rs.reduce((a,r)=>a+rackDims(r).w*(showAll?.84:1),0)+(rs.length-1)*18,th=Math.max(...rs.map(r=>r.size));
+    z=Math.max(.4,Math.min(5,Math.min(aw/tw,(ah-70)/(th*base))));
+    z=Math.floor(z*100)/100;
+  }
+  const changed=Math.abs(z-curZ)>.005||!el.style.getPropertyValue('--z');curZ=z;
+  el.classList.toggle('zoomed',zoom!==1);
+  if(zoom===1){el.style.removeProperty('--u');el.style.removeProperty('--z')}else{el.style.setProperty('--u',(base*z).toFixed(2)+'px');el.style.setProperty('--z',z.toFixed(3))}
+  $('#zv').textContent=Math.round(z*100)+'%';
+  document.querySelectorAll('#vbar [data-z]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z==='fit'?zoom==='fit':b.dataset.z==='1'?zoom===1:false)));
+  return changed;
+}
 function renderRack(){
-  const el=$('#racks');el.innerHTML=(showAll?S.racks:[R()]).map(rackHTML).join('');drawLeads();
+  const el=$('#racks');el.innerHTML=(showAll?S.racks:[R()]).map(rackHTML).join('');applyZoom();drawLeads();
   el.classList.toggle('all',showAll);$('.plan').classList.toggle('all',showAll&&S.racks.length>1);
   const c=R();
   $('#rtabs').innerHTML=S.racks.map(r=>`<button data-cur="${esc(r.id)}" aria-pressed="${r.id===c.id}">${esc(r.name)} <span style="opacity:.7">${r.size}U</span></button>`).join('');
@@ -1585,6 +1625,7 @@ const LTYPES=[['switch','Switches',['switch']],['router','Routers and firewalls'
   ['server','Servers, NAS and mini PCs',['server','nas','nvr','mini-pc','wireless-controller']],['patch','Patch and fibre panels',['patch-panel']],
   ['cable','Brush panels and cable managers',['brush-panel','cable-manager']],['shelf','Shelves',['shelf']],['blank','Blanking panels and vents',['blanking']],
   ['pdu','PDUs and power',['pdu','power-supply']],['ups','UPS',['ups']],['other','Other',[]]];
+const ACC=new Set(['patch','cable','shelf','blank','pdu']);
 const typeOf=t=>(LTYPES.find(x=>x[2].includes(t.cat))||LTYPES[LTYPES.length-1])[0];
 const LIBK='pgi-rack-planner-lib';let lib={b:'general',t:'all',w:'any'},libKey='';
 // rack size filter: '10' = has a 10-inch mount or fits on a 10-inch shelf (222 mm), '19' = has a 19-inch mount
@@ -1606,7 +1647,8 @@ function renderLib(force){
   const all=Object.entries(T).filter(([,t])=>!t.old),hasMine=all.some(([,t])=>t.custom);
   if(!LBRANDS.some(b=>b[0]===lib.b)||(lib.b==='mine'&&!hasMine))lib.b='general';
   $('#lib-b').innerHTML=LBRANDS.filter(b=>b[0]!=='mine'||hasMine).map(b=>`<option value="${b[0]}"${b[0]===lib.b?' selected':''}>${b[1]}</option>`).join('');
-  const inB=all.filter(([,t])=>(lib.b==='all'||t.b===lib.b)&&sizeOk(t)),cnt={};inB.forEach(([,t])=>{const y=typeOf(t);cnt[y]=(cnt[y]||0)+1});
+  // a brand's kit, plus the general rack accessories you need with any brand (patch panels, shelves, blanking, PDUs...)
+  const inB=all.filter(([,t])=>(lib.b==='all'||t.b===lib.b||(lib.b!=='mine'&&t.b==='general'&&ACC.has(typeOf(t))))&&sizeOk(t)),cnt={};inB.forEach(([,t])=>{const y=typeOf(t);cnt[y]=(cnt[y]||0)+1});
   if(lib.t!=='all'&&!cnt[lib.t])lib.t='all';
   $('#lib-t').innerHTML=`<option value="all">All types (${inB.length})</option>`+LTYPES.filter(x=>cnt[x[0]]).map(x=>`<option value="${x[0]}"${x[0]===lib.t?' selected':''}>${x[1]} (${cnt[x[0]]})</option>`).join('');
   const words=q.split(/\s+/).filter(Boolean),hay=t=>(t.name+' '+(t.sku||'')+' '+(t.fam||'')+' '+t.b).toLowerCase();
@@ -1821,6 +1863,11 @@ $('.itabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='Arr
 $('#lib-q').addEventListener('input',()=>renderLib());
 $('#lead-cancel').onclick=()=>setLeadMode(null);
 if(window.ResizeObserver)new ResizeObserver(()=>drawLeads()).observe($('#racks'));else addEventListener('resize',drawLeads);
+// Fit follows the space available: re-fit when the rack area changes size (window, library width, inspector)
+if(window.ResizeObserver)new ResizeObserver(()=>{if(zoom==='fit'&&applyZoom())drawLeads()}).observe($('.plan'));else addEventListener('resize',()=>{if(zoom==='fit'&&applyZoom())drawLeads()});
+$('#vbar').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const v=b.dataset.z,z=curZ;
+  zoom=v==='fit'?'fit':v==='1'?1:Math.round(Math.max(.4,Math.min(5,z*(v==='in'?1.25:.8)))*100)/100;
+  try{localStorage.setItem(ZK,String(zoom))}catch(err){}applyZoom();drawLeads()});
 $('#show-leads').addEventListener('change',e=>{showLeads=e.target.checked;renderRack()});
 $('#leads').addEventListener('click',e=>{const b=e.target.closest('[data-lrm]');if(!b)return;snap();S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render()});
 $('#pick-note').addEventListener('focus',()=>snap());
@@ -1843,7 +1890,7 @@ function startGhost(){
   drag.h=H(d);const sl=document.querySelector('#racks .slots');const w=sl?sl.clientWidth:400;
   if(drag.tpl){drag.offX=w/2;drag.offY=drag.h*U()/2}
   drag.offX=Math.min(drag.offX,w-8);drag.offY=Math.min(drag.offY,drag.h*U()-2);
-  const g=document.createElement('div');g.className='ghost';g.style.width=w+'px';g.innerHTML=devHTML(d,false);
+  const g=document.createElement('div');g.className='ghost';g.style.width=w+'px';g.style.setProperty('--u',U()+'px');g.innerHTML=devHTML(d,false);
   document.body.appendChild(g);drag.g=g;drag.moved=true;
   if(drag.id)drag.el.classList.add('dragging');
   const m=document.createElement('div');m.className='drop';m.hidden=true;drag.m=m;
