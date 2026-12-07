@@ -61,13 +61,13 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 /* rack */
-.rackwrap{background:#050506;border:1px solid #2b2b2e;border-radius:6px;padding:12px 10px 16px;width:620px;max-width:100%;box-shadow:0 18px 30px -22px #000c}
+.rackwrap{background:#050506;border:1px solid #2b2b2e;border-radius:6px;padding:12px min(var(--rp,10px),4vw) 16px;width:var(--rw,620px);max-width:100%;box-shadow:0 18px 30px -22px #000c}
 .rackhead{display:flex;justify-content:space-between;gap:8px;width:100%;color:#d4d4cf;font:600 15px "IBM Plex Sans Condensed";padding:2px 6px 10px;background:none;border:0;min-height:36px;cursor:pointer;text-align:left}
 .rackhead:hover{color:#fff;border:0}
 .racks{display:flex;gap:18px;align-items:flex-start;min-width:0}
 .racks .rackwrap{flex:none}
 .racks.all{overflow-x:auto;padding:6px 4px 14px}
-.racks.all .rackwrap{width:min(520px,88vw)}
+.racks.all .rackwrap{width:min(calc(var(--rw,620px) * .84),88vw)}
 .racks.all .rackwrap.cur{box-shadow:0 0 0 3px var(--sel),0 18px 30px -22px #000c}
 .plan.all{grid-template-columns:minmax(0,1fr)}
 .rtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -251,7 +251,7 @@ th{font-weight:600;color:var(--mute);font-size:14px}
 td.n{text-align:right;white-space:nowrap}
 ul.pts{padding-left:18px;margin:12px 0 0}
 ul.pts li{margin-bottom:8px}
-@media(max-width:1180px){.plan{grid-template-columns:minmax(0,1fr)}.racks:not(.all){justify-content:center}.racks:not(.all) .rackwrap{width:100%;max-width:620px}}
+@media(max-width:1180px){.plan{grid-template-columns:minmax(0,1fr)}.racks:not(.all){justify-content:center}.racks:not(.all) .rackwrap{width:100%;max-width:var(--rw,620px)}}
 @media(max-width:900px){.topo{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){:root{--u:22px}.bigpp{grid-template-columns:repeat(6,minmax(0,1fr))}.rack{grid-template-columns:26px minmax(0,1fr) 26px}.rail span{font-size:13px}.ported .labs{max-width:52%}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -288,6 +288,22 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .brand{width:22px;height:22px;color:var(--acc);filter:drop-shadow(0 0 6px #3ad1ff);flex:none}
 .crumb{font-size:13px;color:var(--mute);letter-spacing:.04em;white-space:nowrap}
 .crumb b{color:var(--ink);font-weight:500}
+/* plan switcher */
+.planb{background:none;border:0;min-height:36px;padding:0 8px;margin-left:-4px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;max-width:340px}
+.planb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.planb::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);flex:none}
+.planb:hover,.planb[aria-expanded=true]{border:0;background:#3ad1ff10}
+.planb:hover b,.planb[aria-expanded=true] b{color:var(--acc)}
+.plans{position:absolute;z-index:80;top:calc(100% + 6px);left:12px;width:min(380px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);box-shadow:0 0 0 1px #3ad1ff22,0 0 40px -10px #3ad1ff55,0 24px 48px -16px #000;padding:14px 14px 16px}
+.plans[hidden]{display:none}
+.plans h2{margin:0 0 8px}
+.plist2{display:grid;gap:2px;max-height:min(50vh,420px);overflow:auto;margin:0 0 12px}
+.plist2 button{display:block;width:100%;text-align:left;border:0;border-left:2px solid transparent;border-radius:0;background:none;padding:8px 10px;min-height:0;font-size:14px}
+.plist2 button:hover{background:#ffffff08;border-left-color:var(--line)}
+.plist2 button small{display:block;margin-top:2px;color:var(--mute);font:11px var(--mono);letter-spacing:.02em}
+.plist2 button[aria-current=true]{border-left-color:var(--acc);background:#3ad1ff12;color:var(--acc)}
+.plans .tools{gap:6px}
+.plans .tools button{min-height:34px;padding:0 10px;font-size:13px}
 nav.tabs{margin:0 0 0 6px;gap:0;align-items:stretch}
 nav.tabs a{min-height:52px;padding:0 16px;font:500 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:0}
 nav.tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc),0 14px 24px -18px #3ad1ff;text-shadow:0 0 12px #3ad1ff99}
@@ -422,7 +438,8 @@ footer.status .more{display:none}
 @media(min-width:1000px) and (max-width:1320px){
   #v-rack:not([hidden]){grid-template-columns:250px minmax(0,1fr) 330px}
   .plan{padding:20px 16px 32px}
-  .crumb,.sync{display:none}
+  .sync{display:none}
+  .planb{max-width:180px}
   footer.status dt{font-size:9.5px}
   footer.status dl div{padding:8px 10px}
 }
@@ -440,17 +457,25 @@ footer.status .more{display:none}
 }
 @media(max-width:600px){
   .brandbox{padding:0 12px}
-  .crumb{display:none}
+  .brandbox h1{display:none}
+  .planb{max-width:none;margin-left:0}
   nav.tabs a{padding:0 12px}
   .tbar{padding:8px 10px;flex:1 1 100%;margin:0;border-left:0;border-top:1px solid var(--line)}
   .tbar button{padding:0 10px;font-size:13px}
   .plan{padding:16px 8px 24px}
 }
+/* 10-inch kit: on mounting ears in a 19-inch rack, narrower in the tray */
+.dev.ear::before{content:"";position:absolute;inset:1px 0;border-radius:2px;background:linear-gradient(90deg,#26282c,#3a3d42 3%,#26282c 6%,#202226 94%,#3a3d42 97%,#26282c);box-shadow:inset 0 1px 0 #ffffff1a}
+.dev.ear .face{left:23.8%;right:23.8%}
+.tray .dev.w10,.uprev .dev.w10{width:53%}
+.lib .ownf #k-add{grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){.led,.pa i.lk,.pa i.ld,.dev.sel .face,.sync::before{animation:none}}
 
 /* print */
-dialog#prt{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:18px 20px;width:min(460px,calc(100vw - 32px))}
-dialog#prt::backdrop{background:#000a}
+dialog#prt,dialog#pd{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:18px 20px;width:min(460px,calc(100vw - 32px))}
+dialog#prt::backdrop,dialog#pd::backdrop{background:#000a}
+#pd input,#pd select{width:100%}
+#pd .note{margin:0 0 4px}
 .prt-o{display:grid;gap:2px}
 .prt-o .chk2{white-space:normal}
 .prt-o .sub2{padding-left:28px;color:var(--mute)}
@@ -466,7 +491,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 #print h2{font:600 14px/1.3 "IBM Plex Sans Condensed",sans-serif;margin:12px 0 4px;color:#111}
 #print h2 small{font-weight:400;color:#555}
 #print .pr-wrap{display:flex;justify-content:center}
-#print .rackwrap{box-shadow:none;width:620px;max-width:none}
+#print .rackwrap{box-shadow:none;width:var(--rw,620px);max-width:none}
 #print .rackhead{cursor:default}
 #print .ptab{width:100%;border-collapse:collapse;font-size:11px}
 #print .ptab th,#print .ptab td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}
@@ -501,7 +526,12 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <div class="brandbox">
     <svg class="brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="1"/><path d="M7 7h10M7 11h10M7 15h10M7 19h6"/></svg>
     <h1>Comms rack plan</h1>
-    <span class="crumb" id="crumb"></span>
+    <button class="crumb planb" id="plan-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="plans" title="Switch plan, or start a new one"><span>/ <b id="plan-n">Rack plan</b></span></button>
+  </div>
+  <div class="plans" id="plans" hidden role="dialog" aria-label="Rack plans">
+    <h2>Rack plans</h2>
+    <div class="plist2" id="plan-list"></div>
+    <div class="tools"><button id="pl-new" class="pri">New plan</button><button id="pl-copy">Save a copy</button><button id="pl-ren">Rename</button><button id="pl-del" class="danger">Delete</button></div>
   </div>
   <nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav>
   <div class="tbar">
@@ -527,6 +557,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           <label class="f">Name<input id="k-name" maxlength="40" placeholder="e.g. Synology RS822+"></label>
           <label class="f">Looks like<select id="k-look"></select></label>
           <label class="f">Height (U)<input id="k-h" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
+          <label class="f">Width<select id="k-w"><option value="19">19-inch</option><option value="10">10-inch</option></select></label>
           <button id="k-add" class="pri">Add</button>
         </div>
         <div id="k-gbox" hidden>
@@ -587,6 +618,9 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
             <label class="f">Rack name<input id="r-name" maxlength="30"></label>
             <label class="f">Height (U)<input id="r-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
             <datalist id="r-sizes"><option value="6"><option value="9"><option value="12"><option value="15"><option value="18"><option value="22"><option value="24"><option value="27"><option value="32"><option value="36"><option value="42"><option value="45"><option value="47"><option value="48"></datalist>
+            <label class="f">Rack width<select id="r-std"><option value="19">19-inch</option><option value="10">10-inch</option></select></label>
+            <label class="f">Cabinet width (mm)<input id="r-mm" type="number" min="260" max="1200" step="10" inputmode="numeric" list="r-mms"></label>
+            <datalist id="r-mms"><option value="300"><option value="310"><option value="350"><option value="450"><option value="550"><option value="600"><option value="800"></datalist>
             <button id="b-addrack">Add rack</button>
             <button id="b-delrack" class="danger">Delete rack</button>
             <label class="chk2"><input type="checkbox" id="r-all">Show all racks</label>
@@ -651,6 +685,13 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 <div class="leadbar" id="leadbar" hidden role="status"><span id="leadmsg"></span><button id="lead-cancel">Cancel</button></div>
 <div class="toast" id="toast" role="status"></div>
 
+<dialog id="pd" aria-labelledby="pd-h">
+  <h2 id="pd-h">New plan</h2>
+  <p class="note" id="pd-msg" hidden></p>
+  <label class="f" id="pd-nl">Name<input id="pd-name" maxlength="60" autocomplete="off"></label>
+  <label class="f" id="pd-fl" style="margin-top:10px">Start from<select id="pd-from"><option value="new">An empty rack (new build)</option><option value="takeover">An existing rack to take over</option></select></label>
+  <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="pd-x">Cancel</button><button id="pd-go" class="pri">Create</button></div>
+</dialog>
 <dialog id="prt" aria-labelledby="prt-h">
   <h2 id="prt-h">Print</h2>
   <div class="prt-o">
@@ -671,6 +712,8 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 const $=s=>document.querySelector(s);
 const KEY='pgi-rack-planner-v3',ME='pgi-rack-planner-me',CUR='pgi-rack-planner-cur',ALL='pgi-rack-planner-all',PHOTO='pgi-rack-planner-photo';
 const clampSize=n=>Math.max(4,Math.min(60,parseInt(n,10)||42));
+// cabinet width in mm; 10-inch cabinets start narrower
+const MM0={19:600,10:310},clampMM=(n,std)=>Math.max(std===10?260:480,Math.min(1200,parseInt(n,10)||MM0[std]));
 const T={
   patch24:{name:'Patch panel 24-port',h:1,draw:'patch',ports:24,pre:'PP-'},
   patch48:{name:'Patch panel 48-port',h:2,draw:'patch',ports:48,pre:'PP-'},
@@ -687,7 +730,14 @@ const T={
   pdu:{name:'PDU 1U',h:1,draw:'pdu',pre:'PDU '},
   ups2:{name:'UPS 2U',h:2,draw:'ups',pre:'UPS '},
   server1:{name:'Server 1U',h:1,draw:'server',pre:'Server '},
-  server2:{name:'Server 2U',h:2,draw:'server',pre:'Server '}
+  server2:{name:'Server 2U',h:2,draw:'server',pre:'Server '},
+  // 10-inch kit: w:10. In a 19-inch rack it sits on mounting ears.
+  patch12:{name:'10" patch panel 12-port',h:1,draw:'patch',ports:12,pre:'PP-',w:10},
+  sw10:{name:'10" switch 8-port + 2 SFP',h:1,draw:'net',pre:'SW-',w:10,groups:[{id:'g0',n:'',c:8,t:'rj'},{id:'g1',n:'SFP',c:2,t:'sfp'}]},
+  mgr10:{name:'10" cable manager 1U',h:1,draw:'mgr',pre:'CM-',w:10},
+  pdu10:{name:'10" PDU 1U',h:1,draw:'pdu',pre:'PDU ',w:10},
+  shelf10:{name:'10" shelf 1U',h:1,draw:'shelf',pre:'Shelf ',w:10},
+  blank10:{name:'10" blanking panel 1U',h:1,draw:'blank',pre:'Blank ',w:10}
 };
 const BUILTIN=Object.keys(T);
 // What a custom unit can look like. h fixes the height where the drawing (and port geometry) needs it.
@@ -697,6 +747,7 @@ const LOOKS={
   mx:{n:'Router or firewall (8 ports + 2 SFP)',draw:'mx',h:1},
   patch24:{n:'Patch panel 24-port',draw:'patch',ports:24,h:1},
   patch48:{n:'Patch panel 48-port',draw:'patch',ports:48,h:2},
+  patch12:{n:'Patch panel 12-port',draw:'patch',ports:12,h:1},
   server:{n:'Server, NAS or appliance',draw:'server'},
   ups:{n:'UPS',draw:'ups'},
   pdu:{n:'PDU',draw:'pdu',h:1},
@@ -705,6 +756,8 @@ const LOOKS={
   shelf:{n:'Shelf',draw:'shelf'},
   blank:{n:'Plain front',draw:'blank'}
 };
+// Looks that only come in one width (the drawing is laid out for it).
+const ONLY={switch:19,mx:19,patch24:19,patch48:19,patch12:10};
 const kitPre=n=>{const w=String(n).trim().split(/\s+/)[0]||'Unit';return w.slice(0,12)+'-'};
 // Port groups on a "network device": [{id,n:'WAN',c:2,t:'rj'|'sfp'}], left to right, at most MAXP ports in all.
 const MAXP=96,MAXG=8;
@@ -723,13 +776,14 @@ const groupSum=gs=>gs.map(g=>`${g.c} ${g.n||(g.t==='sfp'?'SFP':'ports')}`).join(
 function cleanKit(a){
   return (Array.isArray(a)?a:[]).filter(k=>k&&/^c[a-z0-9]{1,20}$/.test(k.id)&&LOOKS[k.look]).slice(0,100)
     .map(k=>{const o={id:k.id,name:String(k.name||'Device').slice(0,40)||'Device',look:k.look,h:LOOKS[k.look].h||Math.max(1,Math.min(10,parseInt(k.h,10)||1))};
+      const w=ONLY[k.look]||(String(k.w)==='10'?10:19);if(w===10)o.w=10;
       if(k.look==='net'){o.groups=cleanGroups(k.groups);if(!o.groups.length)o.groups=[{id:'g0',n:'LAN',c:8,t:'rj'}]}
       return o});
 }
 // Where each port of a network device sits, in mm (same frame as portGeo). Ports are right-aligned like a
 // firewall's, in as few rows as fit (up to 2 per U), numbered down each column like a switch.
-function netLayout(groups,h){
-  const HM=h*MMU,X0=150,X1=440,GAP=7,room=X1-X0,gaps=GAP*Math.max(0,groups.length-1);
+function netLayout(groups,h,fw=WMM){
+  const HM=h*MMU,X0=fw<WMM?40:150,X1=fw-10,GAP=7,room=X1-X0,gaps=GAP*Math.max(0,groups.length-1);
   const width=(r,pt)=>groups.reduce((a,g)=>a+Math.ceil(g.c/r)*pt,0)+gaps;
   let rows=1;while(rows<2*h&&width(rows,rows>1?10.4:13)>room)rows++;
   let pitch=rows>1?10.4:13;const w0=width(rows,pitch);
@@ -747,8 +801,8 @@ function netLayout(groups,h){
 // Put the layout's custom kit into the catalogue T, replacing any from a previous layout.
 function registerKit(kit){
   for(const k of Object.keys(T))if(!BUILTIN.includes(k))delete T[k];
-  for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1};
-    if(k.look==='net'){const g=netLayout(k.groups,k.h);Object.assign(T[k.id],{groups:k.groups,ports:g.map.length,map:g.map,lk:g.lk})}}
+  for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1};if(k.w===10)T[k.id].w=10;
+    if(k.look==='net'){const g=netLayout(k.groups,k.h,FW(T[k.id]));Object.assign(T[k.id],{groups:k.groups,ports:g.map.length,map:g.map,lk:g.lk})}}
 }
 const STATUS={keep:'Keep',maybe:'Keep?',remove:'Remove',new:'New'};
 const DEFAULT_KEY=[
@@ -767,13 +821,20 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ink=c=>{const n=parseInt(c.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>150?'#1a1a1a':'#ffffff'};
 const U=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||22;
 const cssq=v=>window.CSS&&CSS.escape?CSS.escape(v):String(v).replace(/["\\]/g,'\\$&');
-const MMU=44.45,WMM=450,ALLOW=180,SIZES=[0.15,0.25,0.3,0.5,1,1.5,2,3,5,7.5,10,15,20];
+// Face widths in the drawing's mm frame: 19-inch kit spans WMM, 10-inch kit W10 (254/483 of it).
+const MMU=44.45,WMM=450,W10=236,ALLOW=180,SIZES=[0.15,0.25,0.3,0.5,1,1.5,2,3,5,7.5,10,15,20];
+const FW=t=>t.w===10?W10:WMM,RW=r=>r&&r.std===10?W10:WMM;
+// x offset of a unit's face inside its rack: 10-inch kit is centred on ears in a 19-inch rack
+const XO=(t,r)=>t.w===10&&RW(r)===WMM?(WMM-W10)/2:0;
+// 19-inch kit doesn't go in a 10-inch rack
+const tooWide=(type,r)=>!!(r&&r.std===10&&T[type]&&T[type].w!==10);
+{const g=netLayout(T.sw10.groups,1,W10);Object.assign(T.sw10,{ports:g.map.length,map:g.map,lk:g.lk})}
 const NP={patch:t=>t.ports,switch:()=>52,mx:()=>10,net:t=>t.ports};
 const nports=t=>NP[t.draw]?NP[t.draw](t):0;
 // port rectangle in mm: x from the left rail, y0/y1 measured up from the bottom of the unit
 function portGeo(d,p){
   const t=T[d.type];
-  if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:125+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
+  if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?30:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
   if(t.draw==='switch'){if(p<48){const c=Math.floor(p/2),top=p%2===0;return {x:150+c*10.4,w:8.6,y0:MMU*(top?.53:.17),y1:MMU*(top?.83:.47)}}return {x:404+(p-48)*10.6,w:9,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='mx'){if(p<8)return {x:280+p*13,w:11,y0:MMU*.25,y1:MMU*.75};return {x:392+(p-8)*14,w:12,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='net')return t.map[p]||null;
@@ -793,12 +854,12 @@ function normalize(o){
   const topo=cleanTopo(o.topo),notes=typeof o.notes==='string'?o.notes.slice(0,4000):'';
   const build=o.build==='new'?'new':'takeover',photo=typeof o.photo==='string'&&/^[0-9a-z]{1,24}$/.test(o.photo)?o.photo:null;
   const key=Array.isArray(o.key)&&o.key.length?o.key.filter(k=>k&&k.id).map(k=>({id:String(k.id),n:String(k.n||'Device').slice(0,30),c:HEX.test(k.c)?k.c:'#888888',poe:!!k.poe})):DEFAULT_KEY.map(k=>({...k}));
-  let racks=Array.isArray(o.racks)&&o.racks.length?o.racks.filter(r=>r&&r.id).map(r=>({id:String(r.id),name:String(r.name||'Rack').slice(0,30),size:clampSize(r.size)})):[];
-  if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42)}];
+  let racks=Array.isArray(o.racks)&&o.racks.length?o.racks.filter(r=>r&&r.id).map(r=>{const std=r.std===10?10:19;return {id:String(r.id),name:String(r.name||'Rack').slice(0,30),size:clampSize(r.size),std,mm:clampMM(r.mm,std)}}):[];
+  if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42),std:19,mm:600}];
   const rk=Object.fromEntries(racks.map(r=>[r.id,r]));
   const devices=o.devices.filter(d=>d&&T[d.type]).map(d=>{
     const x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:Number.isInteger(d.u)?d.u:null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports)};
-    if(x.u!=null){const r=rk[d.rack]||racks[0];if(x.u>=1&&x.u+T[x.type].h-1<=r.size)x.rack=r.id;else x.u=null}
+    if(x.u!=null){const r=rk[d.rack]||racks[0];if(x.u>=1&&x.u+T[x.type].h-1<=r.size&&!tooWide(x.type,r))x.rack=r.id;else x.u=null}
     return x;
   });
   const ids=new Set(devices.map(d=>d.id));
@@ -845,74 +906,213 @@ function initial(build){
   const pp=l=>devices.find(d=>d.label===l);
   if(build!=='new'){pp('PP-01').ports={0:{t:'switch',note:''}};pp('PP-02').ports={4:{t:'ap',note:''},9:{t:'phone',note:''}}}
   [['mx85','MX85-1'],['mx85','MX85-2'],['ms150','MS150-1'],['ms150','MS150-2']].forEach(([type,label])=>devices.push({id:nid(),type,label,u:null,rack:null,status:'new',ports:{}}));
-  return {racks:[{id:'r1',name:'Comms rack',size:42}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],kit:[],build:build==='new'?'new':'takeover',photo:null,topo:TOPO0(),notes:'',sel:null};
+  return {racks:[{id:'r1',name:'Comms rack',size:42,std:19,mm:600}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],kit:[],build:build==='new'?'new':'takeover',photo:null,topo:TOPO0(),notes:'',sel:null};
 }
 
 let S=null;
-try{S=normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+// until the server answers, show this browser's copy of the last plan opened here
+try{S=normalize(JSON.parse(localStorage.getItem(KEY+':'+localStorage.getItem('pgi-rack-planner-plan'))||localStorage.getItem(KEY)))}catch(e){}
 if(!S)S=initial();
 let hist=[],pick=null,drag=null,PT={};
 let cur=null,showAll=false;try{cur=localStorage.getItem(CUR);showAll=localStorage.getItem(ALL)==='1'}catch(e){}
 const R=()=>S.racks.find(r=>r.id===cur)||S.racks[0];
 const rackOf=id=>S.racks.find(r=>r.id===id);
 function setCur(id){cur=id;try{localStorage.setItem(CUR,id)}catch(e){}}
-const data=()=>({racks:S.racks,devices:S.devices,key:S.key,leads:S.leads,kit:S.kit,build:S.build,photo:S.photo,topo:S.topo,notes:S.notes});
+const dataOf=o=>({racks:o.racks,devices:o.devices,key:o.key,leads:o.leads,kit:o.kit,build:o.build,photo:o.photo,topo:o.topo,notes:o.notes});
+const data=()=>dataOf(S);
 let leadMode=null,showLeads=true;
 const snap=()=>{hist.push(JSON.stringify(data()));if(hist.length>80)hist.shift()};
 function rebuildPT(){PT=Object.fromEntries(S.key.map(k=>[k.id,{n:k.n,c:k.c,k:ink(k.c),poe:k.poe}]))}
 const byId=id=>S.devices.find(d=>d.id===id);
 const H=d=>T[d.type].h;
-function fits(rid,u,h,ignore){
+function fits(rid,u,h,ignore,type){
   const r=rackOf(rid);if(!r||!(u>=1)||u+h-1>r.size)return false;
+  const ty=type||(byId(ignore)||{}).type;if(ty&&tooWide(ty,r))return false;
   return !S.devices.some(d=>d.id!==ignore&&d.rack===rid&&d.u!=null&&d.u<=u+h-1&&u<=d.u+H(d)-1);
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* ---- rack plans: the team keeps several; one is open at a time ---- */
+const PLANS_K='pgi-rack-planner-plans',PLAN_K='pgi-rack-planner-plan',JSONH={'Content-Type':'application/json'};
+let plan=null,plans=[],pollN=0;
+const api=p=>`api/plans/${encodeURIComponent(plan)}/${p}`;
+const skey=id=>KEY+':'+(id||plan),pkey=id=>PHOTO+':'+(id||plan);
+const planName=()=>(plans.find(p=>p.id===plan)||{}).name||'Rack plan';
+const myName=()=>{try{return localStorage.getItem(ME)||''}catch(e){return ''}};
+function localPlans(){
+  let l=null;try{l=JSON.parse(localStorage.getItem(PLANS_K))}catch(e){}
+  if(!Array.isArray(l)||!l.length){// first run: the layout this browser already had becomes the first plan
+    l=[{id:'main',name:'Rack plan'}];
+    try{const o=localStorage.getItem(KEY),ph=localStorage.getItem(PHOTO);
+      if(o&&!localStorage.getItem(skey('main')))localStorage.setItem(skey('main'),o);
+      if(ph&&!localStorage.getItem(pkey('main')))localStorage.setItem(pkey('main'),ph);
+      localStorage.setItem(PLANS_K,JSON.stringify(l))}catch(e){}
+  }
+  return l.filter(p=>p&&typeof p.id==='string').map(p=>({id:p.id,name:String(p.name||'Rack plan').slice(0,60)}));
+}
+const saveLocalPlans=()=>{try{localStorage.setItem(PLANS_K,JSON.stringify(plans.map(p=>({id:p.id,name:p.name}))))}catch(e){}};
+async function loadPlans(){
+  if(!remote){plans=localPlans();return}
+  const r=await fetch('api/plans',{cache:'no-store'});if(!r.ok)throw new Error(String(r.status));
+  plans=await r.json();renderPlanName();
+}
+function pickPlan(){
+  let l=null;try{l=localStorage.getItem(PLAN_K)}catch(e){}
+  return [new URLSearchParams(location.search).get('plan'),l].find(id=>id&&plans.some(p=>p.id===id))||plans[0].id;
+}
+async function openPlan(id){
+  if(remote&&dirty){clearTimeout(pushT);await push()}
+  plan=id;try{localStorage.setItem(PLAN_K,id)}catch(e){}
+  const u=new URL(location.href);u.searchParams.set('plan',id);history.replaceState(null,'',u);
+  hist=[];if(pick){pick=null;$('#pick').hidden=true}if(leadMode)setLeadMode(null);
+  let cached=null;try{cached=normalize(JSON.parse(localStorage.getItem(skey())))}catch(e){}
+  S=cached||initial();S.sel=null;rebuildPT();
+  if(!S.racks.some(r=>r.id===cur))setCur(S.racks[0].id);
+  renderPlanName();
+  if(remote){
+    remote.version=0;syncText('Loading…');
+    try{const r=await fetch(api('layout'),{cache:'no-store'});if(!r.ok)throw new Error(String(r.status));
+      const doc=await r.json();remote.version=doc.version||0;
+      if(doc.data&&normalize(doc.data)){apply(doc);return}
+      syncText('Shared · not saved yet');
+    }catch(e){syncText('Offline · retrying…')}
+    paint();save();return;
+  }
+  paint();
+}
+async function planGone(){
+  dirty=false;clearTimeout(pushT);const was=planName();
+  try{await loadPlans()}catch(e){return}
+  if(!plans.some(p=>p.id===plan)){await openPlan(plans[0].id);toast(`${was} was deleted by someone else. Opened ${planName()}.`)}
+}
 
 /* ---- shared server sync (only when served by app.py) ---- */
 let remote=null,dirty=false,pushT=null;
 const syncText=t=>{const e=$('#sync');e.textContent=t;e.dataset.s=/Saving|Loading/.test(t)?'busy':/Offline|not saved/.test(t)?'bad':/browser only/.test(t)?'local':''};
 const stamp=doc=>doc.saved_at?`Shared · saved${doc.saved_by?' by '+doc.saved_by:''} at ${String(doc.saved_at).slice(11,16)}`:'Shared · not saved yet';
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(plan)try{localStorage.setItem(skey(),JSON.stringify(S))}catch(e){}
   if(remote){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,700);syncText('Saving…')}
 }
 async function push(){
   if(!remote)return;
-  let me='';try{me=localStorage.getItem(ME)||''}catch(e){}
   try{
-    const r=await fetch('api/layout',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:remote.version,data:data(),name:me})});
+    const r=await fetch(api('layout'),{method:'PUT',headers:JSONH,body:JSON.stringify({version:remote.version,data:data(),name:myName()})});
+    if(r.status===404){await planGone();return}
     if(r.status===409){const doc=await r.json();dirty=false;apply(doc);toast('Someone else saved at the same moment. Their version is loaded, so redo your last change.');return}
     if(!r.ok)throw new Error(String(r.status));
     const doc=await r.json();remote.version=doc.version;dirty=false;syncText(stamp(doc));
+    const pl=plans.find(p=>p.id===plan);if(pl)Object.assign(pl,doc);
   }catch(e){syncText('Offline · retrying…');clearTimeout(pushT);pushT=setTimeout(push,5000)}
 }
 function apply(doc){
   remote.version=doc.version||0;
   const n=normalize(doc.data);
-  if(n){const sel=S.sel;S=n;S.sel=S.devices.some(d=>d.id===sel)?sel:null;if(pick&&!byId(pick.id)){pick=null;$('#pick').hidden=true}rebuildPT();paint();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  if(n){const sel=S.sel;S=n;S.sel=S.devices.some(d=>d.id===sel)?sel:null;if(pick&&!byId(pick.id)){pick=null;$('#pick').hidden=true}rebuildPT();paint();try{localStorage.setItem(skey(),JSON.stringify(S))}catch(e){}}
   syncText(stamp(doc));
 }
 async function poll(){
   if(!remote||dirty||drag||pick||tdrag)return;
+  if(++pollN%5===0)loadPlans().catch(()=>{});
   const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea,select'))return;
   try{
-    const r=await fetch('api/layout?since='+remote.version,{cache:'no-store'});
+    const r=await fetch(api('layout?since='+remote.version),{cache:'no-store'});
+    if(r.status===404){await planGone();return}
     if(r.status===200){const doc=await r.json();if((doc.version||0)>remote.version){apply(doc);toast(doc.saved_by?doc.saved_by+' updated the rack':'The rack was updated')}}
   }catch(e){}
 }
 async function boot(){
   try{
-    const r=await fetch('api/layout',{cache:'no-store'});
+    const r=await fetch('api/plans',{cache:'no-store'});
     if(r.ok&&(r.headers.get('content-type')||'').includes('application/json')){
-      const doc=await r.json();remote={version:doc.version||0};
+      plans=await r.json();remote={version:0};
       document.body.classList.add('shared');
       try{$('#me').value=localStorage.getItem(ME)||''}catch(e){}
-      if(doc.data&&normalize(doc.data))apply(doc);else{syncText('Shared · not saved yet');save()}
+      await openPlan(pickPlan());
       setInterval(poll,4000);return;
     }
   }catch(e){}
+  plans=localPlans();await openPlan(pickPlan());
   syncText('Saved in this browser only');
 }
+
+/* ---- plan switcher ---- */
+function renderPlanName(){
+  $('#plan-n').textContent=planName();document.title=planName()+' · Comms rack plan';
+  if(!$('#plans').hidden)renderPlanList();
+}
+function whenSaved(p){
+  if(!p.saved_at)return remote?'Not saved yet':'Saved in this browser';
+  const t=new Date(String(p.saved_at).replace(' ','T')),today=new Date().toDateString()===t.toDateString();
+  return `Saved${p.saved_by?' by '+p.saved_by:''} ${today?'at '+String(p.saved_at).slice(11,16):t.toLocaleDateString(undefined,{day:'numeric',month:'short',year:t.getFullYear()===new Date().getFullYear()?undefined:'numeric'})}`;
+}
+function renderPlanList(){
+  $('#plan-list').innerHTML=plans.map(p=>`<button data-plan="${esc(p.id)}" aria-current="${p.id===plan}">${esc(p.name)}<small>${esc(whenSaved(p))}</small></button>`).join('');
+  $('#pl-del').disabled=plans.length<2;
+}
+function togglePlans(open){
+  const el=$('#plans');if(open===undefined)open=el.hidden;el.hidden=!open;$('#plan-b').setAttribute('aria-expanded',String(open));
+  if(open){renderPlanList();if(remote)loadPlans().then(renderPlanList,()=>{});const c=$('#plan-list [aria-current=true]');if(c)c.focus()}
+}
+$('#plan-b').onclick=()=>togglePlans();
+document.addEventListener('pointerdown',e=>{if(!$('#plans').hidden&&!e.target.closest('#plans,#plan-b'))togglePlans(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#plans').hidden){togglePlans(false);$('#plan-b').focus()}});
+$('#plan-list').onclick=async e=>{
+  const b=e.target.closest('[data-plan]');if(!b)return;togglePlans(false);
+  if(b.dataset.plan!==plan){await openPlan(b.dataset.plan);toast('Opened '+planName())}
+};
+let pdMode=null;
+function planDialog(mode){
+  pdMode=mode;togglePlans(false);
+  const [h,go]={new:['New plan','Create'],copy:['Save a copy','Save copy'],ren:['Rename plan','Rename'],del:['Delete plan','Delete plan']}[mode];
+  $('#pd-h').textContent=h;$('#pd-go').textContent=go;$('#pd-go').className=mode==='del'?'danger':'pri';
+  $('#pd-nl').hidden=mode==='del';$('#pd-fl').hidden=mode!=='new';$('#pd-msg').hidden=mode!=='del'&&mode!=='copy';
+  $('#pd-msg').textContent=mode==='del'?`Delete "${planName()}"${remote?' for everyone? The server keeps it in its data\\deleted folder, so it can be put back by hand.':"? This can't be undone."}`
+    :mode==='copy'?`A new plan with everything in "${planName()}". This plan stays as it is.`:'';
+  let n=plans.length+1;while(plans.some(p=>p.name==='Rack plan '+n))n++;
+  $('#pd-name').value=mode==='ren'?planName():mode==='copy'?planName()+' (copy)':'Rack plan '+n;
+  $('#pd-from').value='new';$('#pd').showModal();
+  if(mode==='del')$('#pd-x').focus();else{$('#pd-name').focus();$('#pd-name').select()}
+}
+$('#pl-new').onclick=()=>planDialog('new');
+$('#pl-copy').onclick=()=>planDialog('copy');
+$('#pl-ren').onclick=()=>planDialog('ren');
+$('#pl-del').onclick=()=>{if(plans.length>1)planDialog('del')};
+$('#pd-x').onclick=()=>$('#pd').close();
+$('#pd-name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#pd-go').click()}});
+$('#pd-go').onclick=async()=>{
+  const mode=pdMode,name=$('#pd-name').value.trim().slice(0,60);
+  if(mode!=='del'&&!name){toast('Give the plan a name');$('#pd-name').focus();return}
+  $('#pd').close();
+  try{
+    if(mode==='ren'){
+      if(remote){const r=await fetch('api/plans/'+encodeURIComponent(plan),{method:'PATCH',headers:JSONH,body:JSON.stringify({name})});if(!r.ok)throw new Error(String(r.status));await loadPlans()}
+      else{plans.find(p=>p.id===plan).name=name;saveLocalPlans()}
+      renderPlanName();toast('Renamed to '+name);return;
+    }
+    if(mode==='del'){
+      const old=plan,was=planName();
+      if(remote){dirty=false;clearTimeout(pushT);const r=await fetch('api/plans/'+encodeURIComponent(old),{method:'DELETE'});if(!r.ok)throw new Error(String(r.status));await loadPlans()}
+      else{plans=plans.filter(p=>p.id!==old);saveLocalPlans();try{localStorage.removeItem(pkey(old))}catch(e){}}
+      try{localStorage.removeItem(skey(old))}catch(e){}
+      await openPlan(plans[0].id);toast(`Deleted ${was}. Opened ${planName()}.`);return;
+    }
+    // a new plan, or a copy of this one
+    const d=mode==='copy'?JSON.parse(JSON.stringify(data())):dataOf(initial($('#pd-from').value));
+    let id;
+    if(remote){
+      if(dirty){clearTimeout(pushT);await push()}
+      const r=await fetch('api/plans',{method:'POST',headers:JSONH,body:JSON.stringify({name,data:d,by:myName(),photo_from:mode==='copy'&&S.photo?plan:null})});
+      if(!r.ok)throw new Error(String(r.status));id=(await r.json()).id;await loadPlans();
+    }else{
+      id='l'+Date.now().toString(36);
+      localStorage.setItem(skey(id),JSON.stringify(normalize(d)));
+      if(mode==='copy'&&S.photo){const ph=localStorage.getItem(pkey());if(ph)localStorage.setItem(pkey(id),ph)}
+      plans.push({id,name});saveLocalPlans();
+    }
+    await openPlan(id);toast(mode==='copy'?`Saved a copy: ${name}`:`New plan: ${name}`);
+  }catch(e){toast(mode==='del'?"The plan couldn't be deleted. Try again.":"That didn't work. Check the connection and try again.")}
+};
 $('#me').addEventListener('input',e=>{try{localStorage.setItem(ME,e.target.value.trim())}catch(err){}});
 
 /* ---- drawing ---- */
@@ -922,13 +1122,13 @@ function face(d){
     const ports=d.ports||{},HM=t.h*MMU,n=nports(t);
     const linked=new Set();(S.leads||[]).forEach(l=>{if(l.a.d===d.id)linked.add(l.a.p);if(l.b.d===d.id)linked.add(l.b.p)});
     for(let p=0;p<n;p++){
-      const g=portGeo(d,p),pos=`left:${(g.x/WMM*100).toFixed(2)}%;width:${(g.w/WMM*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%`;
+      const g=portGeo(d,p),pos=`left:${(g.x/FW(t)*100).toFixed(2)}%;width:${(g.w/FW(t)*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%`;
       const hot=(pick&&pick.id===d.id&&pick.p===p)||(leadMode&&leadMode.a&&leadMode.a.d===d.id&&leadMode.a.p===p)?' hot':'',ld=linked.has(p)?' ld':'';
       if(t.draw==='patch'){const v=ports[p];
         s+=v&&PT[v.t]?`<i data-p="${p}" class="pp on${hot}${ld}" style="${pos};--c:${PT[v.t].c}" title="${esc(portName(d,p))}: ${esc(PT[v.t].n)}${v.note?' · '+esc(v.note):''}"></i>`:`<i data-p="${p}" class="pp${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}: unused"></i>`;
       }else{const sfp=(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)||(t.draw==='net'&&g.sfp);s+=`<i data-p="${p}" class="${sfp?'sf':'sp'}${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`}
     }
-    if(t.draw!=='patch')s+=`<i class="lk" style="left:${t.draw==='mx'?57:t.draw==='net'?(t.lk/WMM*100).toFixed(2):30}%;top:calc(50% - 2.5px)"></i>`;
+    if(t.draw!=='patch')s+=`<i class="lk" style="left:${t.draw==='mx'?57:t.draw==='net'?(t.lk/FW(t)*100).toFixed(2):30}%;top:calc(50% - 2.5px)"></i>`;
     return '<div class="pa">'+s+'</div>';
   }
   if(t.draw==='mgr'){return '<div class="mg">'+'<em></em>'.repeat(14)+'</div>'}
@@ -943,23 +1143,26 @@ function devHTML(d,rk){
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
   const tag=d.status==='keep'?'':`<span class="tag">${STATUS[d.status]}</span>`;
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}height:calc(var(--u) * ${h})" tabindex="0" role="button" aria-label="${esc(d.label)}, ${esc(t.name)}, ${STATUS[d.status]}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+  const wd=t.w===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}height:calc(var(--u) * ${h})" tabindex="0" role="button" aria-label="${esc(d.label)}, ${esc(t.name)}, ${STATUS[d.status]}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
 function rackHTML(r){
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
   const devs=S.devices.filter(d=>d.rack===r.id&&d.u!=null).map(d=>devHTML(d,r)).join('')+leadSVG(r);
-  return `<div class="rackwrap${r.id===R().id?' cur':''}"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · front view</span><span>${r.size}U</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
+  // drawn width: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
+  const inner=r.std===10?316:600,pad=Math.max(10,Math.round((r.mm-(r.std===10?254:483))/2*.6));
+  return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--rw:${inner+2*pad}px;--rp:${pad}px"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · front view</span><span>${r.size}U · ${r.std}" · ${r.mm} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
 }
 /* ---- patch leads ---- */
-function endPt(e){const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;return {d,r,ri:S.racks.indexOf(r),x:g.x+g.w/2,y:(d.u-1)*MMU+(g.y0+g.y1)/2}}
+function endPt(e){const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;return {d,r,ri:S.racks.indexOf(r),x:XO(T[d.type],r)+g.x+g.w/2,y:(d.u-1)*MMU+(g.y0+g.y1)/2}}
 function leadRoute(l){
   const A=endPt(l.a),B=endPt(l.b);if(!A||!B)return null;
   let run,pts=null,mode;
-  if(A.r!==B.r){run=(A.r.size*MMU-A.y)+(B.r.size*MMU-B.y)+Math.abs(A.ri-B.ri)*600+Math.min(A.x,WMM-A.x)+Math.min(B.x,WMM-B.x)+300;mode='Between racks'}
+  if(A.r!==B.r){run=(A.r.size*MMU-A.y)+(B.r.size*MMU-B.y)+Math.abs(A.ri-B.ri)*600+Math.min(A.x,RW(A.r)-A.x)+Math.min(B.x,RW(B.r)-B.x)+300;mode='Between racks'}
   else{
     const dy=Math.abs(A.y-B.y);
     if(dy<=4*MMU){const ym=(A.y+B.y)/2;pts=[[A.x,A.y],[A.x,ym],[B.x,ym],[B.x,B.y]];run=dy+Math.abs(A.x-B.x);mode='Direct'}
-    else{const sl=10,sr=WMM-10,s=(Math.abs(A.x-sl)+Math.abs(B.x-sl))<=(Math.abs(A.x-sr)+Math.abs(B.x-sr))?sl:sr,o=A.y>B.y?-14:14;
+    else{const sl=10,sr=RW(A.r)-10,s=(Math.abs(A.x-sl)+Math.abs(B.x-sl))<=(Math.abs(A.x-sr)+Math.abs(B.x-sr))?sl:sr,o=A.y>B.y?-14:14;
       pts=[[A.x,A.y],[A.x,A.y+o],[s,A.y+o],[s,B.y-o],[B.x,B.y-o],[B.x,B.y]];run=Math.abs(A.x-s)+Math.abs(B.x-s)+dy;mode=s===sl?'Via left side':'Via right side'}
   }
   const est=(run+ALLOW)*1.05/1000,size=SIZES.find(x=>x>=est)||Math.ceil(est);
@@ -989,7 +1192,7 @@ function roundPath(pts,rr){
 function drawLeads(root=$('#racks')){
   for(const sv of root.querySelectorAll('svg.leads')){
     const r=rackOf(sv.dataset.rack),sl=sv.parentElement,w=sl.clientWidth,h=sl.clientHeight;if(!r||!w||!h)continue;
-    const top=r.size*MMU,sx=w/WMM,sy=h/top,u=MMU*sy,P=q=>[q[0]*sx,(top-q[1])*sy];
+    const top=r.size*MMU,sx=w/RW(r),sy=h/top,u=MMU*sy,P=q=>[q[0]*sx,(top-q[1])*sy];
     const cw=Math.max(3,u*.17),bl=u*.42;let s='';
     (S.leads||[]).forEach(l=>{const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
       const c=leadColour(l),pts=q.pts.map(P),n=pts.length;
@@ -997,7 +1200,7 @@ function drawLeads(root=$('#racks')){
       let da=Math.sign(pts[1][1]-pts[0][1]),db=Math.sign(pts[n-2][1]-pts[n-1][1]);
       if(n===4&&Math.abs(pts[0][1]-pts[3][1])<1){da=1;db=1}
       if(!da)da=Math.sign(pts[n-1][1]-pts[0][1])||1;if(!db)db=-da;
-      const end=(e,dir)=>{const d=byId(e.d),g=portGeo(d,e.p),x=(g.x+g.w/2)*sx,y0=(top-((d.u-1)*MMU+g.y1))*sy,y1=(top-((d.u-1)*MMU+g.y0))*sy,pw=g.w*sx;
+      const end=(e,dir)=>{const d=byId(e.d),g=portGeo(d,e.p),x=(XO(T[d.type],r)+g.x+g.w/2)*sx,y0=(top-((d.u-1)*MMU+g.y1))*sy,y1=(top-((d.u-1)*MMU+g.y0))*sy,pw=g.w*sx;
         return {x,y0,y1,pw,ey:(dir>0?y1:y0)+dir*bl,dir}};
       const A=end(l.a,da),B=end(l.b,db);
       let path;
@@ -1056,8 +1259,8 @@ function renderRack(){
   $('#rtabs').innerHTML=S.racks.map(r=>`<button data-cur="${esc(r.id)}" aria-pressed="${r.id===c.id}">${esc(r.name)} <span style="opacity:.7">${r.size}U</span></button>`).join('');
   if(document.activeElement!==$('#r-name'))$('#r-name').value=c.name;
   if(document.activeElement!==$('#r-size'))$('#r-size').value=c.size;
+  $('#r-std').value=c.std;if(document.activeElement!==$('#r-mm'))$('#r-mm').value=c.mm;
   $('#r-all').checked=showAll;$('#b-delrack').disabled=S.racks.length<2;
-  $('#crumb').innerHTML=`/ <b>${esc(c.name)}</b> · ${c.size}U`;
 }
 function renderTray(){
   const st=S.devices.filter(d=>d.u==null);
@@ -1119,7 +1322,7 @@ function paint(){renderRack();renderTray();renderStats();renderEditor();renderKe
 function render(){paint();save()}
 function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads()}
 
-const LIBG=[['Network',['mx85','ms150']],['Patching',['patch24','patch48','cablemgr','cablemgr2','brush','fibre']],['Power',['pdu','ups2']],['Servers',['server1','server2']],['Panels and shelves',['vent','blank1','blank2','shelf']],['Your equipment',[]]];
+const LIBG=[['Network',['mx85','ms150']],['Patching',['patch24','patch48','cablemgr','cablemgr2','brush','fibre']],['Power',['pdu','ups2']],['Servers',['server1','server2']],['Panels and shelves',['vent','blank1','blank2','shelf']],['10-inch kit',['patch12','sw10','mgr10','pdu10','shelf10','blank10']],['Your equipment',[]]];
 function filterLib(){
   const q=$('#lib-q').value.trim().toLowerCase(),pals=$('#pals');
   pals.querySelectorAll('.pal').forEach(p=>p.hidden=!!q&&!p.textContent.toLowerCase().includes(q));
@@ -1132,13 +1335,17 @@ function renderPals(){
   filterLib();
   $('#k-mine').innerHTML=S.kit.map(k=>{const n=S.devices.filter(d=>d.type===k.id).length;
     const what=k.look==='net'?groupSum(k.groups):LOOKS[k.look].n;
-    return `<div><span>${esc(k.name)} <small>${k.h}U · ${esc(what)}${n?` · ${n} in use`:''}</small></span><span class="acts"><button data-kitedit="${esc(k.id)}">Edit</button><button data-kitdel="${esc(k.id)}" aria-label="Remove ${esc(k.name)} from the list" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span></div>`}).join('');
+    return `<div><span>${esc(k.name)} <small>${k.h}U${k.w===10?' · 10"':''} · ${esc(what)}${n?` · ${n} in use`:''}</small></span><span class="acts"><button data-kitedit="${esc(k.id)}">Edit</button><button data-kitdel="${esc(k.id)}" aria-label="Remove ${esc(k.name)} from the list" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span></div>`}).join('');
 }
 /* own equipment form: add, or edit one already in the list (kEdit = its id) */
 let kGroups=[{n:'LAN',c:8,t:'rj'}],kEdit=null;
 $('#k-look').innerHTML=Object.entries(LOOKS).map(([k,l])=>`<option value="${k}">${esc(l.n)}</option>`).join('');
 const kH=()=>Math.max(1,Math.min(10,parseInt($('#k-h').value,10)||1));
-function syncLook(){const L=LOOKS[$('#k-look').value];$('#k-h').disabled=!!L.h;if(L.h)$('#k-h').value=L.h;$('#k-gbox').hidden=$('#k-look').value!=='net';renderGroups()}
+const kW=()=>$('#k-w').value==='10'?10:19;
+function syncLook(){
+  const w=kW();[...$('#k-look').options].forEach(o=>{o.hidden=o.disabled=!!ONLY[o.value]&&ONLY[o.value]!==w});
+  if($('#k-look').selectedOptions[0].disabled)$('#k-look').value='net';
+  const L=LOOKS[$('#k-look').value];$('#k-h').disabled=!!L.h;if(L.h)$('#k-h').value=L.h;$('#k-gbox').hidden=$('#k-look').value!=='net';renderGroups()}
 function renderGroups(){
   if($('#k-look').value!=='net')return;
   $('#k-groups').innerHTML=kGroups.map((g,i)=>`<div class="kgr" data-g="${i}"><input data-f="n" maxlength="12" value="${esc(g.n)}" placeholder="Name, e.g. LAN" aria-label="Group ${i+1} name"><input data-f="c" type="number" min="1" max="${MAXP}" inputmode="numeric" value="${esc(g.c)}" aria-label="Group ${i+1} number of ports"><select data-f="t" aria-label="Group ${i+1} port type"><option value="rj"${g.t!=='sfp'?' selected':''}>RJ45</option><option value="sfp"${g.t==='sfp'?' selected':''}>SFP</option></select><button data-gdel aria-label="Remove group ${i+1}" class="x"${kGroups.length<2?' disabled':''}><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`).join('');
@@ -1148,10 +1355,11 @@ function renderPreview(){
   const gs=cleanGroups(kGroups),n=gs.reduce((a,g)=>a+g.c,0),raw=kGroups.reduce((a,g)=>a+(parseInt(g.c,10)||0),0);
   $('#k-gsum').textContent=n?`${n} port${n>1?'s':''}${raw>MAXP?` (${MAXP} at most)`:''}`:'Give a group at least 1 port';
   if(!n){$('#k-prev').innerHTML='';return}
-  const h=kH(),L=netLayout(gs,h),HM=h*MMU,name=$('#k-name').value.trim()||'New device';
-  const ports=L.map.map(g=>`<i class="${g.sfp?'sf':'sp'}" style="left:${(g.x/WMM*100).toFixed(2)}%;width:${(g.w/WMM*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%" title="${esc(g.name?g.name+' '+(g.i+1):'Port '+(g.i+1))}"></i>`).join('');
-  $('#k-prev').innerHTML=`<div class="dev f-net ported" style="height:calc(var(--u) * ${h});cursor:default"><div class="face"><div class="pa">${ports}<i class="lk" style="left:${(L.lk/WMM*100).toFixed(2)}%;top:calc(50% - 2.5px)"></i></div><span class="labs"><span class="lab">${esc(name)}</span></span></div></div>`;
+  const h=kH(),fw=kW()===10?W10:WMM,L=netLayout(gs,h,fw),HM=h*MMU,name=$('#k-name').value.trim()||'New device';
+  const ports=L.map.map(g=>`<i class="${g.sfp?'sf':'sp'}" style="left:${(g.x/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%" title="${esc(g.name?g.name+' '+(g.i+1):'Port '+(g.i+1))}"></i>`).join('');
+  $('#k-prev').innerHTML=`<div class="dev f-net ported${fw<WMM?' w10':''}" style="height:calc(var(--u) * ${h});cursor:default"><div class="face"><div class="pa">${ports}<i class="lk" style="left:${(L.lk/fw*100).toFixed(2)}%;top:calc(50% - 2.5px)"></i></div><span class="labs"><span class="lab">${esc(name)}</span></span></div></div>`;
 }
+$('#k-w').addEventListener('change',syncLook);
 $('#k-look').addEventListener('change',syncLook);
 $('#k-h').addEventListener('input',renderPreview);
 $('#k-name').addEventListener('input',()=>{if($('#k-look').value==='net')renderPreview()});
@@ -1161,6 +1369,7 @@ $('#k-gadd').onclick=()=>{if(kGroups.length>=MAXG)return;kGroups.push({n:'',c:4,
 function kitForm(k){// k = a kit entry to edit, or null to go back to adding
   kEdit=k?k.id:null;
   $('#k-name').value=k?k.name:'';$('#k-look').disabled=!!k;
+  $('#k-w').value=k&&k.w===10?'10':'19';
   if(k){$('#k-look').value=k.look;$('#k-h').value=k.h;kGroups=k.look==='net'?k.groups.map(g=>({...g})):[{n:'LAN',c:8,t:'rj'}]}
   else kGroups=[{n:'LAN',c:8,t:'rj'}];
   $('#k-add').textContent=k?'Save':'Add';$('#k-editbar').hidden=!k;$('#k-editmsg').textContent=k?`Editing ${k.name}`:'';
@@ -1174,7 +1383,7 @@ $('#k-add').onclick=()=>{
   const old=kEdit&&S.kit.find(x=>x.id===kEdit);
   if(Object.entries(T).some(([id,t])=>id!==kEdit&&t.name.toLowerCase()===name.toLowerCase())){toast(`There's already a "${name}" in the list`);return}
   if(look==='net'&&!cleanGroups(kGroups).length){toast('Give at least one group a number of ports');return}
-  const k=cleanKit([{id:old?old.id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value,groups:kGroups}])[0];
+  const k=cleanKit([{id:old?old.id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value,w:kW(),groups:kGroups}])[0];
   if(old){saveKit(old,k);return}
   snap();S.kit.push(k);registerKit(S.kit);kitForm(null);render();toast(`${k.name} added. Drag it onto the rack or tap it.`);
 };
@@ -1183,6 +1392,8 @@ function saveKit(old,k){
   const units=S.devices.filter(d=>d.type===old.id),oldT=T[old.id];
   if(k.h!==old.h){const bad=units.filter(d=>d.u!=null&&(d.u+k.h-1>rackOf(d.rack).size||!fits(d.rack,d.u,k.h,d.id)));
     if(bad.length){toast(`No room for ${k.h}U where ${bad.map(d=>d.label).join(', ')} ${bad.length>1?'are':'is'}. Move ${bad.length>1?'them':'it'} first.`);return}}
+  if(k.w!==10){const bad=units.filter(d=>d.u!=null&&rackOf(d.rack).std===10);
+    if(bad.length){toast(`${bad.map(d=>d.label).join(', ')} ${bad.length>1?'are':'is'} in a 10-inch rack. Move ${bad.length>1?'them':'it'} first.`);return}}
   const remap=new Map(),ids=new Set(units.map(d=>d.id));
   if(old.look==='net'){const at={};let p=0;k.groups.forEach(g=>{at[g.id]=p;p+=g.c});
     oldT.map.forEach((m,i)=>{const g=k.groups.find(x=>x.id===m.gid);remap.set(i,g&&m.i<g.c?at[g.id]+m.i:null)})}
@@ -1324,7 +1535,7 @@ window.addEventListener('pointermove',e=>{
   const rk=hit&&rackOf(hit.sl.dataset.rack);
   if(rk&&drag.h<=rk.size){
     let top=Math.round((e.clientY-drag.offY-hit.sr.top)/u);top=Math.max(0,Math.min(rk.size-drag.h,top));
-    const bu=rk.size-top-drag.h+1;drag.target={rack:rk.id,u:bu,ok:fits(rk.id,bu,drag.h,drag.id)};
+    const bu=rk.size-top-drag.h+1;drag.target={rack:rk.id,u:bu,ok:fits(rk.id,bu,drag.h,drag.id,drag.tpl),wide:tooWide(drag.tpl||byId(drag.id).type,rk)};
     if(drag.m.parentNode!==hit.sl)hit.sl.appendChild(drag.m);
     Object.assign(drag.m.style,{top:`calc(var(--u) * ${top})`,height:`calc(var(--u) * ${drag.h})`});
     drag.m.className='drop'+(drag.target.ok?'':' bad');drag.m.hidden=false;
@@ -1347,7 +1558,7 @@ function endDrag(e,cancel){
   }
   if(d.target&&d.target.ok){snap();if(d.id){const x=byId(d.id);x.u=d.target.u;x.rack=d.target.rack;S.sel=d.id}else{S.sel=newDev(d.tpl,d.target.rack,d.target.u).id}setCur(d.target.rack)}
   else if(d.overTray){snap();if(d.id){const x=byId(d.id);x.u=null;x.rack=null;S.sel=d.id}else{S.sel=newDev(d.tpl,null,null).id}}
-  else if(d.target)toast('That space is taken');
+  else if(d.target)toast(d.target.wide?`19-inch kit doesn't fit ${rackOf(d.target.rack).name}, a 10-inch rack`:'That space is taken');
   render();
 }
 window.addEventListener('pointerup',e=>endDrag(e,false));
@@ -1370,7 +1581,7 @@ $('#ed').addEventListener('click',e=>{
   else if(act==='down')moveBy(d,-1);
   else if(act==='tray'){snap();d.u=null;d.rack=null;render()}
   else if(act==='del'){snap();S.devices=S.devices.filter(x=>x!==d);S.sel=null;render();toast('Deleted. Undo brings it back.')}
-  else if(act==='place'){const u=parseInt($('#ed-u').value,10),rid=$('#ed-rack').value,rk=rackOf(rid);if(fits(rid,u,H(d),d.id)){snap();d.u=u;d.rack=rid;setCur(rid);render()}else toast(`${rk?rk.name:'That rack'} doesn't have ${H(d)}U free at U${u||'?'}`)}
+  else if(act==='place'){const u=parseInt($('#ed-u').value,10),rid=$('#ed-rack').value,rk=rackOf(rid);if(fits(rid,u,H(d),d.id)){snap();d.u=u;d.rack=rid;setCur(rid);render()}else toast(tooWide(d.type,rk)?`19-inch kit doesn't fit ${rk.name}, a 10-inch rack`:`${rk?rk.name:'That rack'} doesn't have ${H(d)}U free at U${u||'?'}`)}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&leadMode){setLeadMode(null);return}
@@ -1396,7 +1607,7 @@ function renderBuild(){
   $('#b-reset').title=tk?'Back to the starting layout of the existing rack':'Back to an empty rack with the new kit in the tray';
   if(!tk)return;
   const box=$('#photo-box');let src=null;
-  if(S.photo){if(remote)src='api/photo?v='+S.photo;else{try{src=localStorage.getItem(PHOTO)}catch(e){}}}
+  if(S.photo){if(remote)src=api('photo')+'?v='+S.photo;else{try{src=localStorage.getItem(pkey())}catch(e){}}}
   if(box.dataset.src===(src||''))return;box.dataset.src=src||'';
   box.innerHTML=src?`<img src="${esc(src)}" alt="Photo of the existing rack">`:'<div class="ph">No photo yet. Upload one to keep it next to the plan.</div>';
   const im=box.querySelector('img');if(im)im.onerror=()=>{box.innerHTML='<div class="ph">The photo is missing. Upload it again.</div>'};
@@ -1415,14 +1626,14 @@ $('#photo-in').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   let sh;try{sh=await shrinkPhoto(f)}catch(err){toast("That file couldn't be read as a picture");return}
   try{
-    if(remote){const r=await fetch('api/photo',{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:sh.blob});if(!r.ok)throw new Error(String(r.status));S.photo=(await r.json()).id}
+    if(remote){const r=await fetch(api('photo'),{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:sh.blob});if(!r.ok)throw new Error(String(r.status));S.photo=(await r.json()).id}
     else{let u=sh.canvas.toDataURL('image/jpeg',.7);if(u.length>3e6){const c=document.createElement('canvas'),k=1200/Math.max(sh.canvas.width,sh.canvas.height);c.width=sh.canvas.width*k;c.height=sh.canvas.height*k;c.getContext('2d').drawImage(sh.canvas,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',.7)}
-      localStorage.setItem(PHOTO,u);S.photo='l'+Date.now().toString(36)}
+      localStorage.setItem(pkey(),u);S.photo='l'+Date.now().toString(36)}
   }catch(err){toast("The photo couldn't be saved. Try a smaller one.");return}
   render();toast('Photo saved');
 });
 $('#photo-rm').onclick=async()=>{
-  try{if(remote){const r=await fetch('api/photo',{method:'DELETE'});if(!r.ok)throw new Error(String(r.status))}else localStorage.removeItem(PHOTO)}catch(err){toast("The photo couldn't be removed");return}
+  try{if(remote){const r=await fetch(api('photo'),{method:'DELETE'});if(!r.ok)throw new Error(String(r.status))}else localStorage.removeItem(pkey())}catch(err){toast("The photo couldn't be removed");return}
   S.photo=null;render();toast('Photo removed');
 };
 $('#b-clear').onclick=()=>{const n=S.devices.filter(d=>d.status==='remove').length;if(!n){toast('Nothing is marked Remove');return}snap();S.devices=S.devices.filter(d=>d.status!=='remove');if(!byId(S.sel))S.sel=null;render();toast(`Took out ${n} unit${n>1?'s':''}`)};
@@ -1435,9 +1646,16 @@ $('#r-size').addEventListener('change',e=>{
   snap();r.size=n;let moved=0;S.devices.forEach(d=>{if(d.rack===r.id&&d.u!=null&&d.u+H(d)-1>n){d.u=null;d.rack=null;moved++}});
   render();if(moved)toast(`${moved} unit${moved>1?'s':''} didn't fit and went to the tray`);
 });
+$('#r-std').addEventListener('change',e=>{
+  const r=R(),std=e.target.value==='10'?10:19;if(std===r.std)return;
+  snap();if(r.mm===MM0[r.std])r.mm=MM0[std];r.std=std;r.mm=clampMM(r.mm,std);let moved=0;
+  S.devices.forEach(d=>{if(d.rack===r.id&&d.u!=null&&tooWide(d.type,r)){d.u=null;d.rack=null;moved++}});
+  render();toast(moved?`${moved} unit${moved>1?'s are':' is'} 19-inch and went to the tray`:`${r.name} is now a ${std}-inch rack`);
+});
+$('#r-mm').addEventListener('change',e=>{const r=R(),n=clampMM(e.target.value,r.std);e.target.value=n;if(n===r.mm)return;snap();r.mm=n;render()});
 $('#b-addrack').onclick=()=>{
   snap();let i=S.racks.length+1;while(S.racks.some(r=>r.name==='Rack '+i))i++;
-  const r={id:'r'+Date.now().toString(36),name:'Rack '+i,size:42};S.racks.push(r);setCur(r.id);render();
+  const r={id:'r'+Date.now().toString(36),name:'Rack '+i,size:42,std:19,mm:600};S.racks.push(r);setCur(r.id);render();
   toast(`Added ${r.name} (42U). Rename it and set its height above.`);$('#r-name').focus();$('#r-name').select();
 };
 $('#b-delrack').onclick=()=>{
@@ -1478,7 +1696,7 @@ function schedule(){
 }
 const leadFeeds=l=>{for(const e of [l.a,l.b]){const d=byId(e.d),v=d&&d.ports&&d.ports[e.p];if(v&&PT[v.t])return PT[v.t].n+(v.note?' · '+v.note:'')}return ''};
 function printHead(title){const who=($('#me').value||'').trim();
-  return `<header class="ph1"><h1>${esc(title)}</h1><div>${esc(new Date().toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}${who?' · printed by '+esc(who):''}</div></header>`}
+  return `<header class="ph1"><h1>${esc(title)}</h1><div>${esc(planName())} · ${esc(new Date().toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}${who?' · printed by '+esc(who):''}</div></header>`}
 function unitRows(list){return list.map(d=>`<tr><td>${d.u==null?'–':H(d)>1?`U${d.u}–${d.u+H(d)-1}`:`U${d.u}`}</td><td>${esc(d.label)}</td><td>${esc(T[d.type].name)}</td><td>${STATUS[d.status]}</td></tr>`).join('')}
 const UNIT_HEAD='<thead><tr><th>U</th><th>Label</th><th>Equipment</th><th>Status</th></tr></thead>';
 function buildPrint(o){

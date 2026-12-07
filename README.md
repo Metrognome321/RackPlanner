@@ -115,10 +115,17 @@ estimated" in the page to see the assumptions.
 
 ## Data and backups
 
-- `data/layout.json` is the current shared layout.
-- `data/photo.jpg` is the uploaded rack photo, if there is one.
-- `data/history/` keeps the last 200 saves (`layout-000123.json`). To roll back,
+The team can keep several rack plans. Pick one, or start a new one, from the plan name at the
+top of the page. Each plan has its own folder in `data/plans/`:
+
+- `plan.json` holds the plan's name.
+- `layout.json` is the current shared layout.
+- `photo.jpg` is the uploaded rack photo, if there is one.
+- `history/` keeps the last 200 saves (`layout-000123.json`). To roll back,
   stop the server, copy the history file you want over `layout.json`, and start it again.
+- Deleted plans are moved to `data/deleted/`. To get one back, stop the server and move its
+  folder back into `data/plans/`.
+- A layout from an older version (`data/layout.json`) is moved into the first plan automatically.
 - "Copy layout" / "Paste a layout" in the page also work for ad-hoc backups.
 
 ## Things to know

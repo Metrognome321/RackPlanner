@@ -1,13 +1,16 @@
 """Comms Rack Planner - shared web UI for the team.
 
-Serves the planner page and stores one shared layout in data/layout.json.
-Every save also keeps a numbered copy in data/history/ (last 200).
+Serves the planner page and stores the team's rack plans, one folder each in data/plans/.
+Every save also keeps a numbered copy in that plan's history/ folder (last 200).
 
 Run:  RackPlanner.exe, src/run.bat, or:  python src/app.py
 Then open http://<this-laptop-name>:8080 from any machine on the network.
 """
 import json
 import os
+import re
+import secrets
+import shutil
 import socket
 import sys
 import threading
@@ -24,47 +27,164 @@ HERE = Path(__file__).resolve().parent
 BASE = Path(sys.executable).resolve().parent if FROZEN else HERE.parent
 STATIC = Path(getattr(sys, "_MEIPASS", HERE)) / "static"
 DATA = BASE / "data"
-HIST = DATA / "history"
-FILE = DATA / "layout.json"
-PHOTO = DATA / "photo.jpg"
+PLANS = DATA / "plans"      # one folder per plan: plan.json, layout.json, history/, photo.jpg
+DELETED = DATA / "deleted"  # deleted plans are moved here, so they can be put back by hand
 MAX_PHOTO = 6 * 1024 * 1024
 KEEP_HISTORY = 200
+MAX_PLANS = 200
 PORT = int(os.environ.get("RACK_PORT", "8080"))
-
-DATA.mkdir(exist_ok=True)
-HIST.mkdir(exist_ok=True)
+PID = re.compile(r"^[a-z0-9]{1,24}$")
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # a layout is small; a photo is shrunk by the page first
 lock = threading.Lock()
 
 
-def read_doc():
-    if FILE.exists():
+def read_json(path, default):
+    try:
+        return json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path, obj):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj), "utf-8")
+    os.replace(tmp, path)
+
+
+def clean_name(v, fallback="Rack plan"):
+    return (str(v or "").strip()[:60]) or fallback
+
+
+def new_plan_dir(name):
+    pid = format(int(time.time() * 1000), "x") + secrets.token_hex(2)
+    d = PLANS / pid
+    (d / "history").mkdir(parents=True)
+    write_json(d / "plan.json", {"name": clean_name(name), "created": time.strftime("%Y-%m-%d %H:%M:%S")})
+    return pid, d
+
+
+def migrate():
+    """v1 kept one layout in data/; move it into the first plan folder."""
+    PLANS.mkdir(parents=True, exist_ok=True)
+    if any(p.is_dir() for p in PLANS.iterdir()):
+        return
+    old = DATA / "layout.json"
+    doc = read_json(old, {}) if old.exists() else {}
+    racks = ((doc.get("data") or {}).get("racks") or [{}]) if isinstance(doc, dict) else [{}]
+    name = racks[0].get("name") if racks and isinstance(racks[0], dict) else None
+    pid, d = new_plan_dir(name or "Rack plan")
+    if old.exists():
+        os.replace(old, d / "layout.json")
+    hist = DATA / "history"
+    if hist.is_dir():
+        for f in hist.glob("layout-*.json"):
+            os.replace(f, d / "history" / f.name)
         try:
-            return json.loads(FILE.read_text("utf-8"))
-        except (OSError, ValueError):
+            hist.rmdir()
+        except OSError:
             pass
+    if (DATA / "photo.jpg").exists():
+        os.replace(DATA / "photo.jpg", d / "photo.jpg")
+
+
+def plan_dir(pid):
+    if not PID.match(pid) or not (PLANS / pid / "plan.json").exists():
+        abort(404)
+    return PLANS / pid
+
+
+def read_doc(d):
+    doc = read_json(d / "layout.json", None)
+    if isinstance(doc, dict) and "version" in doc:
+        return doc
     return {"version": 0, "data": None, "saved_by": "", "saved_at": ""}
 
 
-def write_doc(doc):
-    tmp = FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc), "utf-8")
-    os.replace(tmp, FILE)
-    (HIST / f"layout-{doc['version']:06d}.json").write_text(json.dumps(doc), "utf-8")
-    old = sorted(HIST.glob("layout-*.json"))[:-KEEP_HISTORY]
-    for f in old:
+def write_doc(d, doc):
+    write_json(d / "layout.json", doc)
+    hist = d / "history"
+    hist.mkdir(exist_ok=True)
+    (hist / f"layout-{doc['version']:06d}.json").write_text(json.dumps(doc), "utf-8")
+    for f in sorted(hist.glob("layout-*.json"))[:-KEEP_HISTORY]:
         try:
             f.unlink()
         except OSError:
             pass
 
 
-@app.get("/api/layout")
-def get_layout():
+def plan_info(d):
+    meta = read_json(d / "plan.json", {})
+    doc = read_doc(d)
+    return {"id": d.name, "name": clean_name(meta.get("name")), "created": meta.get("created", ""),
+            "version": doc["version"], "saved_by": doc.get("saved_by", ""), "saved_at": doc.get("saved_at", "")}
+
+
+def all_plans():
+    return sorted((plan_info(p) for p in PLANS.iterdir() if (p / "plan.json").exists()),
+                  key=lambda x: (x["created"], x["id"]))
+
+
+@app.get("/api/plans")
+def list_plans():
     with lock:
-        doc = read_doc()
+        plans = all_plans()
+        if not plans:
+            new_plan_dir("Rack plan")
+            plans = all_plans()
+    resp = jsonify(plans)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.post("/api/plans")
+def create_plan():
+    body = request.get_json(silent=True) or {}
+    data = body.get("data")
+    if data is not None and (not isinstance(data, dict) or not isinstance(data.get("devices"), list)):
+        abort(400)
+    src = body.get("photo_from")
+    with lock:
+        if len(all_plans()) >= MAX_PLANS:
+            abort(409)
+        pid, d = new_plan_dir(body.get("name"))
+        if data is not None:
+            write_doc(d, {"version": 1, "data": data, "saved_by": str(body.get("by", ""))[:40],
+                          "saved_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+        if isinstance(src, str) and PID.match(src) and (PLANS / src / "photo.jpg").exists():
+            shutil.copyfile(PLANS / src / "photo.jpg", d / "photo.jpg")
+        info = plan_info(d)
+    return jsonify(info), 201
+
+
+@app.patch("/api/plans/<pid>")
+def rename_plan(pid):
+    body = request.get_json(silent=True) or {}
+    with lock:
+        d = plan_dir(pid)
+        meta = read_json(d / "plan.json", {})
+        meta["name"] = clean_name(body.get("name"), meta.get("name") or "Rack plan")
+        write_json(d / "plan.json", meta)
+        info = plan_info(d)
+    return jsonify(info)
+
+
+@app.delete("/api/plans/<pid>")
+def delete_plan(pid):
+    with lock:
+        d = plan_dir(pid)
+        if len(all_plans()) < 2:
+            abort(409)  # always keep one plan
+        DELETED.mkdir(exist_ok=True)
+        os.replace(d, DELETED / f"{pid}-{time.strftime('%Y%m%d-%H%M%S')}")
+    return "", 204
+
+
+@app.get("/api/plans/<pid>/layout")
+def get_layout(pid):
+    with lock:
+        doc = read_doc(plan_dir(pid))
     since = request.args.get("since", type=int)
     if since is not None and since >= doc["version"]:
         return "", 204
@@ -73,14 +193,15 @@ def get_layout():
     return resp
 
 
-@app.put("/api/layout")
-def put_layout():
+@app.put("/api/plans/<pid>/layout")
+def put_layout(pid):
     body = request.get_json(silent=True) or {}
     data = body.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("devices"), list):
         abort(400)
     with lock:
-        doc = read_doc()
+        d = plan_dir(pid)
+        doc = read_doc(d)
         base = body.get("version")
         if base is not None and base != doc["version"]:
             return jsonify(doc), 409  # someone else saved first
@@ -90,36 +211,38 @@ def put_layout():
             "saved_by": str(body.get("name", ""))[:40],
             "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
-        write_doc(new)
+        write_doc(d, new)
     return jsonify({k: new[k] for k in ("version", "saved_by", "saved_at")})
 
 
-@app.get("/api/photo")
-def get_photo():
-    if not PHOTO.exists():
+@app.get("/api/plans/<pid>/photo")
+def get_photo(pid):
+    photo = plan_dir(pid) / "photo.jpg"
+    if not photo.exists():
         abort(404)
-    resp = send_file(PHOTO, mimetype="image/jpeg")
+    resp = send_file(photo, mimetype="image/jpeg")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 
-@app.put("/api/photo")
-def put_photo():
+@app.put("/api/plans/<pid>/photo")
+def put_photo(pid):
     body = request.get_data(cache=False)
     if len(body) > MAX_PHOTO or not body.startswith(b"\xff\xd8\xff"):
         abort(400)  # the page always sends a JPEG
     with lock:
-        tmp = PHOTO.with_suffix(".tmp")
+        photo = plan_dir(pid) / "photo.jpg"
+        tmp = photo.with_suffix(".tmp")
         tmp.write_bytes(body)
-        os.replace(tmp, PHOTO)
+        os.replace(tmp, photo)
     return jsonify({"id": format(int(time.time() * 1000), "x")})
 
 
-@app.delete("/api/photo")
-def delete_photo():
+@app.delete("/api/plans/<pid>/photo")
+def delete_photo(pid):
     with lock:
         try:
-            PHOTO.unlink()
+            (plan_dir(pid) / "photo.jpg").unlink()
         except FileNotFoundError:
             pass
     return "", 204
@@ -157,6 +280,7 @@ if __name__ == "__main__":
     print(f"  This machine:  http://localhost:{PORT}")
     for name in lan_addresses():
         print(f"  Your team:     http://{name}:{PORT}")
+    migrate()
     print(f"  Data folder:   {DATA}")
     print("Leave this window open. Close it or press Ctrl+C to stop.")
     if not os.environ.get("RACK_NO_BROWSER"):
