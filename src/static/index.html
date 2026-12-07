@@ -91,6 +91,18 @@ label.f[hidden]{display:none}
 .lab{font:600 13px/1 "IBM Plex Sans Condensed";color:#f3f3ef;background:#000c;padding:3px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .labs .tag{flex:none}
 .tight .labs .tag,.nolab .labs{display:none}
+/* kit at its own size: on a black plate with ears (in the rack), or in the middle of the space it takes on a shelf */
+.dev.bodied .body{position:absolute;left:50%;aspect-ratio:var(--bw);border-radius:2px;background:linear-gradient(#303135,#1c1d20);box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009;overflow:hidden;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 4px}
+.dev.bodied.faced .body{background:linear-gradient(#26282c,#18191c)}
+.dev.bodied:not(.onshelf)>.face{background:linear-gradient(#17181b,#0b0c0e);padding:0}
+.dev.bodied:not(.onshelf)>.face::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 8px 50%,#000 0 2px,#4a4c52 2.5px 3.2px,transparent 3.7px),radial-gradient(circle at calc(100% - 8px) 50%,#000 0 2px,#4a4c52 2.5px 3.2px,transparent 3.7px)}
+.dev.bodied:not(.onshelf) .body{top:50%;transform:translate(-50%,-50%);height:calc(100% * var(--bh));max-width:calc(100% - 30px);box-shadow:0 0 0 1px #000,inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009}
+.dev.bodied:not(.onshelf)>.face>.labs{left:15px;max-width:calc(50% - var(--u) * var(--bwu) / 2 - 19px)}
+.dev.bodied:not(.onshelf)>.face>.labs .tag:not(.deep){display:none}
+.dev.onshelf.bodied>.face{background:linear-gradient(transparent 86%,#ffffff12);padding:0}
+.dev.onshelf.bodied .body{bottom:0;transform:translateX(-50%);height:100%;max-width:100%;border-radius:3px}
+.dev.onshelf.bodied>.face>.labs{left:3px;max-width:calc(50% - var(--u) * var(--bwu) / 2 - 6px)}
+.dev.onshelf.bodied>.face>.labs .tag:not(.deep){display:none}
 .dev.faced .labs{pointer-events:none;left:calc(var(--lx,0%) + 4px);max-width:calc(var(--lw,26%) - 4px);overflow:hidden}
 .f-shelf .labs{left:var(--sl,5px);max-width:var(--slw,calc(100% - 10px))}
 .tag{font:600 13px/1 "IBM Plex Sans Condensed";padding:3px 6px;border-radius:3px;white-space:nowrap}
@@ -589,8 +601,8 @@ footer.status .more{display:none}
 @media(prefers-reduced-motion:reduce){.led,.pa i.lk,.pa i.ld,.dev.sel .face,.sync::before{animation:none}}
 
 /* print */
-dialog#prt,dialog#pd,dialog#rk{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:18px 20px;width:min(460px,calc(100vw - 32px))}
-dialog#prt::backdrop,dialog#pd::backdrop,dialog#rk::backdrop{background:#000a}
+dialog#prt,dialog#pd,dialog#rk,dialog#ask{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:18px 20px;width:min(460px,calc(100vw - 32px))}
+dialog#prt::backdrop,dialog#pd::backdrop,dialog#rk::backdrop,dialog#ask::backdrop{background:#000a}
 .rkf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:4px;padding:10px 12px 12px;margin:12px 0 0;min-width:0}
 .rkf legend{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 6px}
 .rkf label:first-of-type{grid-column:1/-1}
@@ -883,6 +895,11 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <p class="note">Each part starts on a new A4 page. To save a PDF, pick "Save as PDF" as the printer.</p>
   <div class="tools" style="justify-content:flex-end;margin-top:12px"><button id="prt-x">Cancel</button><button id="prt-go" class="pri">Print</button></div>
 </dialog>
+<dialog id="ask" aria-labelledby="ask-h">
+  <h2 id="ask-h">Put it on a shelf?</h2>
+  <p id="ask-t" style="margin:0"></p>
+  <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="ask-x">Cancel</button><button id="ask-ears">No, use rack ears</button><button id="ask-shelf" class="pri">Put it on a shelf</button></div>
+</dialog>
 <div id="print"></div>
 
 <script src="catalog.js"></script>
@@ -1029,33 +1046,50 @@ const mountsOf=t=>t.mounts||[{std:t.w===10?10:19,h:t.h,how:'ears'}];
 // there as its height reaches: a 36 mm mini PC fits inside a 1U shelf's own U; a 50 mm Mac mini needs one more.
 const PLATE=2.5,shelfU=t=>Math.max(1,Math.ceil((PLATE+t.shelf.h)/MMU));
 // the bottom of a unit in mm: kit on a shelf sits on the plate
-const baseY=d=>(d.u-1)*MMU+(d.on?PLATE:0);
+// kit drawn at its own size sits in the middle of its mount's plate, so its bottom is a little above the U's
+const baseY=d=>(d.u-1)*MMU+(d.on?PLATE:0)+(b=>b?(b.hm-b.h)/2:0)(bodyOf(d));
+// Custom rack ears (d.fit 'c'): desktop kit fitted into the rack on a black plate, as many U as its height needs.
+const custM=(t,std)=>({std:std===10?10:19,h:Math.max(1,Math.ceil(t.shelf.h/MMU)),how:'custom'});
+// only kit that fits between the rails can go in on ears (the same inner widths as a shelf)
+const custFits=(t,std)=>!!t.shelf&&t.shelf.w<=(std===10?222:440);
+// what goes in d.fit for a mount: its rack width, or 'c' for custom ears
+const fitOf=m=>m.how==='custom'?'c':m.std;
 function MT(d,fit=d.fit){
   const t=T[d.type],ms=mountsOf(t);
   if((fit==='s'||d.on)&&t.shelf)return {std:0,h:shelfU(t),shelf:1};
+  if(fit==='c'&&t.shelf){const r=rackOf(d.rack);return custM(t,r&&r.std===10?10:19)}
   return ms.find(m=>m.std===fit)||ms[0]||(t.shelf?{std:0,h:shelfU(t),shelf:1}:{std:19,h:t.h,how:'ears'});
 }
 // The mount a unit takes in rack r: its own choice if the rack suits it, else 19-inch, else 10-inch (on ears in a 19-inch rack).
-function pickMount(t,r,pref){const ms=mountsOf(t).filter(m=>r.std===19||m.std===10);return ms.find(m=>m.std===pref)||ms.find(m=>m.std===19)||ms[0]||null}
+function pickMount(t,r,pref){if(pref==='c'&&custFits(t,r.std))return custM(t,r.std);const ms=mountsOf(t).filter(m=>r.std===19||m.std===10);return ms.find(m=>m.std===pref)||ms.find(m=>m.std===19)||ms[0]||null}
 // The drawing frame of a unit's face in mm: rack width by height, or the box's own front on a shelf.
-function frame(d){const t=T[d.type],m=MT(d);return m.shelf?{fw:t.shelf.w,hm:t.shelf.h,k:'s'}:{fw:m.std===10?W10:WMM,hm:m.h*MMU,k:m.std+':'+m.h}}
+// Kit fitted with a rack kit, a third-party bracket or custom ears isn't as wide as the rack. In a rack it's drawn at its
+// own size (its front panel, or its size on a shelf) in the middle of the mount's plate, not stretched across the rails.
+// w/h: the body in mm; sw/hm: the plate (rack width by its U).
+function bodyOf(d){
+  if(d.u==null||d.on||!d.rack)return null;const t=T[d.type],m=MT(d);if(m.shelf||!['kit','tp','custom'].includes(m.how))return null;
+  const b=t.face?{w:t.face.fw,h:t.face.fh}:t.shelf?{w:t.shelf.w,h:t.shelf.h}:null;if(!b)return null;
+  const sw=m.std===10?W10:WMM,hm=m.h*MMU;if(b.w>=sw-4)return null;const k=Math.min(1,hm/b.h);
+  return {w:b.w*k,h:b.h*k,sw,hm};
+}
+function frame(d){const t=T[d.type],m=MT(d),b=bodyOf(d);if(b)return {fw:b.w,hm:b.h,k:'b'+b.w.toFixed(1)+'x'+b.h.toFixed(1)};return m.shelf?{fw:t.shelf.w,hm:t.shelf.h,k:'s'}:{fw:m.std===10?W10:WMM,hm:m.h*MMU,k:m.std+':'+m.h}}
 // Where a drawn front panel sits in a unit's frame: centred at its real size (the body without ears), shrunk only
 // if it's too big; kit on a shelf keeps its shape inside its box. s = scale, x0/y0 = offset in mm (y from the bottom).
 function faceBox(d){
   const t=T[d.type],sp=t.face;if(!sp)return null;const f=frame(d);
-  const s=Math.min(f.k==='s'?99:1,f.fw/sp.fw,f.hm/sp.fh);
+  const s=Math.min(f.k==='s'||f.k[0]==='b'?99:1,f.fw/sp.fw,f.hm/sp.fh);
   return {sp,s,fw:f.fw,hm:f.hm,x0:(f.fw-sp.fw*s)/2,y0:(f.hm-sp.fh*s)/2};
 }
 // Port positions of a network device for the way it's mounted (the same ports, so leads keep their port numbers).
 function geoOf(d){
   const t=T[d.type];if(t.draw!=='net')return null;if(!t.mounts&&!t.shelf)return t;
   const f=frame(d),c=t._g||(t._g={});
-  return c[f.k]||(c[f.k]=netLayout(t.groups,f.hm/MMU,f.fw,f.k==='s'?Math.min(40,f.fw*.2):undefined));
+  return c[f.k]||(c[f.k]=netLayout(t.groups,f.hm/MMU,f.fw,f.k==='s'||f.k[0]==='b'?Math.min(40,f.fw*.2):undefined));
 }
 // x offset of a unit's face inside its rack: 10-inch mounts are centred on ears in a 19-inch rack
 const XO=(d,r)=>MT(d).std===10&&RW(r)===WMM?(WMM-W10)/2:0;
 // kit with no 10-inch mount doesn't go in a 10-inch rack (kit on a shelf is checked against the shelf instead)
-const tooWide=(type,r,fit)=>!!(r&&r.std===10&&T[type]&&fit!=='s'&&!mountsOf(T[type]).some(m=>m.std===10));
+const tooWide=(type,r,fit)=>fit==='c'?!!(r&&T[type]&&!custFits(T[type],r.std)):!!(r&&r.std===10&&T[type]&&fit!=='s'&&!mountsOf(T[type]).some(m=>m.std===10));
 {const g=netLayout(T.sw10.groups,1,W10);Object.assign(T.sw10,{ports:g.map.length,map:g.map,lk:g.lk})}
 // The equipment catalogue (catalog.js): UniFi, Meraki, Cisco and general kit. Its ids never change, so saved plans keep
 // working. Each model lists how it can be mounted (mounts) and, for desktop kit, its front size to sit on a shelf (shelf).
@@ -1162,11 +1196,11 @@ function normalize(o){
   const devices=o.devices.filter(d=>d&&T[d.type]).map(d=>{
     const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:Number.isInteger(d.u)?d.u:null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports,nports(t)||48)};
     // how it's mounted (kept only if the model has that option), and the shelf it sits on
-    if((d.fit===10||d.fit===19)&&mountsOf(t).some(m=>m.std===d.fit))x.fit=d.fit;else if(d.fit==='s'&&t.shelf)x.fit='s';
+    if((d.fit===10||d.fit===19)&&mountsOf(t).some(m=>m.std===d.fit))x.fit=d.fit;else if((d.fit==='s'||d.fit==='c')&&t.shelf)x.fit=d.fit;
     if(d.face==='r')x.face='r';// fitted to the rear rails
     if(typeof d.on==='string'&&t.shelf){x.on=d.on.slice(0,40);x.x=Number.isFinite(d.x)?Math.max(0,Math.round(d.x)):0;x.fit='s';x.rack=rk[d.rack]?d.rack:null;if(!x.rack)x.u=null;return x}
     if(x.u!=null){const r=rk[d.rack]||racks[0],m=pickMount(t,r,x.fit);
-      if(m&&x.fit!=='s'&&x.u>=1&&x.u+m.h-1<=r.size){x.rack=r.id;if(t.mounts||x.fit)x.fit=m.std}else x.u=null}
+      if(m&&x.fit!=='s'&&x.u>=1&&x.u+m.h-1<=r.size){x.rack=r.id;if(t.mounts||x.fit)x.fit=fitOf(m)}else x.u=null}
     return x;
   });
   // Units whose equipment this copy doesn't know (a newer catalogue, or catalog.js didn't load) are kept as they
@@ -1266,7 +1300,7 @@ const shelfIW=s=>MT(s).std===10?222:440,shelfIn=s=>MT(s).std===10?7:5;
 const isShelf=d=>!!d&&T[d.type].draw==='shelf'&&!d.on;
 const shelfItems=id=>S.devices.filter(d=>d.on===id);
 // x offset of a unit's face inside its rack: 10-inch mounts are centred on ears in a 19-inch rack; shelf kit sits along its shelf
-const ox=(d,r)=>{if(d.on){const s=byId(d.on);if(s)return XO(s,r)+shelfIn(s)+(d.x||0)}return XO(d,r)};
+const ox=(d,r)=>{if(d.on){const s=byId(d.on);if(s)return XO(s,r)+shelfIn(s)+(d.x||0)}const b=bodyOf(d);return XO(d,r)+(b?(b.sw-b.w)/2:0)};
 function toTray(d){d.u=null;d.rack=null;d.on=null}
 // Shelf kit follows its shelf. If the shelf has gone (deleted, in the tray, another rack too small) the kit goes to the tray.
 function syncShelves(){
@@ -1588,7 +1622,9 @@ function devHTML(d,rk,o={}){
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
     const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
     const xc=t.face?' faced'+(lw&&parseFloat(lw)*sh.w/100<70?' tight':''):'';
-    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+    const labs=`<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span>`;
+    // on a shelf it keeps its real shape (the rack drawing is wider than it is tall): drawn in the middle of the space it takes
+    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${rk?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}${rk?`--bw:${(sh.w/sh.h).toFixed(4)};--bwu:${(sh.w/MMU).toFixed(3)};`:''}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${rk?`<div class="body">${face(d)}</div>`:face(d)}${labs}</div></div>`;
   }
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
   const wd=m.std===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
@@ -1598,7 +1634,8 @@ function devHTML(d,rk,o={}){
     if(sib.length){let a=0,g=[0,0];const gaps=[];sib.forEach(k=>{gaps.push([a,k.x]);a=Math.max(a,k.x+T[k.type].shelf.w)});gaps.push([a,IW]);
       for(const q of gaps)if(q[1]-q[0]>g[1]-g[0])g=q;
       if(g[1]-g[0]<60)xc+=' nolab';else{const l=rear?IW-g[1]:g[0];xs=`--sl:${((shelfIn(d)+l+3)/fw*100).toFixed(1)}%;--slw:${((g[1]-g[0]-6)/fw*100).toFixed(1)}%;`}}}
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${t.face?' faced':''}${xc}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}${xs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+  const bd=bodyOf(d),bs=bd?`--bh:${(bd.h/bd.hm).toFixed(4)};--bw:${(bd.w/bd.h).toFixed(4)};--bwu:${(bd.w/MMU).toFixed(3)};`:'';
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${t.face?' faced':''}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
 // drawn width of a rack at 100%: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
 function rackDims(r){const inner=r.std===10?316:600,pad=Math.max(10,Math.round((r.mm-(r.std===10?254:483))/2*.6));return {inner,pad,w:inner+2*pad}}
@@ -1633,7 +1670,7 @@ function sideHTML(r){
    bottom of U1, z back from the front rails (0 at the front faces, useOf(r) at the rear faces). ---- */
 function endPt(e){const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;
   const f=faceOf(d),x0=ox(d,r),fw=frame(d).fw;
-  return {d,r,g,f,ri:S.racks.indexOf(r),x:f==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z:f==='r'?useOf(r):0,port:1}}
+  return {d,r,g,f,p:e.p,ri:S.racks.indexOf(r),x:f==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z:f==='r'?useOf(r):0,port:1}}
 // Snap points a lead can be routed through: side rings/fingers/tray (front) and rear bars, when the rack's cable
 // management is on; and the fingers of any cable manager, and brush panels (to pass from front to back).
 const SIDEX=r=>({L:-24,R:RW(r)+24}),STUB=14;
@@ -1757,14 +1794,22 @@ function drawLeads(root=$('#racks'),o={}){
       let da=Math.sign(pts[1][1]-pts[0][1]),db=Math.sign(pts[n-2][1]-pts[n-1][1]);
       if(n===4&&Math.abs(pts[0][1]-pts[3][1])<1){da=1;db=1}
       if(!da)da=Math.sign(pts[n-1][1]-pts[0][1])||1;if(!db)db=-da;
-      const end=(E,dir)=>{const g=E.g,x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
+      const end=(E,dir)=>{const g=E.g;let x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
+        // kit drawn at its own shape (on ears or a shelf) isn't drawn to the rack's scale: take the port where it's drawn
+        if(E.f===F&&(E.d.on||bodyOf(E.d))){const el=sl.querySelector(`.dev[data-id="${CSS.escape(E.d.id)}"] i[data-p="${E.p}"]`);
+          if(el){const a=el.getBoundingClientRect(),b=sl.getBoundingClientRect(),kx=b.width?w/b.width:1,ky=b.height?h/b.height:1;
+            if(a.width){x=(a.left+a.width/2-b.left)*kx;y0=(a.top-b.top)*ky;y1=(a.bottom-b.top)*ky;pw=a.width*kx}}}
         return {x,y0,y1,pw,ey:(dir>0?y1:y0)+dir*bl,dir}};
       const A=end(q.A,da),B=end(q.B,db);
       let path;
       if(direct){// direct: an S-curve (or a hanging loop when both ports are level)
         const k=Math.max(Math.abs(B.ey-A.ey)*.55,u*.9);
         path=`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+da*k).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+db*k).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
-      }else{const p2=pts.slice();p2[0]=[A.x,A.ey];p2[n-1]=[B.x,B.ey];path=roundPath(p2,u*.75)}
+      }else{const p2=pts.slice(),ax=pts[0][0],bx=pts[n-1][0];p2[0]=[A.x,A.ey];p2[n-1]=[B.x,B.ey];
+        // a plug taken from the drawn port (kit at its own shape): its first straight run follows it
+        if(Math.abs(A.x-ax)>.5)for(let i=1;i<n-1&&Math.abs(p2[i][0]-ax)<.5;i++)p2[i]=[A.x,p2[i][1]];
+        if(Math.abs(B.x-bx)>.5)for(let i=n-2;i>0&&Math.abs(p2[i][0]-bx)<.5;i--)p2[i]=[B.x,p2[i][1]];
+        path=roundPath(p2,u*.75)}
       const op=far?' stroke-dasharray="7 5" opacity=".55"':'';
       // cable: shadow, dark edge, coloured jacket, sheen
       s+=`<g class="ld${on?' on':''}"${op}>`+`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".5" stroke-width="${(cw+2).toFixed(1)}" transform="translate(1.5 2.5)" filter="url(#ldsh-${esc(r.id)})"/>`
@@ -1880,7 +1925,9 @@ function snap3d(){
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
       for(let p=0;p<nports(t);p++){const g=portGeo(d,p);if(g)ports.push({i:p,x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
-      units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:baseY(d),h:m.shelf?t.shelf.h:m.h*MMU,
+      const bd=bodyOf(d);
+      units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
+        ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:t.dep||null,onShelf:!!d.on,sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice())})});
@@ -1973,7 +2020,7 @@ function renderEditor(){
   const t=T[d.type],m=MT(d),h=m.h,isPP=t.draw==='patch',sh=d.on&&byId(d.on);
   const dr=rackOf(d.rack);const span=h>1?`U${d.u}–U${d.u+h-1}`:`U${d.u}`;
   const pos=d.u==null||!dr?'In the tray':sh?`${esc(dr.name)} · on ${esc(sh.label||'a shelf')} (U${sh.u}) · uses ${span}`:`${esc(dr.name)} · ${span}`;
-  const opts=mountOpts(t),mount=opts.length>1?`<label class="f">Mounted<select id="ed-mount">${opts.map(o=>`<option value="${o.v}"${o.v===(m.shelf?'s':String(m.std))?' selected':''}>${esc(o.n)}</option>`).join('')}</select></label>`
+  const opts=mountOpts(t),mount=opts.length>1?`<label class="f">Mounted<select id="ed-mount">${opts.map(o=>`<option value="${o.v}"${o.v===(m.shelf?'s':m.how==='custom'?'c':String(m.std))?' selected':''}>${esc(o.n)}</option>`).join('')}</select></label>`
     :opts.length===1&&(opts[0].v==='s'||(m.how&&m.how!=='ears'))?`<p class="note" style="margin:0">Mounted: ${esc(opts[0].n)}</p>`:'';
   const dp=deepOf(d),info=[t.sku,t.note,t.eol&&('End of sale: '+t.eol),t.shelf&&t.shelf.est?'Size estimated, measure before ordering':'',t.dep&&!dp?`${t.dep} mm deep`+(dr?`, fits ${dr.name} (about ${useOf(dr)} mm usable)`:''):''].filter(Boolean).join(' · ');
   const isS=isShelf(d)?shelfItems(d.id):[];
@@ -1992,6 +2039,7 @@ function renderEditor(){
 // The ways a model can be mounted, as choices for the Unit tab: '19', '10' or 's' (on a shelf).
 function mountOpts(t){
   const o=(t.mounts?t.mounts:[]).map(m=>({v:String(m.std),n:`${m.std}" rack, ${m.h}U`+(m.how==='kit'?`, with ${m.kit||'a rack kit'}${m.kit?' (sold separately)':''}`:m.how==='tp'?`, ${m.note||'third-party bracket'}`:', ears included')}));
+  if(custFits(t,19)&&!mountsOf(t).some(m=>m.how==='ears'))o.push({v:'c',n:`Rack ears (custom mount), ${custM(t,19).h}U`});
   if(t.shelf)o.push({v:'s',n:`On a shelf (${t.shelf.w} × ${t.shelf.h} mm${t.shelf.est?', estimated':''})`});
   return o;
 }
@@ -2413,11 +2461,16 @@ window.addEventListener('pointermove',e=>{
     }
   }
   if(rk&&!onShelf){
-    const m=pickMount(t,rk,dv?dv.fit:undefined),h=m?m.h:drag.h;
+    let m=pickMount(t,rk,dv?dv.fit:undefined),ask='';
+    // desktop kit, or kit that only goes in on a third-party bracket: on drop, ask whether it should go on a shelf
+    // (a unit already in the rack on its bracket keeps it, and kit too wide for rack ears keeps the old rules)
+    const kept=dv&&dv.u!=null&&!dv.on&&typeof dv.fit==='number'&&m&&m.how==='tp';
+    if(t.shelf&&!kept&&custFits(t,rk.std)&&(!m||m.how==='tp')){ask=m?'tp':'none';m=custM(t,rk.std)}
+    const h=m?m.h:drag.h;
     if(h<=rk.size){
       let top=Math.round((e.clientY-drag.offY-hit.sr.top)/u);top=Math.max(0,Math.min(rk.size-h,top));
-      const bu=rk.size-top-h+1;
-      drag.target=m?{rack:rk.id,u:bu,fit:m.std,face,ok:dv&&!dv.on?canPlace(dv,rk.id,bu,m.std,face):fits(rk.id,bu,h,drag.id,type,m.std,face)}:{rack:rk.id,ok:false,why:'nofit'};
+      const bu=rk.size-top-h+1,fit=m&&fitOf(m);
+      drag.target=m?{rack:rk.id,u:bu,fit,face,ask,ok:dv&&!dv.on?canPlace(dv,rk.id,bu,fit,face):fits(rk.id,bu,h,drag.id,type,fit,face)}:{rack:rk.id,ok:false,why:'nofit'};
       mark({top:`calc(var(--u) * ${top})`,height:`calc(var(--u) * ${h})`},drag.target.ok);
     }else drag.m.hidden=true;
   }else if(!rk)drag.m.hidden=true;
@@ -2438,6 +2491,7 @@ function endDrag(e,cancel){
     return;
   }
   const tg=d.target;
+  if(tg&&tg.ok&&tg.ask){askShelf(d,tg);render();return}
   if(tg&&tg.ok){snap();const x=d.id?byId(d.id):newDev(d.tpl,null,null);
     if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u;toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
     else{x.on=null;x.u=tg.u;x.rack=tg.rack;if(T[x.type].mounts||x.fit)x.fit=tg.fit;if(tg.face==='r')x.face='r';else delete x.face}
@@ -2446,6 +2500,35 @@ function endDrag(e,cancel){
   else if(tg){const t=T[d.tpl||byId(d.id).type],rk=rackOf(tg.rack);
     toast(tg.why==='nofit'?noFit(d.tpl||byId(d.id).type,rk):tg.why==='shelfwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for that shelf`:tg.why==='shelffull'?'No room left on that shelf':tg.why==='above'?(tg.by?`${tg.by} is in the way above ${byId(tg.shelf).label}: ${t.name} is ${tg.mm} mm tall, so it needs the U above the shelf too`:"Something's in the way above that shelf"):clashMsg(d.tpl||byId(d.id).type,tg))}
   render();
+}
+// Desktop kit dropped into a U: put it on a shelf there (a new one, or a shelf with room), or fit it on custom rack ears.
+function askShelf(dr,tg){
+  const t=T[dr.tpl||byId(dr.id).type],rk=rackOf(tg.rack),dl=$('#ask');if(!t||!rk)return;
+  $('#ask-t').innerHTML=`<b>${esc(t.name)}</b> ${tg.ask==='tp'?`only fits a ${rk.std}-inch rack on a third-party bracket`:`has no ${rk.std}-inch rack mount`}. A shelf holds it as it is, or it can go in on black rack ears.`;
+  let done=false;const fin=v=>{if(done)return;done=true;if(dl.open)dl.close();if(v)placeAsked(dr,tg,v)};
+  $('#ask-shelf').onclick=()=>fin('shelf');$('#ask-ears').onclick=()=>fin('ears');$('#ask-x').onclick=()=>fin(null);dl.onclose=()=>fin(null);
+  dl.showModal();$('#ask-shelf').focus();
+}
+function placeAsked(dr,tg,how){
+  const old=dr.id?byId(dr.id):null,type=dr.tpl||(old&&old.type),t=T[type],rk=rackOf(tg.rack);if(!t||!rk||(dr.id&&!old))return;
+  const face=tg.face==='r'?'r':'f';
+  if(how==='ears'){
+    const ok=old&&!old.on?canPlace(old,rk.id,tg.u,'c',face):fits(rk.id,tg.u,custM(t,rk.std).h,old?[old.id]:[],type,'c',face);
+    if(!ok){toast(clashMsg(type,tg));return}
+    snap();const x=old||newDev(type,null,null);x.on=null;delete x.x;x.u=tg.u;x.rack=rk.id;x.fit='c';if(face==='r')x.face='r';else delete x.face;
+    S.sel=x.id;setCur(rk.id);syncShelves();render();toast(`${x.label} is on custom rack ears. Change it in the Unit tab.`);return;
+  }
+  // a new 1U shelf at the drop, or just below it if the kit needs the U above the shelf too
+  const sty=rk.std===10?'shelf10':'shelf',need=shelfU(t),ign=old?[old.id]:[];let su=null;
+  if(t.shelf.w<=(rk.std===10?222:440))for(let k=0;k<need&&su==null;k++){const uu=tg.u-k;if(uu>=1&&fits(rk.id,uu,need,ign,sty,undefined,face))su=uu}
+  snap();const x=old||newDev(type,null,null);
+  if(su!=null){const s=newDev(sty,rk.id,su);s.status='new';if(face==='r')s.face='r';
+    x.on=s.id;x.x=Math.max(0,Math.round((shelfIW(s)-t.shelf.w)/2));x.fit='s';x.rack=rk.id;x.u=su;delete x.face;
+    S.sel=x.id;setCur(rk.id);syncShelves();render();toast(`Added ${s.label} at U${su} with ${x.label} on it.`);return}
+  const p=findShelfSpot(x,rk.id);
+  if(p){x.on=p.s.id;x.x=p.x;x.fit='s';x.rack=rk.id;x.u=p.s.u;delete x.face;S.sel=x.id;setCur(rk.id);syncShelves();render();toast(`No room for a new shelf there, so ${x.label} went on ${p.s.label}.`);return}
+  hist.pop();if(!old)S.devices=S.devices.filter(v=>v!==x);
+  render();toast(need>1?`No room for a shelf there: ${t.name} is ${t.shelf.h} mm tall, so it needs ${need}U`:'No room for a shelf there');
 }
 window.addEventListener('pointerup',e=>endDrag(e,false));
 window.addEventListener('pointercancel',e=>endDrag(e,true));
@@ -2460,7 +2543,7 @@ $('#ed').addEventListener('focusin',e=>{if(e.target.id==='ed-label')snap()});
 $('#ed').addEventListener('input',e=>{if(e.target.id==='ed-label'){const d=byId(S.sel);if(d){d.label=e.target.value.slice(0,40);renderRack();renderTray();save()}}});
 $('#ed').addEventListener('change',e=>{
   if(e.target.id==='ed-status'){const d=byId(S.sel);if(d){snap();d.status=e.target.value;render()}}
-  if(e.target.id==='ed-mount'){const d=byId(S.sel);if(d)setMount(d,e.target.value==='s'?'s':+e.target.value)}
+  if(e.target.id==='ed-mount'){const d=byId(S.sel),v=e.target.value;if(d)setMount(d,v==='s'||v==='c'?v:+v)}
   if(e.target.id==='ed-face'){const d=byId(S.sel),f=e.target.value==='r'?'r':'f';if(!d||faceOf(d)===f)return;
     if(d.u!=null&&!canPlace(d,d.rack,d.u,d.fit,f)){renderEditor();toast(clashMsg(d.type,{rack:d.rack,u:d.u,face:f}));return}
     snap();if(f==='r')d.face='r';else delete d.face;render();toast(`${d.label} is fitted to the ${f==='r'?'rear':'front'} rails${vmode!==(f==='r'?'r':'f')&&vmode!=='s'&&vmode!=='3'?`. Switch to the ${f==='r'?'Rear':'Front'} view to see it`:''}`)}
@@ -2474,6 +2557,7 @@ function setMount(d,v){
   }else if(d.on){toTray(d);d.fit=v;msg='Taken off the shelf and put in the tray. Drag it into the rack.'}
   else if(d.u!=null&&r){
     if(r.std===10&&v===19){hist.pop();renderEditor();toast(`${r.name} is a 10-inch rack, so it can't take the 19-inch mount`);return}
+    if(v==='c'&&!custFits(T[d.type],r.std)){hist.pop();renderEditor();toast(`${T[d.type].name} is ${T[d.type].shelf.w} mm wide, too wide for rack ears in ${r.name}`);return}
     if(canPlace(d,r.id,d.u,v))d.fit=v;else{d.fit=v;toTray(d);msg='No room for that mounting there, so it went to the tray'}
   }else d.fit=v;
   syncShelves();render();if(msg)toast(msg);
@@ -2490,7 +2574,7 @@ $('#ed').addEventListener('click',e=>{
   else if(act==='del')delUnit(d);
   else if(act==='place'){const u=parseInt($('#ed-u').value,10),rid=$('#ed-rack').value,rk=rackOf(rid),m=rk&&pickMount(T[d.type],rk,d.fit);
     if(!m){toast(noFit(d.type,rk));return}
-    if(canPlace(d,rid,u,m.std)){snap();d.u=u;d.rack=rid;if(T[d.type].mounts||d.fit)d.fit=m.std;setCur(rid);render()}
+    if(canPlace(d,rid,u,fitOf(m))){snap();d.u=u;d.rack=rid;if(T[d.type].mounts||d.fit)d.fit=fitOf(m);setCur(rid);render()}
     else toast(`${rk?rk.name:'That rack'} doesn't have ${m.h}U free at U${u||'?'}${isShelf(d)&&shelfItems(d.id).length?' for the shelf and its kit':''}`)}
 });
 // why a U is taken: say if it's kit on the other face that's too deep to share it
@@ -2576,8 +2660,8 @@ $('#r-std').addEventListener('change',e=>{
   // each unit takes the mount that suits the rack now (a UniFi gateway swaps to its 10-inch option); kit that can't goes to the tray
   const before=S.devices.filter(d=>d.rack===r.id&&d.u!=null);
   before.filter(d=>!d.on).sort((a,b)=>b.u-a.u).forEach(d=>{const t=T[d.type],m=pickMount(t,r,d.fit);
-    if(!m){toTray(d);return}const was=d.fit;if(t.mounts||d.fit)d.fit=m.std;
-    if(!canPlace(d,r.id,d.u,m.std)){d.fit=was;toTray(d)}});
+    if(!m){toTray(d);return}const was=d.fit;if(t.mounts||d.fit)d.fit=fitOf(m);
+    if(!canPlace(d,r.id,d.u,fitOf(m))){d.fit=was;toTray(d)}});
   syncShelves();const moved=before.filter(d=>d.u==null).length;
   render();toast(moved?`${moved} unit${moved>1?"s don't":" doesn't"} fit a ${std}-inch rack and went to the tray`:`${r.name} is now a ${std}-inch rack`);
 });
@@ -2660,7 +2744,7 @@ function schedule(){
 const leadFeeds=l=>{for(const e of [l.a,l.b]){const d=byId(e.d),v=d&&d.ports&&d.ports[e.p];if(v&&PT[v.t])return PT[v.t].n+(v.note?' · '+v.note:'')}return ''};
 function printHead(title){const who=($('#me').value||'').trim();
   return `<header class="ph1"><h1>${esc(title)}</h1><div>${esc(planName())} · ${esc(new Date().toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}${who?' · printed by '+esc(who):''}</div></header>`}
-function mountNote(d){const m=MT(d);return m.how==='kit'&&m.kit?` · with ${m.kit}`:m.how==='tp'?` · ${m.note||'third-party bracket'}`:''}
+function mountNote(d){const m=MT(d);return m.how==='kit'&&m.kit?` · with ${m.kit}`:m.how==='tp'?` · ${m.note||'third-party bracket'}`:m.how==='custom'?' · on custom rack ears':''}
 function unitRows(list){return list.map(d=>{const s=d.on&&byId(d.on);return `<tr><td>${d.u==null?'–':s?`on ${esc(s.label)}`:H(d)>1?`U${d.u}–${d.u+H(d)-1}`:`U${d.u}`}</td><td>${esc(d.label)}</td><td>${esc(T[d.type].name+mountNote(d))}</td><td>${STATUS[d.status]}</td></tr>`}).join('')}
 const UNIT_HEAD='<thead><tr><th>U</th><th>Label</th><th>Equipment</th><th>Status</th></tr></thead>';
 function buildPrint(o){

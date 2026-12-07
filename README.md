@@ -116,15 +116,24 @@ Some kit can go in more than one way. Select it and pick under **Mounted** in th
   ordered), or with a third-party kit.
 - **10" rack**, for example a UniFi Cloud Gateway Industrial with its handles pulled out (about 209 mm wide,
   worked out rather than published, so measure first).
+- **Rack ears (custom mount)**, for desktop kit: it goes straight into the rack on a black plate with ears, taking
+  as many U as its height needs.
 - **On a shelf.**
 
-When you drop kit in a rack it takes the mount that suits the rack. If you change a rack between 19-inch and
+When you drop kit in a rack it takes the mount that suits the rack. Desktop kit (or kit that only fits that rack on a
+third-party bracket) asks first: **Put it on a shelf** adds a 1U shelf where you dropped it (or uses a shelf with
+room), and **No, use rack ears** fits it on custom rack ears.
+
+Kit on a rack kit, a bracket or rack ears is drawn at its real shape in the middle of a black plate, not stretched
+across the rack (the flat views are drawn wider than they are tall, so it couldn't be both). The 3D view shows its
+real size. If you change a rack between 19-inch and
 10-inch, each unit swaps to the mount that suits it; anything that can't goes to the tray.
 
 ## Shelves
 
-Put a shelf in the rack, then drag desktop kit (an ONT, a mini PC, a small switch) onto it. It's drawn at its real
-size, side by side along the shelf, standing on the shelf's plate. Kit up to about 40 mm tall (most mini PCs and ONTs)
+Put a shelf in the rack, then drag desktop kit (an ONT, a mini PC, a small switch) onto it. It stands on the shelf's
+plate, side by side along the shelf. Each item is drawn at its real shape in the middle of the space it takes on
+the shelf (outlined in its status colour), so its name sits beside it. Kit up to about 40 mm tall (most mini PCs and ONTs)
 fits inside a 1U shelf's own U, and a 2U shelf holds kit up to about 85 mm. Taller kit also needs the U above the
 shelf; if something's in the way there, the message says what.
 

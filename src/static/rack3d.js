@@ -331,6 +331,7 @@ export function mount(el, bridge, opts = {}) {
     panel: std(0x182027, 0.5, 0.55, { transparent: true, opacity: 0.85 }),
     glass: std(0x5fa9cc, 0.25, 0.08, { transparent: true, opacity: 0.25, depthWrite: false }),
     body: std(0x2a2b2f, 0.4, 0.5),
+    ear: std(0x2a2c31, 0.55, 0.4),
     bodyUnknown: std(0x4a4e57, 0.3, 0.6, { transparent: true, opacity: 0.72 }),
     metal: std(0x9aa3ad, 0.7, 0.35),
     plastic: std(0x26282c, 0.1, 0.7),
@@ -482,6 +483,16 @@ export function mount(el, bridge, opts = {}) {
     for (const b of parts) {
       const m = boxMesh(known ? M.body : M.bodyUnknown, b);
       m.userData.unitId = u.id; g.add(m); picks.push(m);
+    }
+    // Kit on a rack kit, bracket or custom ears: a black plate fills the rest of the rack width (and height) around it.
+    if (u.ears && !shelf) {
+      const E = u.ears, ex0 = +E.x, ex1 = ex0 + +E.w, ey0 = +E.y, ey1 = ey0 + +E.h, t = 2.5;
+      const pz0 = rear ? D.use - t : 0, pz1 = rear ? D.use : t;
+      for (const b of [[ex0, x, ey0, ey1], [x + w, ex1, ey0, ey1], [x, x + w, ey0, y], [x, x + w, y + h, ey1]]) {
+        if (b[1] - b[0] < 0.5 || b[3] - b[2] < 0.5) continue;
+        const m = boxMesh(M.ear, [b[0], b[1], b[2], b[3], pz0, pz1]);
+        m.userData.unitId = u.id; g.add(m); picks.push(m);
+      }
     }
 
     // Faceplate texture on a plane just proud of the mounting face.

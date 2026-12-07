@@ -153,6 +153,17 @@ It's a web app for planning an existing comms rack at PG International and fitti
   PoE data: `portInfo` gives `poe: null` (unknown) for its copper ports, so no "can't give PoE" warnings. `RACK_FACE.svg`
   draws 2D, `RACK_FACE.paint` the 3D texture (`snap3d` sends `faceId`, `fbox` and `poeOff`; textures are cached per
   face and state). Rebuild: `build_catalog.py`, then `build_faces.py`, then both check scripts.
+- **Kit at its own shape (2.4.1):** the flat views are about twice as wide as they are tall (`rackDims` vs `--u`),
+  so kit narrower than the rack looked stretched. `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a
+  `kit`, `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and
+  `baseY(d)` lifts it to the middle of its U. `devHTML` draws a black plate with a `.body` sized by CSS
+  `aspect-ratio` (`--bw`, `--bh`, `--bwu`); kit on a shelf in a rack gets the same `.body` inside its footprint.
+  The mm geometry (lead lengths, 3D) is real; `drawLeads` takes 2D plug positions for this kit from the drawn port
+  element instead. 3D: `snap3d` sends `ears {x, w, y, h}` and `buildUnit` draws plates around the body.
+- **Custom rack ears (2.4.1):** `d.fit = 'c'` (`custM(t, std)`: the rack's width, `ceil(shelf.h / 44.45)` U,
+  `how: 'custom'`); `fitOf(m)` turns a mount back into a `fit`. Dropping desktop kit (no mount for that rack, or only
+  a third-party bracket) into a U opens `#ask` (`askShelf`/`placeAsked`): a new 1U shelf at the drop (or a shelf with
+  room), or rack ears.
 - **Port settings (2.4):** `devices[].ports[i] = {t, note, name, vlan (1-4094), tagged ("10,20-30"), poe ('on'|'off',
   absent = auto), speed (from `SPEEDS`)}`, all optional and checked by `cleanPort` on load. `portInfo(d, p)` gives the
   port's group, capability text (`groups[].cap`, or per-port `pc` ranges from the catalogue), PoE and allowed speeds.
