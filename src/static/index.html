@@ -355,6 +355,19 @@ main{padding:0}
 .lfilt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px;margin-bottom:8px}
 .lfilt select{width:100%;min-height:36px;font-size:13px}
 .lcount{margin:-4px 0 8px!important}
+.tag.deep{background:var(--rem);color:#fff}
+.note.warn{color:#ff8a98}
+.lgd{border-top:1px solid var(--line)}
+.lgd>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;padding:4px 4px 4px 0;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#8fdcff;user-select:none}
+.lgd>summary::-webkit-details-marker{display:none}
+.lgd>summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);margin:0 6px 0 4px;transition:transform .15s;flex:none}
+.lgd[open]>summary::before{transform:rotate(45deg)}
+.lgd>summary span:first-child{flex:1}
+.lgd>summary span:last-child{color:var(--mute)}
+.lgd>summary:hover{color:var(--acc)}
+.lgd[open]{padding-bottom:6px}
+.lgd.sub{border-top:0;margin-left:12px}
+.lgd.sub>summary{min-height:32px;font:500 12.5px "IBM Plex Sans Condensed",sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
 .pals .lnone{display:grid;gap:8px;justify-items:start;padding:8px 0;color:var(--mute);font-size:13px}
 .pane .pal[hidden]{display:none}
 .lib .note{font-size:12px}
@@ -648,6 +661,9 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
             <label class="f">Rack width<select id="r-std"><option value="19">19-inch</option><option value="10">10-inch</option></select></label>
             <label class="f">Cabinet width (mm)<input id="r-mm" type="number" min="260" max="1200" step="10" inputmode="numeric" list="r-mms"></label>
             <datalist id="r-mms"><option value="300"><option value="310"><option value="350"><option value="450"><option value="550"><option value="600"><option value="800"></datalist>
+            <label class="f">Cabinet depth (mm)<input id="r-dep" type="number" min="150" max="1400" step="10" inputmode="numeric" list="r-deps"></label>
+            <label class="f">Usable depth (mm)<input id="r-use" type="number" min="80" max="1400" step="5" inputmode="numeric" title="Front rail to the back of the cabinet. Leave blank to estimate it."></label>
+            <datalist id="r-deps"><option value="250" label="10-inch wall box"><option value="300" label="10-inch wall box"><option value="400" label="10-inch or shallow wall"><option value="450" label="Wall cabinet"><option value="500" label="Wall cabinet"><option value="600" label="Wall or floor cabinet"><option value="800" label="Floor cabinet"><option value="1000" label="Server cabinet"><option value="1200" label="Server cabinet"></datalist>
             <button id="b-addrack">Add rack</button>
             <button id="b-delrack" class="danger">Delete rack</button>
             <label class="chk2"><input type="checkbox" id="r-all">Show all racks</label>
@@ -722,6 +738,8 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="f">Height (U)<input id="pdr-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
     <label class="f">Rack width<select id="pdr-std"><option value="19">19-inch</option><option value="10">10-inch</option></select></label>
     <label class="f">Cabinet width (mm)<input id="pdr-mm" type="number" min="260" max="1200" step="10" inputmode="numeric" list="r-mms"></label>
+    <label class="f">Cabinet depth (mm)<input id="pdr-dep" type="number" min="150" max="1400" step="10" inputmode="numeric" list="r-deps"></label>
+    <label class="f">Usable depth (mm)<input id="pdr-use" type="number" min="80" max="1400" step="5" inputmode="numeric" title="Front rail to the back of the cabinet. Leave blank to estimate it."></label>
   </fieldset>
   <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="pd-x">Cancel</button><button id="pd-go" class="pri">Create</button></div>
 </dialog>
@@ -733,6 +751,8 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="f">Height (U)<input id="rkr-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
     <label class="f">Rack width<select id="rkr-std"><option value="19">19-inch</option><option value="10">10-inch</option></select></label>
     <label class="f">Cabinet width (mm)<input id="rkr-mm" type="number" min="260" max="1200" step="10" inputmode="numeric" list="r-mms"></label>
+    <label class="f">Cabinet depth (mm)<input id="rkr-dep" type="number" min="150" max="1400" step="10" inputmode="numeric" list="r-deps"></label>
+    <label class="f">Usable depth (mm)<input id="rkr-use" type="number" min="80" max="1400" step="5" inputmode="numeric" title="Front rail to the back of the cabinet. Leave blank to estimate it."></label>
   </fieldset>
   <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="rk-x">Cancel</button><button id="rk-go" class="pri">Add rack</button></div>
 </dialog>
@@ -759,6 +779,10 @@ const KEY='pgi-rack-planner-v3',ME='pgi-rack-planner-me',CUR='pgi-rack-planner-c
 const clampSize=n=>Math.max(4,Math.min(60,parseInt(n,10)||42));
 // cabinet width in mm; 10-inch cabinets start narrower
 const MM0={19:600,10:310},clampMM=(n,std)=>Math.max(std===10?260:480,Math.min(1200,parseInt(n,10)||MM0[std]));
+// cabinet depth in mm (outside), and the usable mounting depth inside: given, or estimated from the depth
+// (doors and rail set-back take about 50 mm in a small 10-inch box, 110 mm in a wall cabinet, 130 mm in a floor cabinet)
+const DEP0={19:600,10:300},clampDep=(n,std)=>Math.max(150,Math.min(1400,parseInt(n,10)||DEP0[std]));
+const estUse=dep=>Math.max(100,dep-(dep<=400?50:dep<=600?110:130)),useOf=r=>r.use||estUse(r.dep);
 const T={
   patch24:{name:'Patch panel 24-port',h:1,draw:'patch',ports:24,pre:'PP-'},
   patch48:{name:'Patch panel 48-port',h:2,draw:'patch',ports:48,pre:'PP-'},
@@ -914,7 +938,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
     if(!ms.length&&!sh)continue;
     const t={name:str(it.name||it.sku||'Device',48),draw:it.draw,pre:str(it.pre||'Unit-',13),b:['unifi','meraki','cisco','general'].includes(it.b)?it.b:'general',cat:str(it.cat,24),
       sku:str(it.sku,40),fam:str(it.fam,40),mounts:ms,shelf:sh,poe:+it.poe||0,poeN:+it.poeN||0,watts:+it.watts||0,role:str(it.role,10),stack:!!it.stack,
-      note:str(it.note,160),eol:str(it.eol,60),old:!!it.old,h:ms.length?ms[0].h:Math.max(1,Math.ceil(sh.h/MMU))};
+      note:str(it.note,160),eol:str(it.eol,60),old:!!it.old,dep:+it.dep>=10&&+it.dep<=1500?Math.round(+it.dep):0,h:ms.length?ms[0].h:Math.max(1,Math.ceil(sh.h/MMU))};
     if(ms.length&&ms.every(m=>m.std===10))t.w=10;
     if(it.meraki)t.meraki=1;
     if(t.draw==='net'){const g=cleanGroups(it.groups);if(!g.length)continue;t.groups=g;t.ports=g.reduce((a,x)=>a+x.c,0)}
@@ -923,7 +947,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
     T[it.id]=t;
   }
   const bm=CAT&&CAT.builtinMeta||{};
-  for(const k of ['ms150','mx85'])if(bm[k]){const m=bm[k];if(+m.poe)T[k].poe=+m.poe;if(+m.poeN)T[k].poeN=+m.poeN;if(+m.watts)T[k].watts=+m.watts}
+  for(const k of ['ms150','mx85'])if(bm[k]){const m=bm[k];if(+m.poe)T[k].poe=+m.poe;if(+m.poeN)T[k].poeN=+m.poeN;if(+m.watts)T[k].watts=+m.watts;if(+m.dep)T[k].dep=+m.dep}
 }
 // built-in and catalogue kit; everything else in T is the layout's own equipment
 const BUILTIN=new Set(Object.keys(T));
@@ -954,8 +978,8 @@ function normalize(o){
   const topo=cleanTopo(o.topo),notes=typeof o.notes==='string'?o.notes.slice(0,4000):'';
   const build=o.build==='new'?'new':'takeover',photo=typeof o.photo==='string'&&/^[0-9a-z]{1,24}$/.test(o.photo)?o.photo:null;
   const key=Array.isArray(o.key)&&o.key.length?o.key.filter(k=>k&&k.id).map(k=>({id:String(k.id),n:String(k.n||'Device').slice(0,30),c:HEX.test(k.c)?k.c:'#888888',poe:!!k.poe})):DEFAULT_KEY.map(k=>({...k}));
-  let racks=Array.isArray(o.racks)&&o.racks.length?o.racks.filter(r=>r&&r.id).map(r=>{const std=r.std===10?10:19;return {id:String(r.id),name:String(r.name||'Rack').slice(0,30),size:clampSize(r.size),std,mm:clampMM(r.mm,std)}}):[];
-  if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42),std:19,mm:600}];
+  let racks=Array.isArray(o.racks)&&o.racks.length?o.racks.filter(r=>r&&r.id).map(r=>{const std=r.std===10?10:19;const dep=clampDep(r.dep,std),use=parseInt(r.use,10);return {id:String(r.id),name:String(r.name||'Rack').slice(0,30),size:clampSize(r.size),std,mm:clampMM(r.mm,std),dep,use:use>=80&&use<=dep?use:0}}):[];
+  if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42),std:19,mm:600,dep:600,use:0}];
   const rk=Object.fromEntries(racks.map(r=>[r.id,r]));
   const devices=o.devices.filter(d=>d&&T[d.type]).map(d=>{
     const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:Number.isInteger(d.u)?d.u:null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports)};
@@ -998,7 +1022,7 @@ function cleanTopo(t){
   return o;
 }
 function initial(build,rk){
-  rk=Object.assign({name:'Comms rack',size:42,std:19,mm:600},rk||{});
+  rk=Object.assign({name:'Comms rack',size:42,std:19,mm:600,dep:600,use:0},rk||{});
   // top to bottom from the top U, estimated from a photo of the existing rack; null = empty U
   const rows=build==='new'?[]:rk.std===10?[['patch12','PP-01'],['mgr10','CM-01'],['patch12','PP-02'],null,['sw10','SW-1'],['shelf10','Shelf 1'],['pdu10','PDU 1']]
     :[['vent','Top vent','remove'],['brush','Brush 1','remove'],
@@ -1079,6 +1103,14 @@ function shelfSpot(s,ty,x0,skip){
 // the first shelf in rack rid with room for unit d
 function findShelfSpot(d,rid){
   for(const s of S.devices.filter(x=>x.rack===rid&&isShelf(x)).sort((a,b)=>b.u-a.u)){const p=shelfSpot(s,d.type,0,d.id);if(p.x!=null)return {s,x:p.x}}
+  return null;
+}
+// Too deep? A unit deeper than its rack's usable depth, or shelf kit hanging off the back of its shelf. null if fine.
+function deepOf(d){
+  const t=T[d.type],r=d.u!=null&&rackOf(d.rack);if(!r||!t.dep)return null;
+  if(t.dep>useOf(r))return {msg:`${t.dep} mm deep; ${r.name} has about ${useOf(r)} mm usable`,hard:1};
+  const s=d.on&&byId(d.on),sd=s&&T[s.type].dep;
+  if(sd&&t.dep>sd+20)return {msg:`${t.dep} mm deep, so it overhangs the ${sd} mm shelf by ${t.dep-sd} mm`};
   return null;
 }
 // Tidy a whole layout as it loads: overlapping units go to the tray, shelf kit sits on its shelf left to right.
@@ -1243,7 +1275,7 @@ function planDialog(mode){
   pdMode=mode;togglePlans(false);
   const [h,go]={new:['New plan','Create'],copy:['Save a copy','Save copy'],ren:['Rename plan','Rename'],del:['Delete plan','Delete plan']}[mode];
   $('#pd-h').textContent=h;$('#pd-go').textContent=go;$('#pd-go').className=mode==='del'?'danger':'pri';
-  $('#pd-nl').hidden=mode==='del';$('#pd-fl').hidden=mode!=='new';$('#pd-rk').hidden=mode!=='new';if(mode==='new')pdr.set({name:'Comms rack',size:42,std:19,mm:600});$('#pd-msg').hidden=mode!=='del'&&mode!=='copy';
+  $('#pd-nl').hidden=mode==='del';$('#pd-fl').hidden=mode!=='new';$('#pd-rk').hidden=mode!=='new';if(mode==='new')pdr.set({name:'Comms rack',size:42,std:19,mm:600,dep:600,use:0});$('#pd-msg').hidden=mode!=='del'&&mode!=='copy';
   $('#pd-msg').textContent=mode==='del'?`Delete "${planName()}"${remote?' for everyone? The server keeps it in its data\\deleted folder, so it can be put back by hand.':"? This can't be undone."}`
     :mode==='copy'?`A new plan with everything in "${planName()}". This plan stays as it is.`:'';
   let n=plans.length+1;while(plans.some(p=>p.name==='Rack plan '+n))n++;
@@ -1318,7 +1350,7 @@ function face(d){
 function devHTML(d,rk){
   const t=T[d.type],m=MT(d),h=m.h;
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
-  const tag=d.status==='keep'?'':`<span class="tag">${STATUS[d.status]}</span>`;
+  const dp=rk&&deepOf(d),tag=(d.status==='keep'?'':`<span class="tag">${STATUS[d.status]}</span>`)+(dp?`<span class="tag deep" title="${esc(dp.msg)}">${dp.hard?'Too deep':'Overhangs'}</span>`:'');
   const aria=`aria-label="${esc(d.label)}, ${esc(t.name)}${d.on?', on a shelf':''}, ${STATUS[d.status]}"`;
   if(m.shelf){// desktop kit, drawn at its real size: sitting on its shelf in a rack, or on its own in the tray
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
@@ -1336,7 +1368,7 @@ function rackHTML(r){
   const devs=inR.filter(d=>!d.on).map(d=>devHTML(d,r)).join('')+inR.filter(d=>d.on).map(d=>devHTML(d,r)).join('')+leadSVG(r);
   // drawn width: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
   const inner=r.std===10?316:600,pad=Math.max(10,Math.round((r.mm-(r.std===10?254:483))/2*.6));
-  return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--rw:${inner+2*pad}px;--rp:${pad}px"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · front view</span><span>${r.size}U · ${r.std}" · ${r.mm} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
+  return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--rw:${inner+2*pad}px;--rp:${pad}px"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · front view</span><span>${r.size}U · ${r.std}" · ${r.mm} × ${r.dep} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
 }
 /* ---- patch leads ---- */
 function endPt(e){const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;return {d,r,ri:S.racks.indexOf(r),x:ox(d,r)+g.x+g.w/2,y:(d.u-1)*MMU+(g.y0+g.y1)/2}}
@@ -1447,6 +1479,7 @@ function renderRack(){
   if(document.activeElement!==$('#r-name'))$('#r-name').value=c.name;
   if(document.activeElement!==$('#r-size'))$('#r-size').value=c.size;
   $('#r-std').value=c.std;if(document.activeElement!==$('#r-mm'))$('#r-mm').value=c.mm;
+  if(document.activeElement!==$('#r-dep'))$('#r-dep').value=c.dep;if(document.activeElement!==$('#r-use'))$('#r-use').value=c.use||'';$('#r-use').placeholder='about '+estUse(c.dep);
   $('#r-all').checked=showAll;$('#b-delrack').disabled=S.racks.length<2;
 }
 function renderTray(){
@@ -1481,10 +1514,10 @@ function renderEditor(){
   const pos=d.u==null||!dr?'In the tray':sh?`${esc(dr.name)} · on ${esc(sh.label||'a shelf')} (U${sh.u}) · uses ${span}`:`${esc(dr.name)} · ${span}`;
   const opts=mountOpts(t),mount=opts.length>1?`<label class="f">Mounted<select id="ed-mount">${opts.map(o=>`<option value="${o.v}"${o.v===(m.shelf?'s':String(m.std))?' selected':''}>${esc(o.n)}</option>`).join('')}</select></label>`
     :opts.length===1&&(opts[0].v==='s'||(m.how&&m.how!=='ears'))?`<p class="note" style="margin:0">Mounted: ${esc(opts[0].n)}</p>`:'';
-  const info=[t.sku,t.note,t.eol&&('End of sale: '+t.eol),t.shelf&&t.shelf.est?'Size estimated, measure before ordering':''].filter(Boolean).join(' · ');
+  const dp=deepOf(d),info=[t.sku,t.note,t.eol&&('End of sale: '+t.eol),t.shelf&&t.shelf.est?'Size estimated, measure before ordering':'',t.dep&&!dp?`${t.dep} mm deep`+(dr?`, fits ${dr.name} (about ${useOf(dr)} mm usable)`:''):''].filter(Boolean).join(' · ');
   const isS=isShelf(d)?shelfItems(d.id):[];
   ed.innerHTML=`<div class="uprev" style="--h:${h}" aria-hidden="true">${devHTML(d,false)}</div><div class="pos">${esc(t.name)} · ${h}U · ${pos}</div>
-  ${info?`<p class="note" style="margin:0">${esc(info)}</p>`:''}
+  ${info?`<p class="note" style="margin:0">${esc(info)}</p>`:''}${dp?`<p class="note warn" style="margin:0">${dp.hard?'Too deep':'Overhangs'}: ${esc(dp.msg)}.</p>`:''}
   <label class="f">${isPP?'Panel label (e.g. PP-01 Floor 1 east)':'Label'}<input id="ed-label" value="${esc(d.label)}" maxlength="40"></label>
   <label class="f">Status<select id="ed-status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===d.status?' selected':''}>${v}</option>`).join('')}</select></label>
   ${mount}${isS.length?`<p class="note" style="margin:0">On this shelf: ${isS.map(i=>esc(i.label)).join(', ')}. They move with it.</p>`:''}
@@ -1536,8 +1569,9 @@ const LTYPES=[['switch','Switches',['switch']],['router','Routers and firewalls'
   ['pdu','PDUs and power',['pdu','power-supply']],['ups','UPS',['ups']],['other','Other',[]]];
 const typeOf=t=>(LTYPES.find(x=>x[2].includes(t.cat))||LTYPES[LTYPES.length-1])[0];
 const LIBK='pgi-rack-planner-lib';let lib={b:'general',t:'all'},libKey='';
-try{const v=JSON.parse(localStorage.getItem(LIBK));if(v&&typeof v.b==='string'&&typeof v.t==='string')lib={b:v.b,t:v.t}}catch(e){}
-const saveLib=()=>{try{localStorage.setItem(LIBK,JSON.stringify(lib))}catch(e){}};
+const libOpen=new Set();// library groups left open
+try{const v=JSON.parse(localStorage.getItem(LIBK));if(v&&typeof v.b==='string'&&typeof v.t==='string')lib={b:v.b,t:v.t};if(v&&Array.isArray(v.open))v.open.forEach(k=>typeof k==='string'&&libOpen.add(k))}catch(e){}
+const saveLib=()=>{try{localStorage.setItem(LIBK,JSON.stringify({...lib,open:[...libOpen].slice(-200)}))}catch(e){}};
 // the ways a model goes in: 19", 10" and/or on a shelf
 function badges(t){const ms=t.mounts?t.mounts.map(m=>m.std):[t.w===10?10:19],b=[];
   if(ms.includes(19))b.push('<i>19"</i>');if(ms.includes(10))b.push('<i>10"</i>');if(t.shelf)b.push('<i class="s">Shelf</i>');return b.join('')}
@@ -1557,9 +1591,21 @@ function renderLib(force){
   const words=q.split(/\s+/).filter(Boolean),hay=t=>(t.name+' '+(t.sku||'')+' '+(t.fam||'')+' '+t.b).toLowerCase();
   const list=inB.filter(([,t])=>(lib.t==='all'||typeOf(t)===lib.t)&&words.every(w=>hay(t).includes(w))).sort((a,b)=>natural(a[1].name,b[1].name));
   let h='';
+  // Folding groups keep the list short: types, then product families inside the big ones. A search opens every group
+  // with a match; otherwise each group stays as you left it.
+  const open=k=>!!q||libOpen.has(k);
+  const fold=(k,label,n,body,sub)=>`<details class="lgd${sub?' sub':''}" data-k="${esc(k)}"${open(k)?' open':''}><summary><span>${esc(label)}</span><span>${n}</span></summary>${body}</details>`;
+  const fams=(ty,g)=>{
+    if(g.length<=10)return g.map(([k,t])=>palHTML(k,t)).join('');
+    const by={};g.forEach(e=>{const f=e[1].fam||(e[1].custom?'Your equipment':'General');(by[f]=by[f]||[]).push(e)});
+    const names=Object.keys(by).sort(natural),big=names.filter(f=>by[f].length>1),rest=names.filter(f=>by[f].length<2).flatMap(f=>by[f]);
+    if(big.length<2)return g.map(([k,t])=>palHTML(k,t)).join('');
+    return big.map(f=>fold(ty+'|'+f,f,by[f].length,by[f].map(([k,t])=>palHTML(k,t)).join(''),1)).join('')
+      +(rest.length?fold(ty+'|~','Other models',rest.length,rest.map(([k,t])=>palHTML(k,t)).join(''),1):'');
+  };
   if(!list.length)h=`<div class="lnone">Nothing matches${q?` "${esc(q)}"`:''} here.${lib.b!=='all'||lib.t!=='all'?'<button data-liball>Search all brands and types</button>':''}</div>`;
-  else if(lib.t==='all')LTYPES.forEach(x=>{const g=list.filter(([,t])=>typeOf(t)===x[0]);if(g.length)h+=`<div class="lgrp"><span>${x[1]}</span><span>${g.length}</span></div>`+g.map(([k,t])=>palHTML(k,t)).join('')});
-  else h=list.map(([k,t])=>palHTML(k,t)).join('');
+  else if(lib.t==='all')LTYPES.forEach(x=>{const g=list.filter(([,t])=>typeOf(t)===x[0]);if(g.length)h+=fold(x[0],x[1],g.length,fams(x[0],g))});
+  else h=fams(lib.t,list);
   $('#pals').innerHTML=h;
   $('#lib-n').textContent=q||lib.t!=='all'||lib.b==='all'?`${list.length} of ${all.length} models`:'';
 }
@@ -1572,6 +1618,9 @@ function renderPals(){
 $('#lib-b').addEventListener('change',e=>{lib.b=e.target.value;lib.t='all';saveLib();renderLib()});
 $('#lib-t').addEventListener('change',e=>{lib.t=e.target.value;saveLib();renderLib()});
 $('#pals').addEventListener('click',e=>{if(e.target.closest('[data-liball]')){lib={b:'all',t:'all'};saveLib();renderLib()}});
+// remember which groups are open (not while searching, when every group with a match opens by itself)
+$('#pals').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.lgd')||$('#lib-q').value.trim())return;
+  if(d.open)libOpen.add(d.dataset.k);else libOpen.delete(d.dataset.k);saveLib()},true);
 /* own equipment form: add, or edit one already in the list (kEdit = its id) */
 let kGroups=[{n:'LAN',c:8,t:'rj'}],kEdit=null;
 $('#k-look').innerHTML=Object.entries(LOOKS).map(([k,l])=>`<option value="${k}">${esc(l.n)}</option>`).join('');
@@ -1819,7 +1868,7 @@ function endDrag(e,cancel){
   if(tg&&tg.ok){snap();const x=d.id?byId(d.id):newDev(d.tpl,null,null);
     if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u+H(s);toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
     else{x.on=null;x.u=tg.u;x.rack=tg.rack;if(T[x.type].mounts||x.fit)x.fit=tg.fit}
-    S.sel=x.id;setCur(tg.rack)}
+    S.sel=x.id;setCur(tg.rack);const dp=deepOf(x);if(dp)setTimeout(()=>toast(`Careful: ${x.label} is ${dp.msg}.`),50)}
   else if(d.overTray){snap();if(d.id){const x=byId(d.id);toTray(x);S.sel=d.id}else{S.sel=newDev(d.tpl,null,null).id}}
   else if(tg){const t=T[d.tpl||byId(d.id).type],rk=rackOf(tg.rack);
     toast(tg.why==='nofit'?noFit(d.tpl||byId(d.id).type,rk):tg.why==='shelfwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for that shelf`:tg.why==='shelffull'?'No room left on that shelf':tg.why==='above'?"Something's in the way above that shelf":'That space is taken')}
@@ -1892,7 +1941,7 @@ document.addEventListener('keydown',e=>{
 });
 function undo(){const v=hist.pop();if(!v){toast('Nothing to undo');return}const n=normalize(JSON.parse(v));if(!n)return;const sel=S.sel;S=n;S.sel=byId(sel)?sel:null;if(pick){pick=null;$('#pick').hidden=true}rebuildPT();render()}
 $('#b-undo').onclick=undo;
-$('#b-reset').onclick=()=>{snap();const {key,kit,build,photo,topo,notes}=S,r0=S.racks[0];S=initial(build,{name:r0.name,size:r0.size,std:r0.std,mm:r0.mm});Object.assign(S,{key,kit,build,photo,topo,notes});registerKit(kit);setCur('r1');rebuildPT();render();
+$('#b-reset').onclick=()=>{snap();const {key,kit,build,photo,topo,notes}=S,r0=S.racks[0];S=initial(build,{name:r0.name,size:r0.size,std:r0.std,mm:r0.mm,dep:r0.dep,use:r0.use});Object.assign(S,{key,kit,build,photo,topo,notes});registerKit(kit);setCur('r1');rebuildPT();render();
   toast((build==='new'?'Reset to an empty rack with the new kit in the tray':'Reset to the starting layout of the existing rack')+'. Your key and own equipment are kept. Undo to go back.')};
 function renderBuild(){
   const tk=S.build!=='new';$('#r-build').value=S.build;$('#photo-card').hidden=!tk;
@@ -1941,7 +1990,7 @@ $('#r-size').addEventListener('change',e=>{
 });
 $('#r-std').addEventListener('change',e=>{
   const r=R(),std=e.target.value==='10'?10:19;if(std===r.std)return;
-  snap();if(r.mm===MM0[r.std])r.mm=MM0[std];r.std=std;r.mm=clampMM(r.mm,std);
+  snap();if(r.mm===MM0[r.std])r.mm=MM0[std];if(r.dep===DEP0[r.std]&&!r.use)r.dep=DEP0[std];r.std=std;r.mm=clampMM(r.mm,std);
   // each unit takes the mount that suits the rack now (a UniFi gateway swaps to its 10-inch option); kit that can't goes to the tray
   const before=S.devices.filter(d=>d.rack===r.id&&d.u!=null);
   before.filter(d=>!d.on).sort((a,b)=>b.u-a.u).forEach(d=>{const t=T[d.type],m=pickMount(t,r,d.fit);
@@ -1951,16 +2000,24 @@ $('#r-std').addEventListener('change',e=>{
   render();toast(moved?`${moved} unit${moved>1?"s don't":" doesn't"} fit a ${std}-inch rack and went to the tray`:`${r.name} is now a ${std}-inch rack`);
 });
 $('#r-mm').addEventListener('change',e=>{const r=R(),n=clampMM(e.target.value,r.std);e.target.value=n;if(n===r.mm)return;snap();r.mm=n;render()});
+$('#r-dep').addEventListener('change',e=>{const r=R(),n=clampDep(e.target.value,r.std);e.target.value=n;if(n===r.dep)return;snap();r.dep=n;if(r.use>n)r.use=0;render();deepToast(r)});
+$('#r-use').addEventListener('change',e=>{const r=R(),v=parseInt(e.target.value,10),n=v>=80&&v<=r.dep?v:0;e.target.value=n||'';if(n===r.use)return;snap();r.use=n;render();deepToast(r)});
+// after a depth change, say if kit no longer fits
+function deepToast(r){const n=S.devices.filter(d=>d.rack===r.id&&(deepOf(d)||{}).hard).length;toast(n?`${n} unit${n>1?"s are":" is"} too deep for ${r.name} (about ${useOf(r)} mm usable) and marked "Too deep".`:`${r.name}: about ${useOf(r)} mm usable depth`)}
 // The rack settings fields in the New plan and Add rack dialogs (ids p-name, p-size, p-std, p-mm).
 function rackForm(p){
   const f=k=>$(`#${p}-${k}`);
+  const hint=()=>{f('use').placeholder='about '+estUse(clampDep(f('dep').value,f('std').value==='10'?10:19))};
+  f('dep').addEventListener('input',hint);
   f('std').addEventListener('change',()=>{const std=f('std').value==='10'?10:19,o=std===10?19:10;
     if(!f('mm').value||+f('mm').value===MM0[o])f('mm').value=MM0[std];
+    if(!f('dep').value||+f('dep').value===DEP0[o])f('dep').value=DEP0[std];hint();
     if(std===10&&+f('size').value===42)f('size').value=9;else if(std===19&&+f('size').value===9)f('size').value=42;
     f('mm').min=std===10?260:480});
   return {
-    set(r){f('name').value=r.name;f('size').value=r.size;f('std').value=r.std;f('mm').value=r.mm;f('mm').min=r.std===10?260:480},
-    get(){const std=f('std').value==='10'?10:19;return {name:String(f('name').value||'').trim().slice(0,30)||'Rack',size:clampSize(f('size').value),std,mm:clampMM(f('mm').value,std)}}
+    set(r){f('name').value=r.name;f('size').value=r.size;f('std').value=r.std;f('mm').value=r.mm;f('mm').min=r.std===10?260:480;f('dep').value=r.dep||DEP0[r.std];f('use').value=r.use||'';hint()},
+    get(){const std=f('std').value==='10'?10:19,dep=clampDep(f('dep').value,std),use=parseInt(f('use').value,10);
+      return {name:String(f('name').value||'').trim().slice(0,30)||'Rack',size:clampSize(f('size').value),std,mm:clampMM(f('mm').value,std),dep,use:use>=80&&use<=dep?use:0}}
   };
 }
 const pdr=rackForm('pdr'),rkr=rackForm('rkr');
@@ -1968,13 +2025,13 @@ $('#pd-rk').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches(
 $('#rk').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();$('#rk-go').click()}});
 $('#b-addrack').onclick=()=>{
   let i=S.racks.length+1;while(S.racks.some(r=>r.name==='Rack '+i))i++;
-  const c=R();rkr.set({name:'Rack '+i,size:c.size,std:c.std,mm:c.mm});$('#rk').showModal();$('#rkr-name').focus();$('#rkr-name').select();
+  const c=R();rkr.set({name:'Rack '+i,size:c.size,std:c.std,mm:c.mm,dep:c.dep,use:c.use});$('#rk').showModal();$('#rkr-name').focus();$('#rkr-name').select();
 };
 $('#rk-x').onclick=()=>$('#rk').close();
 $('#rk-go').onclick=()=>{
   const v=rkr.get();$('#rk').close();snap();
   const r={id:'r'+Date.now().toString(36),...v};S.racks.push(r);setCur(r.id);render();
-  toast(`Added ${r.name}: ${r.size}U, ${r.std}-inch, ${r.mm} mm cabinet`);
+  toast(`Added ${r.name}: ${r.size}U, ${r.std}-inch, ${r.mm} mm wide, ${r.dep} mm deep`);
 };
 $('#b-delrack').onclick=()=>{
   if(S.racks.length<2)return;const r=R();snap();let n=0;
@@ -2182,7 +2239,8 @@ function renderKit(){
     if(sw.length&&used>cu)h.push(`${used} patch ports are mapped, but the switches only have ${cu} copper ports.`);
     const pn=sw.reduce((a,d)=>a+(T[d.type].poeN||0),0),pw=sw.reduce((a,d)=>a+(T[d.type].poe||0),0),need=`${poe} mapped port${poe>1?'s need':' needs'} PoE.`;
     if(poe)h.push(pn?`${need} The switches have ${pn} PoE ports and ${pw} W of PoE power between them.`+(poe>pn?" That's not enough PoE ports.":'')+(pw&&poe*15>pw?` At about 15 W a port that's ${poe*15} W, more than they can give.`:''):`${need} Check the switches can power ${poe>1?'them':'it'}.`);
-    const desk=placed.filter(d=>d.on&&role(d)==='server'&&d.status!=='remove');if(desk.length)h.push(`${desk.length} PC${desk.length>1?'s':''} or box${desk.length>1?'es':''} sit on shelves. Leave room behind for the power bricks and cables, and keep the vents clear.`);
+    const deep=placed.filter(d=>deepOf(d));if(deep.length)h.push(`Check the depth of ${deep.map(d=>d.label).join(', ')}, marked "Too deep" or "Overhangs" in the rack. Pick a deeper cabinet or shelf, or set the usable depth under the Rack tab if you know it.`);
+    const desk=placed.filter(d=>d.on&&role(d)==='server'&&d.status!=='remove');if(desk.length)h.push((desk.length>1?`${desk.length} PCs or boxes sit on shelves.`:`${desk[0].label} sits on a shelf.`)+' Leave room behind for the power bricks and cables, and keep the vents clear.');
     if(tray.length)h.push(`${tray.length} item${tray.length>1?'s are':' is'} still in the tray, so ${tray.length>1?"they're":"it's"} not in the diagram or the kit list yet.`);
   }
   $('#tp-hints').innerHTML=h.length?h.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Suggestions appear once kit is installed in a rack.</li>';

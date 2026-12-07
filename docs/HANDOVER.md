@@ -73,7 +73,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Shared state** (what's sent to the server):
   ```js
   {
-    racks:   [{id, name, size, std, mm}],
+    racks:   [{id, name, size, std, mm, dep, use}],
     devices: [{id, type, label, rack, u, status, ports, fit, on, x}],
     key:     [{id, n, c, poe}],
     leads:   [{id, a:{d,p}, b:{d,p}}]
@@ -84,7 +84,8 @@ It's a web app for planning an existing comms rack at PG International and fitti
   - `ports` maps a port index to `{t: keyId, note}`.
   - In `key`, `n` is the name, `c` is the `#rrggbb` colour and `poe` is a boolean.
   - Each lead end `{d, p}` is a device id and a port index.
-  - `racks[].std` is 19 or 10 (inch) and `mm` the cabinet width.
+  - `racks[].std` is 19 or 10 (inch), `mm` the cabinet width and `dep` its depth (outside). `use` is the usable
+    mounting depth, or 0 to estimate it (`useOf(r)`: depth less 50, 110 or 130 mm by size).
   - `devices[].fit` is how the unit is mounted: `19`, `10` or `'s'` (on a shelf). Unset means the model's first mount.
   - `devices[].on` is the shelf a unit sits on and `x` its distance in mm from the shelf's left edge. Its `rack` and `u`
     are worked out from the shelf (`u` = the U just above the shelf), so the rest of the code treats it like any unit.
@@ -98,7 +99,9 @@ It's a web app for planning an existing comms rack at PG International and fitti
   kit is all `net`, laid out by `netLayout` from its port groups.
 - **Catalogue entries** add `b` (brand), `cat` (type for the library), `sku`, `fam`, `role` (`switch`, `router`,
   `server`, `ont`, `patch` for the topology), `poe`/`poeN` (PoE watts and ports), `mounts`
-  (`[{std:19|10, h, how:'ears'|'kit'|'tp', kit, note}]`) and, for desktop kit, `shelf:{w,h}` (front size in mm).
+  (`[{std:19|10, h, how:'ears'|'kit'|'tp', kit, note}]`), `dep` (depth front to back, mm) and, for desktop kit,
+  `shelf:{w,h}` (front size in mm). `deepOf(d)` flags a unit deeper than its rack's usable depth, or shelf kit
+  deeper than its shelf (when the shelf model's depth is known).
 - **Mounting helpers:** `mountsOf(t)`, `MT(d)` (the mount a unit uses), `H(d)` (U it takes up), `frame(d)` (its face in
   mm), `geoOf(d)` (net port map for that frame, cached per mount: same ports, so leads keep their numbers), `pickMount`
   (the mount that suits a rack), `XO`/`ox` (x offset in the rack, for 10-inch ears and shelf kit), `tooWide`.
@@ -131,7 +134,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
   - Power budget per PoE device.
   - Importing a cable schedule (CSV) into the port map.
   - Fibre and uplink leads between MX and MS shown on the topology tab.
-  - Rack depth. The catalogue has depths, but nothing checks that kit fits the cabinet or overhangs a shelf.
+  - Depth is a warning only: kit that's too deep can still be placed. The built-in generic kit has no depth.
 - **Catalogue limits:** sizes come from vendor datasheets as of December 2026. PoE port counts were read from port
   descriptions, so they're approximate. Ports of shelf kit are drawn on the front even when the real ones are on the back.
   The UCG-Industrial's 10-inch width (about 209 mm without handles) is worked out, not published.

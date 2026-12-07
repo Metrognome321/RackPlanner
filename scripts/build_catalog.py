@@ -536,6 +536,9 @@ def derive(d, ov, rack_kits):
             warn(f'{item["sku"]}: no width/height, shelf set to 250 x 44 (est)')
         if shelf:
             item['shelf'] = shelf
+    # depth front to back in mm, to check it fits the cabinet (or its shelf)
+    if num(d.get('depthMm')) > 0:
+        item['dep'] = int(round(num(d['depthMm'])))
     if num(d.get('poeBudgetW')) > 0:
         item['poe'] = tidy(num(d['poeBudgetW']))
     if poe_n:
@@ -576,7 +579,7 @@ def tidy(x):
 
 
 FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'uk',
-               'mounts', 'shelf', 'poe', 'poeN', 'watts', 'stack', 'meraki', 'note', 'eol', 'old']
+               'mounts', 'shelf', 'dep', 'poe', 'poeN', 'watts', 'stack', 'meraki', 'note', 'eol', 'old']
 
 
 def js(v):
@@ -655,7 +658,7 @@ def main():
         ov = override_for(k, exact, globs)
         it = derive(d, ov, rack_kits)
         if k in ALIASES:
-            builtin_meta[ALIASES[k]] = {f: it[f] for f in ('sku', 'poe', 'poeN', 'watts') if f in it}
+            builtin_meta[ALIASES[k]] = {f: it[f] for f in ('sku', 'poe', 'poeN', 'watts', 'dep') if f in it}
             continue
         if ov.get('remove'):
             removed.append((it, ov.get('removeWhy', ov.get('note', ''))))

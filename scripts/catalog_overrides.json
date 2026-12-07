@@ -11,7 +11,7 @@
 
  "UCG-Industrial": {"mounts": [{"std": 19, "h": 1, "how": "kit", "kit": "UACC-UCG-Industrial-RM"}, {"std": 10, "h": 1, "how": "tp", "note": "handles removed (about 209 mm), third-party 10\" bracket"}], "shelf": {"w": 209, "h": 44}, "note": "Width without handles (209 mm) is estimated: measure first. Rack kit sold separately; it holds the 350W PSU. Built-in Wi-Fi 7. Fanless.", "resolves": ["notes", "mountOptions"]},
  "USW-Lite-16-PoE": {"mounts": [{"std": 10, "h": 1, "how": "tp", "note": "third-party 10\" bracket"}], "note": "No SFP uplink. Best 16-port fit for a 10in rack. A Rackmount.IT RM-UB-T5 19in tray also exists."},
- "USW-Lite-8-PoE": {"mounts": [{"std": 10, "h": 1, "how": "tp", "note": "third-party 10\" bracket"}], "note": "External 60W adapter. Ports are on the long (164 mm) side. A Rackmount.IT RM-UB-T4 19in tray also exists.", "shelf": {"w": 164, "h": 32}},
+ "USW-Lite-8-PoE": {"mounts": [{"std": 10, "h": 1, "how": "tp", "note": "third-party 10\" bracket"}], "note": "External 60W adapter. Ports are on the long (164 mm) side. A Rackmount.IT RM-UB-T4 19in tray also exists.", "shelf": {"w": 164, "h": 32}, "dep": 100},
  "USW-Industrial": {"mounts": [], "note": "254 mm wide: too wide for a 10in rack or 10in shelf. Needs 2U on a 19in shelf. No rack kit. 8x PoE++ (60W each), 2x RJ45 uplinks.", "eol": "Discontinued at some retailers", "resolves": ["mountOptions", "notes"]},
  "USW-Mission-Critical": {"name": "USW Mission Critical", "note": "Built-in 368Wh battery keeps PoE running. 4x PoE++ (for UniFi Access), 4x PoE+. 2 switched AC outlets.", "resolves": ["ports"]},
  "EAV-Fiber": {"note": "Formerly sold as EAV-Aggregation. 2x hot-swap 150W PSUs. Needs a 4-post rack (or centre-mount bracket / cantilever shelf).", "resolves": ["notes"]},

@@ -69,6 +69,8 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
 
 - Pick a **brand** (General, UniFi, Meraki, Cisco, or Your equipment), then a **type** (switches, routers and
   firewalls, and so on). Or search by name or part number, e.g. "lite 16" or "MS130".
+- The list is folded into groups: click a type to open it, and big types open into product families
+  (e.g. "Catalyst 1300" or "Meraki MS130"). Groups stay as you leave them; a search opens every group with a match.
 - The badges show how each model can go in: **19"**, **10"**, and/or **Shelf** (desktop kit that sits on a shelf).
 - Hover over a model to see its part number and notes, such as "rack kit sold separately" or an end-of-sale date.
 - Sizes and ports come from the makers' datasheets (December 2026). Check the important ones before you order.
@@ -100,8 +102,28 @@ size, side by side along the shelf, and takes up the space above the shelf (a 30
 
 ## Build type, photo and your own equipment
 
-- **New plan** and **Add rack** ask for the rack's name, height, 19-inch or 10-inch, and cabinet width first.
+- **New plan** and **Add rack** ask for the rack's name, height, 19-inch or 10-inch, cabinet width and depth first.
   You can change them later under the **Rack** tab.
+
+## Rack depth
+
+Each rack has a **cabinet depth** (the outside size) and a **usable depth** (from the front rails to the back,
+which is what kit has to fit in). Common depths:
+
+| Cabinet | Usual depths |
+|---|---|
+| 10-inch wall box | 250, 300 or 400 mm |
+| 19-inch wall cabinet | 350, 450, 500 or 600 mm |
+| Floor-standing cabinet | 600 or 800 mm |
+| Server cabinet | 1000 or 1200 mm |
+
+If you leave the usable depth blank it's estimated: about 50 mm less than the cabinet depth for a small 10-inch
+box, 110 mm less for a wall cabinet, and 130 mm less for a floor cabinet. Makers' figures vary (a 450 mm wall
+cabinet can have as little as 340 mm usable), so type in the real figure from the spec sheet when you have it.
+
+Kit deeper than the usable depth is marked **Too deep** in the rack, and shelf kit that hangs off the back of
+its shelf is marked **Overhangs**. The Unit tab shows each model's depth, and the Topology tab's Suggestions
+list anything that doesn't fit. Allow another 30 to 50 mm behind kit for cables.
 
 - **Build type** (under the **Rack** tab on the right): "Taking over an existing rack" or "New build".
   Reset layout goes back to the estimated existing rack for a takeover, or to an empty rack
