@@ -148,7 +148,8 @@ label.f[hidden]{display:none}
 .bay{display:grid;grid-auto-flow:column;grid-auto-columns:34px;gap:3px;height:calc(100% - 6px)}
 .bay i{background:linear-gradient(#3a3b3f,#26272a);border-radius:2px;box-shadow:inset 0 0 0 1px #0008}
 .lcd{width:46px;height:12px;background:#7fd1ff;border-radius:2px;opacity:.8}
-.f-shelf .face{background:linear-gradient(transparent 55%,#1d1e2266);box-shadow:none;border-top:4px solid #5b5d64;border-radius:0}
+.f-shelf .face{background:linear-gradient(transparent 70%,#1d1e2266);box-shadow:none;border-bottom:4px solid #5b5d64;border-radius:0}
+.f-shelf .face::after{content:"";position:absolute;left:0;bottom:0;width:4px;height:45%;background:#5b5d64}
 /* desktop kit sitting on a shelf, drawn at its real size */
 .dev.onshelf{right:auto;z-index:2}
 .dev.onshelf .face{inset:0;padding:0 4px;border-radius:3px}
@@ -987,7 +988,11 @@ const FW=t=>t.w===10?W10:WMM,RW=r=>r&&r.std===10?W10:WMM;
    Each model has one or more rack mounts ({std:19|10, h, how:'ears'|'kit'|'tp', kit, note}) and desktop kit also a front
    size to sit on a shelf (shelf:{w,h} mm). A unit's d.fit picks one: 19, 10 or 's' (on a shelf); unset means the first. */
 const mountsOf=t=>t.mounts||[{std:t.w===10?10:19,h:t.h,how:'ears'}];
-const shelfU=t=>Math.max(1,Math.ceil(t.shelf.h/MMU));
+// Kit on a shelf sits on the shelf's plate (PLATE mm) at the bottom of the shelf's own U, and takes as many U from
+// there as its height reaches: a 36 mm mini PC fits inside a 1U shelf's own U; a 50 mm Mac mini needs one more.
+const PLATE=2.5,shelfU=t=>Math.max(1,Math.ceil((PLATE+t.shelf.h)/MMU));
+// the bottom of a unit in mm: kit on a shelf sits on the plate
+const baseY=d=>(d.u-1)*MMU+(d.on?PLATE:0);
 function MT(d,fit=d.fit){
   const t=T[d.type],ms=mountsOf(t);
   if((fit==='s'||d.on)&&t.shelf)return {std:0,h:shelfU(t),shelf:1};
@@ -1177,19 +1182,22 @@ function syncShelves(){
   const unk=new Set((S.unk||[]).map(d=>String(d.id)));
   S.devices.forEach(d=>{if(!d.on||(!byId(d.on)&&unk.has(d.on)))return;const s=byId(d.on),r=s&&rackOf(s.rack);
     if(!s||!r||s.u==null||!isShelf(s)||!T[d.type].shelf){toTray(d);return}
-    d.rack=s.rack;d.u=s.u+H(s);if(d.u+H(d)-1>r.size)toTray(d)});
+    d.rack=s.rack;d.u=s.u;if(d.u+H(d)-1>r.size)toTray(d)});
 }
 // Can unit d go at u in rack rid, mounted as fit? A shelf brings its kit along, so the space above it must be free too.
 function canPlace(d,rid,u,fit,face=faceOf(d)){
   const its=isShelf(d)?shelfItems(d.id):[],ign=[d.id,...its.map(i=>i.id)],m=MT(d,fit);
   if(m.shelf||!fits(rid,u,m.h,ign,d.type,fit,face))return false;
-  return its.every(i=>fits(rid,u+m.h,H(i),ign,i.type,'s',face));
+  return its.every(i=>fits(rid,u,H(i),ign,i.type,'s',face));// its kit starts in the shelf's own U
 }
 // Where kit of type ty can sit on shelf s, as near x0 (mm from the shelf's left) as there's room. skip: the unit being moved.
 function shelfSpot(s,ty,x0,skip){
   const t=T[ty],w=t.shelf.w,IW=shelfIW(s);if(w>IW)return {why:'shelfwide'};
-  const sib=shelfItems(s.id).filter(d=>d.id!==skip).sort((a,b)=>a.x-b.x),top=s.u+H(s);
-  if(!fits(s.rack,top,shelfU(t),[skip,s.id,...sib.map(d=>d.id)],ty,'s',faceOf(s)))return {why:'above'};
+  const sib=shelfItems(s.id).filter(d=>d.id!==skip).sort((a,b)=>a.x-b.x),ign=[skip,s.id,...sib.map(d=>d.id)],need=shelfU(t);
+  // taller than the shelf: it also needs the U above the shelf
+  if(!fits(s.rack,s.u,need,ign,ty,'s',faceOf(s))){const r=rackOf(s.rack);
+    const by=S.devices.find(d=>!ign.includes(d.id)&&d.rack===s.rack&&d.u!=null&&d.u<=s.u+need-1&&s.u<=d.u+H(d)-1);
+    return {why:'above',by:by?by.label:(r&&s.u+need-1>r.size?'the top of the rack':''),mm:t.shelf.h}}
   let a=0,best=null;const gaps=[];
   sib.forEach(d=>{gaps.push([a,d.x]);a=Math.max(a,d.x+T[d.type].shelf.w)});gaps.push([a,IW]);
   for(const [g0,g1] of gaps){if(g1-g0<w)continue;const x=Math.max(g0,Math.min(g1-w,x0));if(!best||Math.abs(x-x0)<Math.abs(best-x0))best=x}
@@ -1224,12 +1232,13 @@ function settle(o){
     if(!s||s.u==null||s.on||T[s.type].draw!=='shelf'||!T[d.type].shelf){toTray(d);continue}
     (groups[s.id]=groups[s.id]||[]).push(d)}
   for(const [sid,its] of Object.entries(groups)){
-    const s=by[sid],r=rk[s.rack],IW=shelfIW(s),u=s.u+H(s),ok=[];let x=0;
+    const s=by[sid],r=rk[s.rack],IW=shelfIW(s),u=s.u,ok=[];let x=0;
     its.sort((a,b)=>a.x-b.x);
     for(const d of its){const w=T[d.type].shelf.w;d.x=Math.round(Math.max(x,Math.min(d.x,IW-w)));
       if(d.x+w>IW+.5){toTray(d);continue}d.rack=s.rack;d.u=u;d.fit='s';ok.push(d);x=d.x+w}
-    const hU=Math.max(0,...ok.map(H)),f=s.face==='r'?'r':'f',dp=ok.some(d=>!depOf(d.type))?0:Math.max(0,...ok.map(d=>depOf(d.type)));
-    if(ok.length&&(!r||u+hU-1>r.size||!free(s.rack,u,hU,f,dp)))ok.forEach(toTray);else if(ok.length)take(s.rack,u,hU,f,dp);
+    // the shelf has claimed its own U; kit taller than it also claims the U above
+    const hU=Math.max(0,...ok.map(H)),xU=hU-H(s),f=s.face==='r'?'r':'f',dp=ok.some(d=>!depOf(d.type))?0:Math.max(0,...ok.map(d=>depOf(d.type)));
+    if(ok.length&&(!r||u+hU-1>r.size||(xU>0&&!free(s.rack,u+H(s),xU,f,dp))))ok.forEach(toTray);else if(ok.length&&xU>0)take(s.rack,u+H(s),xU,f,dp);
   }
 }
 // until the server answers, show this browser's copy of the last plan opened here
@@ -1452,7 +1461,7 @@ function devHTML(d,rk,o={}){
   const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),lws=lw?`--lw:${lw};`:'',rear=o.face==='r';
   if(o.behind){// kit on the other side of the rack: a faded block you can't pick up from this view
     const side=faceOf(d)==='r'?'rear':'front',sh=m.shelf&&t.shelf;
-    const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${rk.size-(d.u-1)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
+    const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
       :`top:calc(var(--u) * ${rk.size-(d.u+h-1)});height:calc(var(--u) * ${h})`;
     const wd=!sh&&m.std===10&&RW(rk)===WMM?' w10 ear':'';
     return `<div class="dev behind${wd}" style="${pos}" aria-hidden="true" title="${esc(d.label)} · ${esc(t.name)} (at the ${side})"><div class="face"><span class="labs"><span class="lab">${esc(d.label)} · ${side}</span></span></div></div>`;
@@ -1462,7 +1471,7 @@ function devHTML(d,rk,o={}){
   const aria=`aria-label="${esc(d.label)}, ${esc(t.name)}${d.on?', on a shelf':''}${faceOf(d)==='r'?', at the rear':''}, ${STATUS[d.status]}"`;
   if(m.shelf){// desktop kit, drawn at its real size: sitting on its shelf in a rack, or on its own in the tray
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
-    const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${rk.size-(d.u-1)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
+    const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
     return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
   }
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
@@ -1490,7 +1499,7 @@ function sideHTML(r){
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
   const inR=S.devices.filter(d=>d.rack===r.id&&d.u!=null).sort((a,b)=>!!a.on-!!b.on);
   const bars=inR.map(d=>{const t=T[d.type],f=faceOf(d),m=MT(d),dp=t.dep||0,dd=dp||use,z0=f==='r'?use-dd:0;
-    const top=m.shelf?`calc(var(--u) * ${r.size-(d.u-1)} - var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${r.size-(d.u+m.h-1)})`,hh=m.shelf?`calc(var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${m.h})`;
+    const top=m.shelf?`calc(var(--u) * ${(r.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${r.size-(d.u+m.h-1)})`,hh=m.shelf?`calc(var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${m.h})`;
     const dq=deepOf(d),cls=`sdev ${d.status}${dp?'':' unk'}${dq&&dq.hard?' over':''}${f==='r'?' rear':''}${S.sel===d.id?' sel':''}`;
     return `<button class="${cls}" data-sid="${esc(d.id)}" style="top:${top};height:${hh};left:${pc(Math.max(0,z0))};width:${(Math.min(dd,use)/tot*100).toFixed(2)}%" title="${esc(d.label)} · ${esc(t.name)} · ${dp?dp+' mm deep':'depth not known'} · ${f==='r'?'rear':'front'}"><span>${esc(d.label)}</span></button>`}).join('');
   return `<div class="rackwrap side${r.id===R().id?' cur':''}" style="--rw:${sideW(r)}px"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · side view (front on the left)</span><span>${r.size}U · ${use} mm usable of ${r.dep} mm</span></button>
@@ -1502,7 +1511,7 @@ function sideHTML(r){
    bottom of U1, z back from the front rails (0 at the front faces, useOf(r) at the rear faces). ---- */
 function endPt(e){const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;
   const f=faceOf(d),x0=ox(d,r),fw=frame(d).fw;
-  return {d,r,g,f,ri:S.racks.indexOf(r),x:f==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:(d.u-1)*MMU+(g.y0+g.y1)/2,z:f==='r'?useOf(r):0,port:1}}
+  return {d,r,g,f,ri:S.racks.indexOf(r),x:f==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z:f==='r'?useOf(r):0,port:1}}
 // Snap points a lead can be routed through: side rings/fingers/tray (front) and rear bars, when the rack's cable
 // management is on; and the fingers of any cable manager, and brush panels (to pass from front to back).
 const SIDEX=r=>({L:-24,R:RW(r)+24}),STUB=14;
@@ -1626,7 +1635,7 @@ function drawLeads(root=$('#racks'),o={}){
       let da=Math.sign(pts[1][1]-pts[0][1]),db=Math.sign(pts[n-2][1]-pts[n-1][1]);
       if(n===4&&Math.abs(pts[0][1]-pts[3][1])<1){da=1;db=1}
       if(!da)da=Math.sign(pts[n-1][1]-pts[0][1])||1;if(!db)db=-da;
-      const end=(E,dir)=>{const g=E.g,x=VX(E.x),y0=(top-((E.d.u-1)*MMU+g.y1))*sy,y1=(top-((E.d.u-1)*MMU+g.y0))*sy,pw=g.w*sx;
+      const end=(E,dir)=>{const g=E.g,x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
         return {x,y0,y1,pw,ey:(dir>0?y1:y0)+dir*bl,dir}};
       const A=end(q.A,da),B=end(q.B,db);
       let path;
@@ -1749,7 +1758,7 @@ function snap3d(){
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
       for(let p=0;p<nports(t);p++){const g=portGeo(d,p);if(g)ports.push({x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
-      units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:(d.u-1)*MMU,h:m.shelf?t.shelf.h:m.h*MMU,
+      units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:baseY(d),h:m.shelf?t.shelf.h:m.h*MMU,
         d:t.dep||null,onShelf:!!d.on,sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports})});
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice())})});
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
@@ -2198,15 +2207,15 @@ window.addEventListener('pointermove',e=>{
   let onShelf=null;
   if(rk&&t.shelf){
     const pu=rk.size-Math.floor((e.clientY-hit.sr.top)/u);
-    const near=S.devices.filter(s=>s.rack===rk.id&&s.u!=null&&isShelf(s)&&faceOf(s)===face&&s.id!==drag.id&&pu>=s.u&&pu<=s.u+H(s)+shelfU(t)-1)
-      .sort((a,b)=>(pu>=b.u+H(b))-(pu>=a.u+H(a))||b.u-a.u);// the pointer in a shelf's space above it wins, then the higher shelf
+    const near=S.devices.filter(s=>s.rack===rk.id&&s.u!=null&&isShelf(s)&&faceOf(s)===face&&s.id!==drag.id&&pu>=s.u&&pu<=s.u+Math.max(H(s),shelfU(t)))
+      .sort((a,b)=>b.u-a.u);// the shelf just below the pointer
     for(const s of near){
-      const top=s.u+H(s);
+      const top=s.u;
       const w=t.shelf.w,px=fx(pmm)-XO(s,rk)-shelfIn(s)-w/2,p=shelfSpot(s,type,px,drag.id);
       const x=p.x!=null?p.x:Math.max(0,Math.min(shelfIW(s)-w,px)),hu=t.shelf.h/MMU;
-      onShelf=drag.target={rack:rk.id,shelf:s.id,x,ok:p.x!=null,why:p.why,w};
+      onShelf=drag.target={rack:rk.id,shelf:s.id,x,ok:p.x!=null,why:p.why,by:p.by,mm:p.mm,w};
       const lx=XO(s,rk)+shelfIn(s)+x;
-      mark({left:((face==='r'?RW(rk)-lx-Math.min(w,shelfIW(s)):lx)/RW(rk)*100).toFixed(2)+'%',width:(Math.min(w,shelfIW(s))/RW(rk)*100).toFixed(2)+'%',top:`calc(var(--u) * ${rk.size-(top-1)} - var(--u) * ${hu.toFixed(3)})`,height:`calc(var(--u) * ${hu.toFixed(3)})`},p.x!=null);
+      mark({left:((face==='r'?RW(rk)-lx-Math.min(w,shelfIW(s)):lx)/RW(rk)*100).toFixed(2)+'%',width:(Math.min(w,shelfIW(s))/RW(rk)*100).toFixed(2)+'%',top:`calc(var(--u) * ${(rk.size-(top-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)})`,height:`calc(var(--u) * ${hu.toFixed(3)})`},p.x!=null);
       if(p.x!=null)break;// otherwise try the next shelf under the pointer
     }
   }
@@ -2237,12 +2246,12 @@ function endDrag(e,cancel){
   }
   const tg=d.target;
   if(tg&&tg.ok){snap();const x=d.id?byId(d.id):newDev(d.tpl,null,null);
-    if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u+H(s);toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
+    if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u;toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
     else{x.on=null;x.u=tg.u;x.rack=tg.rack;if(T[x.type].mounts||x.fit)x.fit=tg.fit;if(tg.face==='r')x.face='r';else delete x.face}
     S.sel=x.id;setCur(tg.rack);const dp=deepOf(x);if(dp)setTimeout(()=>toast(`Careful: ${x.label} is ${dp.msg}.`),50)}
   else if(d.overTray){snap();if(d.id){const x=byId(d.id);toTray(x);S.sel=d.id}else{S.sel=newDev(d.tpl,null,null).id}}
   else if(tg){const t=T[d.tpl||byId(d.id).type],rk=rackOf(tg.rack);
-    toast(tg.why==='nofit'?noFit(d.tpl||byId(d.id).type,rk):tg.why==='shelfwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for that shelf`:tg.why==='shelffull'?'No room left on that shelf':tg.why==='above'?"Something's in the way above that shelf":clashMsg(d.tpl||byId(d.id).type,tg))}
+    toast(tg.why==='nofit'?noFit(d.tpl||byId(d.id).type,rk):tg.why==='shelfwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for that shelf`:tg.why==='shelffull'?'No room left on that shelf':tg.why==='above'?(tg.by?`${tg.by} is in the way above ${byId(tg.shelf).label}: ${t.name} is ${tg.mm} mm tall, so it needs the U above the shelf too`:"Something's in the way above that shelf"):clashMsg(d.tpl||byId(d.id).type,tg))}
   render();
 }
 window.addEventListener('pointerup',e=>endDrag(e,false));

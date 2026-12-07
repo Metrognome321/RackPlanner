@@ -118,7 +118,9 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Shelves:** `isShelf`, `shelfItems`, `shelfSpot` (where kit fits on a shelf), `canPlace` (a shelf moves with its kit),
   `syncShelves` (runs at the top of every `paint()`: kit follows its shelf or goes to the tray) and `settle` (run by
   `normalize`: overlapping units go to the tray, shelf kit is packed left to right). Usable shelf width is 440 mm
-  (19-inch) or 222 mm (10-inch). Kit on a shelf claims the U above the shelf, rounded up from its height.
+  (19-inch) or 222 mm (10-inch). Kit on a shelf stands on the plate (`PLATE` = 2.5 mm) at the bottom of the shelf's own
+  U (`d.u = s.u`, drawn from `baseY(d)`) and takes `shelfU(t)` U from there, so it reaches the U above only when it's
+  taller than the shelf. The shelf and its kit share U (they ignore each other in `fits`).
 - **Rebuilding the catalogue:** `.venv\Scripts\python -I scripts\build_catalog.py`, then `node scripts\check_catalog.mjs`.
   Never rename or remove an id (saved plans use them). Retire a model with `old` in the overrides instead.
 - **`portGeo(d, p)`** gives a port's rectangle in **millimetres** (x from the left rail across 450 mm, y up from the bottom of the unit, 44.45 mm per U). The same geometry draws the ports (as percentages) and drives the lead estimates, so they always match. Switch ports: 0 to 47 are copper (odd port numbers on the top row), 48 to 51 are SFP. MX: 0 to 7 copper, 8 and 9 SFP.

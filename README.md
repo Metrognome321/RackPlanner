@@ -109,7 +109,9 @@ When you drop kit in a rack it takes the mount that suits the rack. If you chang
 ## Shelves
 
 Put a shelf in the rack, then drag desktop kit (an ONT, a mini PC, a small switch) onto it. It's drawn at its real
-size, side by side along the shelf, and takes up the space above the shelf (a 30 mm box takes 1U).
+size, side by side along the shelf, standing on the shelf's plate. Kit up to about 40 mm tall (most mini PCs and ONTs)
+fits inside a 1U shelf's own U, and a 2U shelf holds kit up to about 85 mm. Taller kit also needs the U above the
+shelf; if something's in the way there, the message says what.
 
 - Kit on a shelf has ports, so you can plan patch leads to it, and it shows in the Topology tab.
 - Move the shelf and its kit moves with it. Delete it, or move it to the tray, and its kit goes to the tray.

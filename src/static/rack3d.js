@@ -458,12 +458,12 @@ export function mount(el, bridge, opts = {}) {
     const shelf = u.draw === 'shelf';
     const fh = shelf ? Math.min(h, SHELF_LIP) : h;      // a shelf shows only its front lip
     const parts = [];
-    // A shelf's plate sits at the top of its U: the kit on it takes the U above (as in the 2D views).
-    const yf = shelf ? y + h - fh : y;
+    // A shelf's plate sits at the bottom of its U and its kit stands on it, inside the shelf's own U (as in 2D).
+    const yf = y;
     if (shelf) {
-      const t = SHELF_T, yt = y + h, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
-      parts.push([x, x + w, yt - t, yt, z0, z1], [x, x + w, yf, yt, zl, zl + t], [x, x + w, yt - fh * 0.6, yt, zb, zb + t],
-        [x, x + t, yt - 8, yt, z0, z1], [x + w - t, x + w, yt - 8, yt, z0, z1]);
+      const t = SHELF_T, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
+      parts.push([x, x + w, y, y + t, z0, z1], [x, x + w, y, y + fh, zl, zl + t], [x, x + w, y, y + fh * 0.6, zb, zb + t],
+        [x, x + t, y, y + 8, z0, z1], [x + w - t, x + w, y, y + 8, z0, z1]);
     } else parts.push([x, x + w, y, y + h, z0, z1]);
     for (const b of parts) {
       const m = boxMesh(known ? M.body : M.bodyUnknown, b);
@@ -539,7 +539,7 @@ export function mount(el, bridge, opts = {}) {
 
     for (const u of snap.units || []) {
       const e = u?.draw === 'shelf' && byId.get(u.rack), x = +u.x || 0;
-      if (e && u.w > 0) e.shelves.push({ x0: x, x1: x + +u.w, y: (+u.y || 0) + (+u.h || 0) - SHELF_T });   // the plate, at the top of its U
+      if (e && u.w > 0) e.shelves.push({ x0: x, x1: x + +u.w, y: +u.y || 0 });   // the plate, at the bottom of its U
     }
     for (const u of snap.units || []) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
 
