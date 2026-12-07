@@ -257,7 +257,9 @@ def index():
 
 @app.get("/<path:name>")
 def static_files(name):
-    return send_from_directory(STATIC, name)
+    resp = send_from_directory(STATIC, name)
+    resp.headers["Cache-Control"] = "no-cache"  # so a new exe's equipment catalogue is picked up straight away
+    return resp
 
 
 def lan_addresses():

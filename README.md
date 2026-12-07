@@ -55,18 +55,57 @@ RackPlanner.exe
 
 ## Finding your way round
 
-- **Left:** the equipment library (search it, drag kit into the rack or click to put it in the tray) and the tray of kit
-  waiting to go in.
+- **Left:** the equipment library (pick a brand and a type, or search; drag kit into the rack or click to put it in
+  the tray) and the tray of kit waiting to go in.
 - **Middle:** the rack, drawn to scale. Click a unit to select it, drag it to move it.
 - **Right:** four tabs. **Unit** for the selected unit, **Ports** for the patch map, **Leads**
   for the lead schedule and shopping list, **Rack** for rack size, build type, photo and saving.
 - **Bottom:** the rack figures (space used, power, PoE budget).
 
+## The equipment library
+
+The library holds about 360 models: UniFi, Meraki and Cisco switches, gateways, firewalls, routers, NVRs, NAS
+and UPS units, plus general kit such as patch panels, brush panels, shelves, PDUs, fibre ONTs and mini PCs.
+
+- Pick a **brand** (General, UniFi, Meraki, Cisco, or Your equipment), then a **type** (switches, routers and
+  firewalls, and so on). Or search by name or part number, e.g. "lite 16" or "MS130".
+- The badges show how each model can go in: **19"**, **10"**, and/or **Shelf** (desktop kit that sits on a shelf).
+- Hover over a model to see its part number and notes, such as "rack kit sold separately" or an end-of-sale date.
+- Sizes and ports come from the makers' datasheets (December 2026). Check the important ones before you order.
+- Ubiquiti makes no 10-inch rack kit. The 10-inch brush panels, PDUs (3 and 4 UK sockets) and shelves are
+  general UK makes. Small UniFi switches that fit a 10-inch rack (on a shelf or third-party ears) include the
+  USW-Lite-8-PoE, USW-Lite-16-PoE, the USW-Ultra range and the Flex 2.5G 8.
+
+## How a unit is mounted
+
+Some kit can go in more than one way. Select it and pick under **Mounted** in the **Unit** tab:
+
+- **19" rack**, with its own ears, with the maker's rack kit (named, and listed under "Kit going in" so it gets
+  ordered), or with a third-party kit.
+- **10" rack**, for example a UniFi Cloud Gateway Industrial with its handles pulled out (about 209 mm wide,
+  worked out rather than published, so measure first).
+- **On a shelf.**
+
+When you drop kit in a rack it takes the mount that suits the rack. If you change a rack between 19-inch and
+10-inch, each unit swaps to the mount that suits it; anything that can't goes to the tray.
+
+## Shelves
+
+Put a shelf in the rack, then drag desktop kit (an ONT, a mini PC, a small switch) onto it. It's drawn at its real
+size, side by side along the shelf, and takes up the space above the shelf (a 30 mm box takes 1U).
+
+- Kit on a shelf has ports, so you can plan patch leads to it, and it shows in the Topology tab.
+- Move the shelf and its kit moves with it. Delete it, or move it to the tray, and its kit goes to the tray.
+- Ports are drawn on the front, even when the real ones are on the back.
+
 ## Build type, photo and your own equipment
+
+- **New plan** and **Add rack** ask for the rack's name, height, 19-inch or 10-inch, and cabinet width first.
+  You can change them later under the **Rack** tab.
 
 - **Build type** (under the **Rack** tab on the right): "Taking over an existing rack" or "New build".
   Reset layout goes back to the estimated existing rack for a takeover, or to an empty rack
-  with the new kit in the tray for a new build.
+  with the new kit in the tray for a new build. It keeps the first rack's size and width.
 - **Photo of the existing rack** (takeover builds only): upload one to keep it next to the plan.
   The page shrinks it to 2000 px and re-encodes it as JPEG, which drops phone location data.
   It's stored as `data/photo.jpg` and everyone sees it.
@@ -104,6 +143,8 @@ The diagram is suggested from the kit that's actually installed in the racks. Ki
 Remove, isn't counted. It follows the rack as you change it. Drag boxes to move them. Click a box to rename
 it, connect it to another box or hide it. Click a line to label it or remove it. "Add box" adds your own,
 for example an ISP switch. Your changes are saved with the layout, and "Reset to suggestion" clears them.
+An ONT in the plan takes the place of the made-up "ISP router / ONT" box. Mini PCs, NAS and NVRs go in the
+server row.
 "Kit going in" and "Suggestions" are worked out from installed kit too, and there's a notes box for the team.
 
 ## Planning patch leads
@@ -146,5 +187,8 @@ The code is in `src`: `app.py` is the server and `static/index.html` is the whol
 1. Install Python 3.10 or later (`py --version` in PowerShell).
 2. Double-click `src\run.bat`. The first run creates a `.venv` folder at the top of the repo and installs
    Flask and Waitress. After that it just starts on http://localhost:8080.
-3. To publish a new exe, push a tag: `git tag v1.5 && git push --tags`. The "Build Windows exe"
+3. The equipment list is built from researched data. To change it, edit `scripts/catalog_overrides.json`, then run
+   `.venv\Scripts\python -I scripts\build_catalog.py` and `node scripts\check_catalog.mjs`. Never rename or remove
+   a model's id: saved plans use it. [docs/HANDOVER.md](docs/HANDOVER.md) has the details.
+4. To publish a new exe, push a tag: `git tag v1.5 && git push --tags`. The "Build Windows exe"
    workflow builds it on GitHub and attaches it to a release.

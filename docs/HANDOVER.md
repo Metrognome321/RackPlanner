@@ -49,6 +49,9 @@ It's a web app for planning an existing comms rack at PG International and fitti
 |---|---|
 | `src/app.py` | Flask app served by Waitress. Serves `static/` and the shared layout API. Works frozen (PyInstaller) or from source. |
 | `src/static/index.html` | The whole front end: one file with inline CSS and JS, and no build step or libraries (Google Fonts only). |
+| `src/static/catalog.js` | The equipment catalogue (UniFi, Meraki, Cisco and general kit), generated. Never edit it by hand. |
+| `scripts/build_catalog.py` | Builds `catalog.js` from `catalog_source.json` (the frozen, fact-checked research) plus `catalog_overrides.json` (hand fixes). `catalog_ids.json` locks every id ever issued. |
+| `scripts/check_catalog.mjs` | Checks `catalog.js`: ids, port groups, mounts, and that every port draws inside its unit. Run it after every rebuild. |
 | `src/run.bat` | Creates `.venv`, installs requirements and runs `src/app.py`. |
 | `src/requirements.txt` | flask 3.0.3, waitress 3.0.0 |
 | `.github/workflows/build-exe.yml` | Builds `RackPlanner.exe` with PyInstaller 6.11.1 (`--onefile --add-data "static;static"`), smoke-tests it and uploads it. On `v*` tags it attaches the exe to a release. |
@@ -70,8 +73,8 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Shared state** (what's sent to the server):
   ```js
   {
-    racks:   [{id, name, size}],
-    devices: [{id, type, label, rack, u, status, ports}],
+    racks:   [{id, name, size, std, mm}],
+    devices: [{id, type, label, rack, u, status, ports, fit, on, x}],
     key:     [{id, n, c, poe}],
     leads:   [{id, a:{d,p}, b:{d,p}}]
   }
@@ -81,8 +84,30 @@ It's a web app for planning an existing comms rack at PG International and fitti
   - `ports` maps a port index to `{t: keyId, note}`.
   - In `key`, `n` is the name, `c` is the `#rrggbb` colour and `poe` is a boolean.
   - Each lead end `{d, p}` is a device id and a port index.
+  - `racks[].std` is 19 or 10 (inch) and `mm` the cabinet width.
+  - `devices[].fit` is how the unit is mounted: `19`, `10` or `'s'` (on a shelf). Unset means the model's first mount.
+  - `devices[].on` is the shelf a unit sits on and `x` its distance in mm from the shelf's left edge. Its `rack` and `u`
+    are worked out from the shelf (`u` = the U just above the shelf), so the rest of the code treats it like any unit.
+  - Units whose `type` this copy doesn't know (a newer catalogue, or `catalog.js` failed to load) are kept in `S.unk`
+    and their leads in `S.unkLeads`, and written back untouched by `dataOf()`. Nothing is dropped.
 - **`normalize()`** validates and migrates any loaded state. Older single-rack saves with `size` get turned into one rack, `r1`. Use it for every load path.
-- **`T`** is the equipment catalogue (type → name, height in U, draw style). Add new kit types there. Ports exist for the `patch`, `switch` and `mx` draw styles.
+- **`T`** is the equipment catalogue (type → name, height in U, draw style). It holds the 22 built-in types (keep their ids:
+  saved plans use them), then everything from `catalog.js` (merged straight after the `sw10` block, because `cleanGroups`,
+  `netLayout` and the mm constants must exist first), then the layout's own equipment (`registerKit`). `BUILTIN` is the
+  set of built-in and catalogue ids. Ports exist for the `patch`, `switch`, `mx` and `net` draw styles; catalogue network
+  kit is all `net`, laid out by `netLayout` from its port groups.
+- **Catalogue entries** add `b` (brand), `cat` (type for the library), `sku`, `fam`, `role` (`switch`, `router`,
+  `server`, `ont`, `patch` for the topology), `poe`/`poeN` (PoE watts and ports), `mounts`
+  (`[{std:19|10, h, how:'ears'|'kit'|'tp', kit, note}]`) and, for desktop kit, `shelf:{w,h}` (front size in mm).
+- **Mounting helpers:** `mountsOf(t)`, `MT(d)` (the mount a unit uses), `H(d)` (U it takes up), `frame(d)` (its face in
+  mm), `geoOf(d)` (net port map for that frame, cached per mount: same ports, so leads keep their numbers), `pickMount`
+  (the mount that suits a rack), `XO`/`ox` (x offset in the rack, for 10-inch ears and shelf kit), `tooWide`.
+- **Shelves:** `isShelf`, `shelfItems`, `shelfSpot` (where kit fits on a shelf), `canPlace` (a shelf moves with its kit),
+  `syncShelves` (runs at the top of every `paint()`: kit follows its shelf or goes to the tray) and `settle` (run by
+  `normalize`: overlapping units go to the tray, shelf kit is packed left to right). Usable shelf width is 440 mm
+  (19-inch) or 222 mm (10-inch). Kit on a shelf claims the U above the shelf, rounded up from its height.
+- **Rebuilding the catalogue:** `.venv\Scripts\python -I scripts\build_catalog.py`, then `node scripts\check_catalog.mjs`.
+  Never rename or remove an id (saved plans use them). Retire a model with `old` in the overrides instead.
 - **`portGeo(d, p)`** gives a port's rectangle in **millimetres** (x from the left rail across 450 mm, y up from the bottom of the unit, 44.45 mm per U). The same geometry draws the ports (as percentages) and drives the lead estimates, so they always match. Switch ports: 0 to 47 are copper (odd port numbers on the top row), 48 to 51 are SFP. MX: 0 to 7 copper, 8 and 9 SFP.
 - **Lead estimate (`leadRoute`):**
   - Up to 4U apart: a direct path, |dy| + |dx|.
@@ -106,8 +131,12 @@ It's a web app for planning an existing comms rack at PG International and fitti
   - Power budget per PoE device.
   - Importing a cable schedule (CSV) into the port map.
   - Fibre and uplink leads between MX and MS shown on the topology tab.
-  - Rack depth.
+  - Rack depth. The catalogue has depths, but nothing checks that kit fits the cabinet or overhangs a shelf.
+- **Catalogue limits:** sizes come from vendor datasheets as of December 2026. PoE port counts were read from port
+  descriptions, so they're approximate. Ports of shelf kit are drawn on the front even when the real ones are on the back.
+  The UCG-Industrial's 10-inch width (about 209 mm without handles) is worked out, not published.
 
 ## Other copies
 
-The claude.ai artifact "Comms Rack Planner" (https://claude.ai/artifact/3U5YKK6UiA3HBdqnDAjhbm) runs the same `index.html` in local-only mode. From now on the repo is the source of truth.
+The claude.ai artifact "Comms Rack Planner" (https://claude.ai/artifact/3U5YKK6UiA3HBdqnDAjhbm) runs an older `index.html` in local-only mode. It has no `catalog.js`, so catalogue kit isn't available there (plans
+using it keep those units hidden but intact). The repo is the source of truth.
