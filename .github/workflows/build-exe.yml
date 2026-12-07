@@ -35,7 +35,7 @@ jobs:
           $r = $null
           for ($i = 0; $i -lt 30 -and -not $r; $i++) {
             Start-Sleep -Seconds 1
-            try { $r = Invoke-WebRequest -UseBasicParsing http://localhost:8765/api/layout } catch {}
+            try { $r = Invoke-WebRequest -UseBasicParsing http://localhost:8765/api/plans } catch {}
           }
           $page = if ($r) { Invoke-WebRequest -UseBasicParsing http://localhost:8765/ } else { $null }
           # Onefile runs as a bootloader plus a child process: stop both.
