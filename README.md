@@ -72,6 +72,8 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
 - The list is folded into groups: click a type to open it, and big types open into product families
   (e.g. "Catalyst 1300" or "Meraki MS130"). Groups stay as you leave them; a search opens every group with a match.
 - The badges show how each model can go in: **19"**, **10"**, and/or **Shelf** (desktop kit that sits on a shelf).
+- The **Any size / 10" rack / 19" rack** buttons narrow the list to kit that fits. "10" rack" means it has a
+  10-inch mount or is narrow enough (222 mm or less) to sit on a 10-inch shelf.
 - Hover over a model to see its part number and notes, such as "rack kit sold separately" or an end-of-sale date.
 - Sizes and ports come from the makers' datasheets (December 2026). Check the important ones before you order.
 - Ubiquiti makes no 10-inch rack kit. The 10-inch brush panels, PDUs (3 and 4 UK sockets) and shelves are

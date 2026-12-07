@@ -355,6 +355,10 @@ main{padding:0}
 .lfilt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px;margin-bottom:8px}
 .lfilt select{width:100%;min-height:36px;font-size:13px}
 .lcount{margin:-4px 0 8px!important}
+.lsize{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px;border:1px solid var(--line)}
+.lsize button{min-height:32px;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--bg);font-size:12.5px;padding:0 4px;color:var(--mute)}
+.lsize button:first-child{border-left:0}
+.lsize button[aria-pressed=true]{background:#3ad1ff1c;color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
 .tag.deep{background:var(--rem);color:#fff}
 .note.warn{color:#ff8a98}
 .lgd{border-top:1px solid var(--line)}
@@ -587,6 +591,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <div class="card">
       <h2>Library</h2>
       <div class="lfilt"><select id="lib-b" aria-label="Brand"></select><select id="lib-t" aria-label="Type of equipment"></select></div>
+      <div class="lsize" id="lib-w" role="group" aria-label="Rack size"><button data-w="any">Any size</button><button data-w="10" title="Has a 10-inch mount, or sits on a 10-inch shelf">10" rack</button><button data-w="19" title="Mounts in a 19-inch rack">19" rack</button></div>
       <div class="lsearch"><input id="lib-q" type="search" placeholder="Search name or part number" aria-label="Search the equipment library"></div>
       <p class="note lcount" id="lib-n" aria-live="polite"></p>
       <div class="pals" id="pals"></div>
@@ -1568,9 +1573,11 @@ const LTYPES=[['switch','Switches',['switch']],['router','Routers and firewalls'
   ['cable','Brush panels and cable managers',['brush-panel','cable-manager']],['shelf','Shelves',['shelf']],['blank','Blanking panels and vents',['blanking']],
   ['pdu','PDUs and power',['pdu','power-supply']],['ups','UPS',['ups']],['other','Other',[]]];
 const typeOf=t=>(LTYPES.find(x=>x[2].includes(t.cat))||LTYPES[LTYPES.length-1])[0];
-const LIBK='pgi-rack-planner-lib';let lib={b:'general',t:'all'},libKey='';
+const LIBK='pgi-rack-planner-lib';let lib={b:'general',t:'all',w:'any'},libKey='';
+// rack size filter: '10' = has a 10-inch mount or fits on a 10-inch shelf (222 mm), '19' = has a 19-inch mount
+const sizeOk=t=>lib.w==='19'?mountsOf(t).some(m=>m.std===19):lib.w==='10'?mountsOf(t).some(m=>m.std===10)||!!(t.shelf&&t.shelf.w<=222):true;
 const libOpen=new Set();// library groups left open
-try{const v=JSON.parse(localStorage.getItem(LIBK));if(v&&typeof v.b==='string'&&typeof v.t==='string')lib={b:v.b,t:v.t};if(v&&Array.isArray(v.open))v.open.forEach(k=>typeof k==='string'&&libOpen.add(k))}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(LIBK));if(v&&typeof v.b==='string'&&typeof v.t==='string')lib={b:v.b,t:v.t,w:['10','19'].includes(v.w)?v.w:'any'};if(v&&Array.isArray(v.open))v.open.forEach(k=>typeof k==='string'&&libOpen.add(k))}catch(e){}
 const saveLib=()=>{try{localStorage.setItem(LIBK,JSON.stringify({...lib,open:[...libOpen].slice(-200)}))}catch(e){}};
 // the ways a model goes in: 19", 10" and/or on a shelf
 function badges(t){const ms=t.mounts?t.mounts.map(m=>m.std):[t.w===10?10:19],b=[];
@@ -1581,11 +1588,12 @@ function palHTML(k,t){
 }
 // Redraw the list only when a filter, the search or the kit changes (it's called on every repaint).
 function renderLib(force){
-  const q=$('#lib-q').value.trim().toLowerCase(),key=[libVer,lib.b,lib.t,q].join('|');if(!force&&key===libKey)return;libKey=key;
+  const q=$('#lib-q').value.trim().toLowerCase(),key=[libVer,lib.b,lib.t,lib.w,q].join('|');if(!force&&key===libKey)return;libKey=key;
+  document.querySelectorAll('#lib-w [data-w]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.w===lib.w)));
   const all=Object.entries(T).filter(([,t])=>!t.old),hasMine=all.some(([,t])=>t.custom);
   if(!LBRANDS.some(b=>b[0]===lib.b)||(lib.b==='mine'&&!hasMine))lib.b='general';
   $('#lib-b').innerHTML=LBRANDS.filter(b=>b[0]!=='mine'||hasMine).map(b=>`<option value="${b[0]}"${b[0]===lib.b?' selected':''}>${b[1]}</option>`).join('');
-  const inB=all.filter(([,t])=>lib.b==='all'||t.b===lib.b),cnt={};inB.forEach(([,t])=>{const y=typeOf(t);cnt[y]=(cnt[y]||0)+1});
+  const inB=all.filter(([,t])=>(lib.b==='all'||t.b===lib.b)&&sizeOk(t)),cnt={};inB.forEach(([,t])=>{const y=typeOf(t);cnt[y]=(cnt[y]||0)+1});
   if(lib.t!=='all'&&!cnt[lib.t])lib.t='all';
   $('#lib-t').innerHTML=`<option value="all">All types (${inB.length})</option>`+LTYPES.filter(x=>cnt[x[0]]).map(x=>`<option value="${x[0]}"${x[0]===lib.t?' selected':''}>${x[1]} (${cnt[x[0]]})</option>`).join('');
   const words=q.split(/\s+/).filter(Boolean),hay=t=>(t.name+' '+(t.sku||'')+' '+(t.fam||'')+' '+t.b).toLowerCase();
@@ -1603,11 +1611,11 @@ function renderLib(force){
     return big.map(f=>fold(ty+'|'+f,f,by[f].length,by[f].map(([k,t])=>palHTML(k,t)).join(''),1)).join('')
       +(rest.length?fold(ty+'|~','Other models',rest.length,rest.map(([k,t])=>palHTML(k,t)).join(''),1):'');
   };
-  if(!list.length)h=`<div class="lnone">Nothing matches${q?` "${esc(q)}"`:''} here.${lib.b!=='all'||lib.t!=='all'?'<button data-liball>Search all brands and types</button>':''}</div>`;
+  if(!list.length)h=`<div class="lnone">Nothing matches${q?` "${esc(q)}"`:''} here.${lib.b!=='all'||lib.t!=='all'||lib.w!=='any'?'<button data-liball>Search all brands, types and sizes</button>':''}</div>`;
   else if(lib.t==='all')LTYPES.forEach(x=>{const g=list.filter(([,t])=>typeOf(t)===x[0]);if(g.length)h+=fold(x[0],x[1],g.length,fams(x[0],g))});
   else h=fams(lib.t,list);
   $('#pals').innerHTML=h;
-  $('#lib-n').textContent=q||lib.t!=='all'||lib.b==='all'?`${list.length} of ${all.length} models`:'';
+  $('#lib-n').textContent=q||lib.t!=='all'||lib.b==='all'||lib.w!=='any'?`${list.length} of ${all.length} models${lib.w!=='any'?` that fit a ${lib.w}" rack`:''}`:'';
 }
 function renderPals(){
   renderLib();
@@ -1617,7 +1625,8 @@ function renderPals(){
 }
 $('#lib-b').addEventListener('change',e=>{lib.b=e.target.value;lib.t='all';saveLib();renderLib()});
 $('#lib-t').addEventListener('change',e=>{lib.t=e.target.value;saveLib();renderLib()});
-$('#pals').addEventListener('click',e=>{if(e.target.closest('[data-liball]')){lib={b:'all',t:'all'};saveLib();renderLib()}});
+$('#pals').addEventListener('click',e=>{if(e.target.closest('[data-liball]')){lib={b:'all',t:'all',w:'any'};saveLib();renderLib()}});
+$('#lib-w').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.dataset.w===lib.w)return;lib.w=b.dataset.w;saveLib();renderLib()});
 // remember which groups are open (not while searching, when every group with a match opens by itself)
 $('#pals').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.lgd')||$('#lib-q').value.trim())return;
   if(d.open)libOpen.add(d.dataset.k);else libOpen.delete(d.dataset.k);saveLib()},true);
