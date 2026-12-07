@@ -87,8 +87,9 @@ label.f[hidden]{display:none}
 .tray .dev,.ghost .dev{position:relative}
 .face{position:absolute;inset:1px 0;background:linear-gradient(#303135,#1c1d20);border-radius:2px;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 8px;overflow:hidden;box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009}
 .labs{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;gap:4px;align-items:center;max-width:calc(100% - 10px);z-index:2}
-.ported .labs{max-width:26%;overflow:hidden}
-.lab{font:600 13px/1 "IBM Plex Sans Condensed";color:#f3f3ef;background:#000c;padding:3px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ported .labs{max-width:var(--lw,26%);overflow:hidden}
+.lab{font:600 13px/1 "IBM Plex Sans Condensed";color:#f3f3ef;background:#000c;padding:3px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.labs .tag{flex:none}
 .tag{font:600 13px/1 "IBM Plex Sans Condensed";padding:3px 6px;border-radius:3px;white-space:nowrap}
 .new .face{outline:2px solid var(--new);outline-offset:-2px}
 .new .tag{background:var(--new);color:#05140a}
@@ -262,7 +263,7 @@ ul.pts{padding-left:18px;margin:12px 0 0}
 ul.pts li{margin-bottom:8px}
 @media(max-width:1180px){.plan{grid-template-columns:minmax(0,1fr)}.racks:not(.all){justify-content:center}.racks:not(.all) .rackwrap{width:100%;max-width:var(--rw,620px)}}
 @media(max-width:900px){.topo{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){:root{--u:22px}.bigpp{grid-template-columns:repeat(6,minmax(0,1fr))}.rack{grid-template-columns:26px minmax(0,1fr) 26px}.rail span{font-size:13px}.ported .labs{max-width:52%}table{font-size:13px}th,td{padding:6px 4px}}
+@media(max-width:600px){:root{--u:22px}.bigpp{grid-template-columns:repeat(6,minmax(0,1fr))}.rack{grid-template-columns:26px minmax(0,1fr) 26px}.rail span{font-size:13px}.ported .labs{max-width:max(52%,var(--lw,26%))}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 
 /* ==== v2: NOC theme and workspace layout ====
@@ -346,12 +347,17 @@ main{padding:0}
 .pane .pal:hover,.pane .pal:focus-visible{background:linear-gradient(90deg,#0f2a3a,#0d1a25);border-color:#3ad1ff55}
 .pane .pal:hover::before{border-color:var(--acc);box-shadow:0 0 8px #3ad1ff88}
 .pane .pal b{font:500 11px var(--mono);color:var(--mute);min-width:2.4em;text-align:right}
-.pane .pal .pn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pane .pal .pn{min-width:0;white-space:normal;line-height:1.25;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
 .pane .pal .pn small{display:flex;gap:4px;align-items:center;font:11px var(--mono);color:var(--mute);overflow:hidden;white-space:nowrap;margin-top:2px}
 .pane .pal .pn small em{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pane .pal .bd{display:inline-flex;gap:3px;flex:none}
 .pane .pal .bd i{font:normal 500 10px var(--mono);padding:1px 4px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .pane .pal .bd i.s{border-style:dashed}
+/* drag the library's right edge to make it wider or narrower */
+.libgrip{display:none;position:absolute;top:0;bottom:0;left:calc(var(--libw,340px) - 4px);width:8px;cursor:col-resize;z-index:30;touch-action:none}
+.libgrip::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .15s}
+.libgrip:hover::after,.libgrip:focus-visible::after,.libgrip.on::after{background:var(--acc)}
+@media(min-width:1000px) and (max-width:1320px){.libgrip{left:calc(var(--libw,300px) - 4px)}}
 .lfilt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px;margin-bottom:8px}
 .lfilt select{width:100%;min-height:36px;font-size:13px}
 .lcount{margin:-4px 0 8px!important}
@@ -462,7 +468,8 @@ footer.status .more{display:none}
   body{height:100vh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
   header.top{flex-wrap:nowrap}
   main{min-height:0;overflow:hidden}
-  #v-rack:not([hidden]){height:100%;display:grid;grid-template-columns:300px minmax(0,1fr) 384px}
+  #v-rack:not([hidden]){height:100%;display:grid;grid-template-columns:var(--libw,340px) minmax(0,1fr) 384px;position:relative}
+  .libgrip{display:block}
   #v-topo{height:100%;overflow:auto}
   .pane{min-height:0;overflow:auto}
   .lib{border-right:1px solid var(--line)}
@@ -473,7 +480,7 @@ footer.status .more{display:none}
   footer.status dl{flex-wrap:nowrap}
 }
 @media(min-width:1000px) and (max-width:1320px){
-  #v-rack:not([hidden]){grid-template-columns:250px minmax(0,1fr) 330px}
+  #v-rack:not([hidden]){grid-template-columns:var(--libw,300px) minmax(0,1fr) 330px}
   .plan{padding:20px 16px 32px}
   .sync{display:none}
   .planb{max-width:180px}
@@ -587,6 +594,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 
 <main>
 <section class="view" id="v-rack">
+  <div class="libgrip" id="libgrip" role="separator" aria-orientation="vertical" aria-label="Library width: drag, or use the arrow keys. Double-click to reset." tabindex="0" title="Drag to widen the library. Double-click to reset."></div>
   <aside class="pane lib" aria-label="Equipment">
     <div class="card">
       <h2>Library</h2>
@@ -1352,19 +1360,24 @@ function face(d){
   if(t.draw==='server'){return '<span class="led"></span><div class="bay">'+'<i></i>'.repeat(MT(d).shelf?2:4*H(d))+'</div>'}
   return '';
 }
+// How much of a unit's front (as a %) its label can use: up to the first port or link light, so it never covers them.
+function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
+  if(t.draw==='net'){const g=geoOf(d);x=Math.min(g.lk,...g.map.map(p=>p.x))}
+  else if(t.draw==='switch')x=146;else if(t.draw==='mx')x=270;else if(t.draw==='patch')x=t.w===10?26:120;
+  return x==null?null:Math.max(22,Math.min(70,x/f.fw*100-2)).toFixed(1)+'%'}
 function devHTML(d,rk){
-  const t=T[d.type],m=MT(d),h=m.h;
+  const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),lws=lw?`--lw:${lw};`:'';
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
   const dp=rk&&deepOf(d),tag=(d.status==='keep'?'':`<span class="tag">${STATUS[d.status]}</span>`)+(dp?`<span class="tag deep" title="${esc(dp.msg)}">${dp.hard?'Too deep':'Overhangs'}</span>`:'');
   const aria=`aria-label="${esc(d.label)}, ${esc(t.name)}${d.on?', on a shelf':''}, ${STATUS[d.status]}"`;
   if(m.shelf){// desktop kit, drawn at its real size: sitting on its shelf in a rack, or on its own in the tray
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
     const pos=rk?`left:${(ox(d,rk)/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${rk.size-(d.u-1)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
-    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
   }
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
   const wd=m.std===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria}><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
 function rackHTML(r){
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
@@ -1626,6 +1639,17 @@ function renderPals(){
 $('#lib-b').addEventListener('change',e=>{lib.b=e.target.value;lib.t='all';saveLib();renderLib()});
 $('#lib-t').addEventListener('change',e=>{lib.t=e.target.value;saveLib();renderLib()});
 $('#pals').addEventListener('click',e=>{if(e.target.closest('[data-liball]')){lib={b:'all',t:'all',w:'any'};saveLib();renderLib()}});
+// library width: drag its edge (or arrow keys on it); remembered in this browser
+{const LW='pgi-rack-planner-libw',vr=$('#v-rack'),g=$('#libgrip'),set=w=>{w=Math.round(Math.max(220,Math.min(640,w)));vr.style.setProperty('--libw',w+'px');return w};
+  try{const w=parseInt(localStorage.getItem(LW),10);if(w)set(w)}catch(e){}
+  const keep=w=>{try{localStorage.setItem(LW,String(w))}catch(e){}drawLeads()};
+  let gd=null;
+  g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();g.setPointerCapture(e.pointerId);gd={x:e.clientX,w:$('.lib').getBoundingClientRect().width};g.classList.add('on')});
+  g.addEventListener('pointermove',e=>{if(gd)gd.n=set(gd.w+e.clientX-gd.x)});
+  g.addEventListener('pointerup',()=>{if(gd&&gd.n)keep(gd.n);gd=null;g.classList.remove('on')});
+  g.addEventListener('dblclick',()=>{vr.style.removeProperty('--libw');try{localStorage.removeItem(LW)}catch(e){}drawLeads()});
+  g.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();keep(set($('.lib').getBoundingClientRect().width+(e.key==='ArrowRight'?20:-20)))});
+}
 $('#lib-w').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.dataset.w===lib.w)return;lib.w=b.dataset.w;saveLib();renderLib()});
 // remember which groups are open (not while searching, when every group with a match opens by itself)
 $('#pals').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.lgd')||$('#lib-q').value.trim())return;

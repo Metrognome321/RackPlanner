@@ -56,7 +56,8 @@ RackPlanner.exe
 ## Finding your way round
 
 - **Left:** the equipment library (pick a brand and a type, or search; drag kit into the rack or click to put it in
-  the tray) and the tray of kit waiting to go in.
+  the tray) and the tray of kit waiting to go in. Drag the library's right-hand edge to make it wider or narrower
+  (double-click the edge to reset it).
 - **Middle:** the rack, drawn to scale. Click a unit to select it, drag it to move it.
 - **Right:** four tabs. **Unit** for the selected unit, **Ports** for the patch map, **Leads**
   for the lead schedule and shopping list, **Rack** for rack size, build type, photo and saving.
