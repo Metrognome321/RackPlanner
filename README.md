@@ -70,12 +70,13 @@ RackPlanner.exe
 - **Left:** the equipment library (pick a brand and a type, or search; drag kit into the rack or click to put it in
   the tray) and the tray of kit waiting to go in. Drag the library's right-hand edge to make it wider or narrower
   (double-click the edge to reset it).
-- **Middle:** the rack, drawn to scale. Click a unit to select it, drag it to move it. The zoom buttons above it
-  make it bigger or smaller: **Fit** sizes it to fill the space (handy for small 10-inch racks), **Actual** goes
-  back to 100%. Your choice is remembered in this browser.
+- **Middle:** the rack, drawn to scale: every unit has its real shape and takes its real share of the rack's
+  width. Click a unit to select it, drag it to move it. The zoom buttons above it make it bigger or smaller:
+  **Fit** sizes it to fill the space, **Actual** goes back to 100%. Tall racks are tall on screen too, so zoom in
+  or scroll to see the detail. Your choice is remembered in this browser.
 - **Right:** four tabs. **Unit** for the selected unit, **Ports** for the patch map, **Leads**
   for the lead schedule and shopping list, **Rack** for rack size, build type, photo and saving.
-- **Bottom:** the rack figures (space used, power, PoE budget).
+- **Bottom:** the rack figures (space used, power, PoE budget), and the version of RackPlanner on the right.
 
 ## The equipment library
 
@@ -105,8 +106,9 @@ bays and UPS panels. About 110 UniFi models have their own drawing; everything e
 
 - The drawings come from Ubiquiti's published sizes and descriptions, not CAD files, so they're close but not exact.
 - The ports you click, the ends of the leads and the 3D view all use the same positions.
-- Each unit's name sits where the real logo or a blank area is. If there's little room, the New/Remove tag is
-  dropped (the coloured border still shows it).
+- Each unit's name goes in the first blank area it fits, beside or above the ports, so it doesn't cover them. As
+  you zoom it moves to wherever it fits. If there's little room, the New/Remove tag is dropped (the coloured
+  border still shows it). In 3D the names are small and kept off the ports, screens and lights.
 
 ## How a unit is mounted
 
@@ -124,16 +126,14 @@ When you drop kit in a rack it takes the mount that suits the rack. Desktop kit 
 third-party bracket) asks first: **Put it on a shelf** adds a 1U shelf where you dropped it (or uses a shelf with
 room), and **No, use rack ears** fits it on custom rack ears.
 
-Kit on a rack kit, a bracket or rack ears is drawn at its real shape in the middle of a black plate, not stretched
-across the rack (the flat views are drawn wider than they are tall, so it couldn't be both). The 3D view shows its
-real size. If you change a rack between 19-inch and
+Kit on a rack kit, a bracket or rack ears is drawn at its real size on a black plate with ears either side, so a
+UniFi Cloud Gateway Industrial in a 10-inch rack fills most of the width, as it does in real life. If you change a rack between 19-inch and
 10-inch, each unit swaps to the mount that suits it; anything that can't goes to the tray.
 
 ## Shelves
 
 Put a shelf in the rack, then drag desktop kit (an ONT, a mini PC, a small switch) onto it. It stands on the shelf's
-plate, side by side along the shelf. Each item is drawn at its real shape in the middle of the space it takes on
-the shelf (outlined in its status colour), so its name sits beside it. Kit up to about 40 mm tall (most mini PCs and ONTs)
+plate, side by side along the shelf, at its real size. Kit up to about 40 mm tall (most mini PCs and ONTs)
 fits inside a 1U shelf's own U, and a 2U shelf holds kit up to about 85 mm. Taller kit also needs the U above the
 shelf; if something's in the way there, the message says what.
 
@@ -290,6 +290,10 @@ top of the page. Each plan has its own folder in `data/plans/`:
 - Anyone on the network who can reach the URL can edit. There's no login.
 - If two people save at the same moment, the second person gets the first person's
   version loaded and a message to redo their last change.
+- Only one copy can run on a PC. If you start a new version while an old one is still running, the new one says
+  so and closes: close the old one (its window, or end RackPlanner in Task Manager) and start the new one again.
+- After you swap in a new version, open pages show "is out · refresh" in the bottom right. Refresh them, so
+  nobody saves from the old page.
 
 ## Working on the code
 

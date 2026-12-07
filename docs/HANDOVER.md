@@ -145,21 +145,36 @@ It's a web app for planning an existing comms rack at PG International and fitti
   front: x from the left edge, y **up from the bottom edge**, (x, y) = the element's bottom-left corner. Each element
   has its type in `k`: `port {i, kind: rj|sfp|qsfp, tab, led, poe, rear}`, `frame` (around a port group), `screen`,
   `led`, `ledbar`, `vent`, `bay`, `button`, `usb`, `outlet`, `power`, `jack`, `slot`, `brush`, `door`. `lab` is a blank
-  area for the name; `faceLab(d)` picks where the name goes (left of the first port if 45 mm or more, else the widest
-  of that, `lab` and the widest gap between ports). A port's `i` is the
+  area for the name; `faceLab(d)` picks where the name goes (see Names below). A port's `i` is the
   catalogue port index, so saved leads never move. `mergeCatalog` attaches a face only when its port count matches
   (`np`), as `t.face` plus `t.fports` (index to rectangle). `faceBox(d)` scales and centres it in the unit's frame;
   `portGeo`, `face()` and `labRoom()` use it, so clicks, lead ends and labels follow the drawing. Own kit has no
   PoE data: `portInfo` gives `poe: null` (unknown) for its copper ports, so no "can't give PoE" warnings. `RACK_FACE.svg`
   draws 2D, `RACK_FACE.paint` the 3D texture (`snap3d` sends `faceId`, `fbox` and `poeOff`; textures are cached per
   face and state). Rebuild: `build_catalog.py`, then `build_faces.py`, then both check scripts.
-- **Kit at its own shape (2.4.1):** the flat views are about twice as wide as they are tall (`rackDims` vs `--u`),
-  so kit narrower than the rack looked stretched. `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a
-  `kit`, `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and
-  `baseY(d)` lifts it to the middle of its U. `devHTML` draws a black plate with a `.body` sized by CSS
-  `aspect-ratio` (`--bw`, `--bh`, `--bwu`); kit on a shelf in a rack gets the same `.body` inside its footprint.
-  The mm geometry (lead lengths, 3D) is real; `drawLeads` takes 2D plug positions for this kit from the drawn port
-  element instead. 3D: `snap3d` sends `ears {x, w, y, h}` and `buildUnit` draws plates around the body.
+- **True scale (2.5):** the flat views are drawn to scale. `#racks` sets `--ub` (44 px per U, 28 px under 600 px
+  wide) and `--u`; a `.rackwrap`'s width is `--u × --ri` (the width between the rails in U, `RW(r) / 44.45`; in the
+  side view the depth, `sideTot(r) / 44.45`) plus the rails (`--rail`) and the cabinet's side space (`--rpu`, shown
+  at most 4vw). So width follows height and nothing is stretched (before 2.5 the racks were about twice as wide as
+  tall). Zoom only sets `--u` and `--z` on `#racks` (`applyZoom`; showing all racks multiplies by 0.84); Fit solves
+  for both width and height. Print picks `--u` per rack to fit the page. Zoom clicks and Fit resizes re-render so
+  names re-fit.
+- **Names (2.5):** `faceLab(d)` puts a faced unit's name in the leftmost spot it fits, `labNeed(d)` mm wide (the
+  measured text at `LPX` px per mm, set by whoever draws: `renderRack`, `renderTray`, `startGhost`, `buildPrint`).
+  It tries the middle of the face, then along the top, then the bottom, first clear of every face element, then
+  ignoring vents, then only the ports; else the left end, over the first ports. It returns `{l, w, y}` (CSS `--lx`,
+  `--lw`, `--ly`). In 3D, `paintLabel` (rack3d.js) does the same on the face texture, with a smaller font.
+- **Kit narrower than its rack (2.4.1):** `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a `kit`,
+  `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and `baseY(d)`
+  lifts it to the middle of its U. `devHTML` draws a black plate with ears and a `.body` `--bwp` wide (its share of
+  the frame); the name goes on the left ear if that's wide enough, else on the body. Shelf kit is simply drawn in
+  its footprint. `drawLeads` takes 2D plug positions for bodied and shelf kit from the drawn port element. 3D:
+  `snap3d` sends `ears {x, w, y, h}` and `buildUnit` draws plates around the body.
+- **Version and running copies (2.5):** `VERSION` in app.py (bump it with each release) is served at `/api/info`
+  and shown at the bottom right (`checkVer()`, which also offers a refresh when the server's version changes).
+  Windows lets two servers share a port (waitress sets `SO_REUSEADDR`), so an old copy left running kept answering.
+  On start, `running_copy()` checks whether something already answers on the port and `already_running()` explains
+  and exits; the server binds its own socket with `SO_EXCLUSIVEADDRUSE` (`listen_socket`) and serves on it.
 - **Custom rack ears (2.4.1):** `d.fit = 'c'` (`custM(t, std)`: the rack's width, `ceil(shelf.h / 44.45)` U,
   `how: 'custom'`); `fitOf(m)` turns a mount back into a `fit`. Dropping desktop kit (no mount for that rack, or only
   a third-party bracket) into a U opens `#ask` (`askShelf`/`placeAsked`): a new 1U shelf at the drop (or a shelf with

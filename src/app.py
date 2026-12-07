@@ -35,6 +35,7 @@ STATIC = Path(getattr(sys, "_MEIPASS", HERE)) / "static"
 DATA = BASE / "data"
 PLANS = DATA / "plans"      # one folder per plan: plan.json, layout.json, history/, photo.jpg
 DELETED = DATA / "deleted"  # deleted plans are moved here, so they can be put back by hand
+VERSION = "2.5"  # shown in the page's status bar; bump it with each release
 MAX_PHOTO = 6 * 1024 * 1024
 KEEP_HISTORY = 200
 MAX_PLANS = 200
@@ -130,6 +131,13 @@ def plan_info(d):
 def all_plans():
     return sorted((plan_info(p) for p in PLANS.iterdir() if (p / "plan.json").exists()),
                   key=lambda x: (x["created"], x["id"]))
+
+
+@app.get("/api/info")
+def info():
+    resp = jsonify({"app": "RackPlanner", "version": VERSION})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.get("/api/plans")
@@ -280,11 +288,86 @@ def lan_addresses():
     return sorted(names)
 
 
+def running_copy(port):
+    """If something already answers on this PC's port, say what: its version, '' for a RackPlanner too old to say,
+    or None if nothing is there. Windows lets a second server share a port, so an old copy left running would
+    otherwise keep answering and the new one would look like it hadn't changed anything."""
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+    except OSError:
+        return None
+    try:
+        from urllib.request import urlopen
+        with urlopen(f"http://127.0.0.1:{port}/api/info", timeout=2) as r:
+            return str(json.loads(r.read().decode("utf-8")).get("version") or "")
+    except Exception:
+        return ""
+
+
+def listen_socket(host, port, exclusive=True):
+    """A listening socket. exclusive: no other program can share it (Windows would otherwise let two servers use one
+    port); without it, the port can be reused straight after a restart, as waitress does by default."""
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE)
+    family, kind, proto, _, addr = next((i for i in infos if i[0] == socket.AF_INET), infos[0])  # IPv4 if there is one
+    s = socket.socket(family, kind, proto)
+    try:
+        if exclusive and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        elif not exclusive:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind(addr)
+    except OSError:
+        s.close()
+        raise
+    return s
+
+
+def open_port(host, port):
+    """Bind the server's port, or explain why not and stop."""
+    try:
+        return listen_socket(host, port)
+    except OSError:
+        pass
+    other = running_copy(port)
+    if other is not None:
+        already_running(other)
+    # Nothing answers: most likely connections from a copy that has just closed are still winding down, which an
+    # exclusive socket won't share. The check above already ruled out a live copy, so bind the usual way.
+    try:
+        return listen_socket(host, port, exclusive=False)
+    except OSError as e:
+        print(f"Can't use port {port} on {host}: {e}")
+        print("Another program may be using it. Close it, or set RACK_PORT to a different port.")
+        wait_to_close()
+        sys.exit(1)
+
+
+def wait_to_close():
+    if sys.stdin and sys.stdin.isatty():
+        try:
+            input("Press Enter to close this window.")
+        except (EOFError, KeyboardInterrupt):
+            pass
+
+
+def already_running(other):
+    what = f"RackPlanner {other}" if other else "An older RackPlanner (or another program)"
+    print(f"{what} is already running on this PC at http://localhost:{PORT}")
+    print("This copy can't start until that one is closed. Close its window, or end RackPlanner in Task Manager,")
+    print("then start this copy again. Your plans are kept either way.")
+    wait_to_close()
+    sys.exit(1)
+
+
 if __name__ == "__main__":
     from waitress import serve
 
     host = os.environ.get("RACK_HOST", "0.0.0.0")
-    print("Comms Rack Planner")
+    print(f"Comms Rack Planner {VERSION}")
+    other = running_copy(PORT)
+    if other is not None:
+        already_running(other)
+    sock = open_port(host, PORT)
     print(f"  This machine:  http://localhost:{PORT}")
     for name in lan_addresses():
         print(f"  Your team:     http://{name}:{PORT}")
@@ -293,4 +376,4 @@ if __name__ == "__main__":
     print("Leave this window open. Close it or press Ctrl+C to stop.")
     if not os.environ.get("RACK_NO_BROWSER"):
         threading.Timer(1.5, webbrowser.open, [f"http://localhost:{PORT}"]).start()
-    serve(app, host=host, port=PORT)
+    serve(app, sockets=[sock])

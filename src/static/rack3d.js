@@ -107,7 +107,10 @@ function paintFace(u, w, h) {
     window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [] }, s * b.s);
     g.restore();
     const text = String(u.label || u.model || '').trim();
-    if (text) paintLabel(g, text, w, h, s, ports);
+    // keep the name off everything drawn on the face (ports, screens, LEDs, buttons, vents...), not just the ports
+    // (a port that isn't on this face is drawn as a dashed ghost where its lead ends, so it counts as a port)
+    const obs = FS.els.map(e => ({ x: b.x0 + e.x * b.s, y: b.y0 + e.y * b.s, w: e.w * b.s, h: e.h * b.s, k: e.rear ? 'port' : e.k }));
+    if (text) paintLabel(g, text, w, h, s, obs);
     const sc = u.status === 'keep' ? null : STATUS[u.status];
     if (sc) { const lw = Math.max(2, 1.1 * s); g.strokeStyle = sc; g.lineWidth = lw; if (u.status === 'maybe') g.setLineDash([4 * s, 2.5 * s]); g.strokeRect(lw / 2, lw / 2, c.width - lw, H - lw); g.setLineDash([]); }
     return c;
@@ -196,30 +199,48 @@ function paintFace(u, w, h) {
   return c;
 }
 
-/** White label on a near-black pill, placed in the widest free gap between ports. */
-function paintLabel(g, text, w, h, s, ports) {
-  let fs = Math.min(h * 0.34, 12);
+/** White label on a near-black pill, kept small and clear of what's drawn on the face (obs: boxes in mm, y up from
+ *  the bottom, with k = the face element kind if it comes from a drawn front panel). It goes in the leftmost free
+ *  spot, trying the middle of the face, then above and below it; vents, then everything but the ports, may be
+ *  covered if nothing else is free. */
+function paintLabel(g, text, w, h, s, obs) {
   const margin = 3, left = w > 150 ? 9 : margin;    // start a little in from the left post
+  const fs0 = Math.min(h * 0.2, 7.5), fsMin = Math.min(fs0, 3.5);
   const measure = (t, f) => { g.font = `600 ${f * s}px ${FONT}`; return g.measureText(t).width / s + f * 1.1; };
-  const band = () => [h / 2 - fs * 0.75, h / 2 + fs * 0.75];
-  // Free horizontal gaps in the pill's band.
-  const [b0, b1] = band();
-  const iv = ports.filter(p => p.y < b1 && p.y + p.h > b0).map(p => [p.x - 1.5, p.x + p.w + 1.5]).sort((a, b) => a[0] - b[0]);
-  const gaps = []; let at = left;
-  for (const [a, b] of iv) { if (a > at) gaps.push([at, a]); at = Math.max(at, b); }
-  if (w - margin > at) gaps.push([at, w - margin]);
-  let pw = measure(text, fs);
-  let gap = gaps.find(([a, b]) => b - a >= pw) || gaps.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
-  if (!gap || gap[1] - gap[0] < pw * 0.5) gap = [left, w - margin];       // no room: sit over the ports
-  const room = gap[1] - gap[0];
-  if (pw > room) { fs = Math.max(Math.min(4, fs), fs * room / pw); pw = measure(text, fs); }
-  while (pw > room && text.length > 2) { text = text.slice(0, -2) + '…'; pw = measure(text, fs); }
-  const ph = fs * 1.5, x = gap[0], y = (h - ph) / 2;
+  const gapsIn = (list, y0, y1) => {
+    const iv = list.filter(p => p.w > 0 && p.h > 0 && p.y < y1 && p.y + p.h > y0).map(p => [p.x - 1.5, p.x + p.w + 1.5]).sort((a, b) => a[0] - b[0]);
+    const gaps = []; let at = left;
+    for (const [a, b] of iv) { if (a > at) gaps.push([at, a]); at = Math.max(at, b); }
+    if (w - margin > at) gaps.push([at, w - margin]);
+    return gaps;
+  };
+  const tiers = [obs, obs.filter(o => o.k !== 'vent' && o.k !== 'brush'), obs.filter(o => !o.k || o.k === 'port' || o.k === 'frame')];
+  let spot = null;
+  find: for (const list of tiers)
+    for (let fs = fs0; fs >= fsMin - 0.01; fs *= 0.85) {
+      const pw = measure(text, fs), ph = fs * 1.5;
+      for (const yc of [h / 2, h * 0.72, h * 0.28]) {
+        const y = yc - ph / 2; if (y < 1 || y + ph > h - 1) continue;
+        const gap = gapsIn(list, y - 0.8, y + ph + 0.8).find(([a, b]) => b - a >= pw);
+        if (gap) { spot = { x: gap[0], y, fs, pw, room: pw }; break find; }
+      }
+    }
+  if (!spot) {   // nowhere free: the widest gap across the middle, shrinking or shortening the name to fit
+    let fs = fs0, pw = measure(text, fs);
+    const ph = fs * 1.5, y = (h - ph) / 2, gaps = gapsIn(tiers[2], y, y + ph);
+    let gap = gaps.find(([a, b]) => b - a >= pw) || gaps.sort((x, z) => (z[1] - z[0]) - (x[1] - x[0]))[0];
+    if (!gap || gap[1] - gap[0] < pw * 0.5) gap = [left, w - margin];
+    const room = gap[1] - gap[0];
+    if (pw > room) { fs = Math.max(Math.min(3, fs), fs * room / pw); pw = measure(text, fs); }
+    while (pw > room && text.length > 2) { text = text.slice(0, -2) + '…'; pw = measure(text, fs); }
+    spot = { x: gap[0], y: (h - fs * 1.5) / 2, fs, pw, room };
+  }
+  const { x, y, fs, pw, room } = spot, ph = fs * 1.5;
   g.fillStyle = 'rgba(8,9,11,.92)';
   g.beginPath(); g.roundRect(x * s, (h - y - ph) * s, Math.min(pw, room) * s, ph * s, ph * s / 2); g.fill();
   g.fillStyle = '#f4f4f0'; g.textBaseline = 'middle'; g.textAlign = 'left';
   g.font = `600 ${fs * s}px ${FONT}`;
-  g.fillText(text, (x + fs * 0.55) * s, (h / 2) * s + fs * 0.06 * s);
+  g.fillText(text, (x + fs * 0.55) * s, (h - y - ph / 2) * s + fs * 0.06 * s);
 }
 
 // ---------------------------------------------------------------- geometry helpers

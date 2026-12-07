@@ -14,7 +14,7 @@
    COLOUR concrete grey ground, black steel rack, white keystones, Meraki green for new kit, patch-lead red for removals, amber for undecided
    TYPE IBM Plex Sans Condensed + IBM Plex Sans
    LAYOUT laptop: rack left, tray / editor / palette right; phone: title, rack, then panels */
-:root{color-scheme:dark;--bg:#111214;--ink:#ecebe6;--mute:#a3a19b;--card:#1b1c1f;--line:#34353a;--new:#3aa845;--rem:#e0262f;--may:#f0a81c;--sel:#5aa2ff;--u:28px}
+:root{color-scheme:dark;--bg:#111214;--ink:#ecebe6;--mute:#a3a19b;--card:#1b1c1f;--line:#34353a;--new:#3aa845;--rem:#e0262f;--may:#f0a81c;--sel:#5aa2ff;--u:28px;--rail:32px}
 :root[data-theme]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -62,13 +62,15 @@ label.f[hidden]{display:none}
 .key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 /* rack */
-.rackwrap{background:#050506;border:1px solid #2b2b2e;border-radius:6px;padding:12px min(var(--rp,10px),4vw) 16px;width:var(--rw,620px);max-width:100%;box-shadow:0 18px 30px -22px #000c}
+/* a rack is drawn to scale: its width follows the U height (--ri = the width between the rails in U, --rpu = the
+   cabinet's side space in U), so nothing is stretched */
+.rackwrap{--pp:min(max(10px,calc(var(--u) * var(--rpu,0))),4vw);background:#050506;border:1px solid #2b2b2e;border-radius:6px;padding:12px var(--pp) 16px;width:calc(var(--u) * var(--ri,10) + 2 * var(--rail) + 2px + 2 * var(--pp));box-shadow:0 18px 30px -22px #000c}
 .rackhead{display:flex;justify-content:space-between;gap:8px;width:100%;color:#d4d4cf;font:600 15px "IBM Plex Sans Condensed";padding:2px 6px 10px;background:none;border:0;min-height:36px;cursor:pointer;text-align:left}
 .rackhead:hover{color:#fff;border:0}
 .racks{display:flex;gap:18px;align-items:flex-start;min-width:0}
+#racks{--ub:44px;--u:var(--ub)}
 .racks .rackwrap{flex:none}
 .racks.all{overflow-x:auto;padding:6px 4px 14px}
-.racks.all .rackwrap{width:min(calc(var(--rw,620px) * .84),88vw)}
 .racks.all .rackwrap.cur{box-shadow:0 0 0 3px var(--sel),0 18px 30px -22px #000c}
 .plan.all{grid-template-columns:minmax(0,1fr)}
 .rtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -79,7 +81,7 @@ label.f[hidden]{display:none}
 .chk2{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer;white-space:nowrap}
 .chk2 input{width:20px;height:20px;min-height:0}
 @media(max-width:700px){.rset{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.rack{display:grid;grid-template-columns:32px minmax(0,1fr) 32px}
+.rack{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail)}
 .rail{position:relative;background:linear-gradient(90deg,#1c1d20,#2d2e32 55%,#1a1b1d)}
 .rail span{position:absolute;left:0;right:0;height:var(--u);display:flex;align-items:center;justify-content:center;font:500 13px "IBM Plex Sans Condensed";color:#8d8d88}
 .slots{position:relative;background:repeating-linear-gradient(#121316 0 calc(var(--u) - 1px),#1f2024 calc(var(--u) - 1px) var(--u))}
@@ -88,22 +90,18 @@ label.f[hidden]{display:none}
 .face{position:absolute;inset:1px 0;background:linear-gradient(#303135,#1c1d20);border-radius:2px;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 8px;overflow:hidden;box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009}
 .labs{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;gap:4px;align-items:center;max-width:calc(100% - 10px);z-index:2}
 .ported .labs{max-width:var(--lw,26%);overflow:hidden}
-.lab{font:600 13px/1 "IBM Plex Sans Condensed";color:#f3f3ef;background:#000c;padding:3px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.lab{font:600 calc(13px * var(--lf,1))/1 "IBM Plex Sans Condensed";color:#f3f3ef;background:#000c;padding:3px calc(6px * var(--lf,1));border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .labs .tag{flex:none}
 .tight .labs .tag,.nolab .labs{display:none}
-/* kit at its own size: on a black plate with ears (in the rack), or in the middle of the space it takes on a shelf */
-.dev.bodied .body{position:absolute;left:50%;aspect-ratio:var(--bw);border-radius:2px;background:linear-gradient(#303135,#1c1d20);box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009;overflow:hidden;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 4px}
+/* kit narrower than its rack, on a black plate with ears (a bracket or custom rack ears) */
+.dev.bodied .body{position:absolute;left:50%;border-radius:2px;background:linear-gradient(#303135,#1c1d20);box-shadow:inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009;overflow:hidden;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 4px}
 .dev.bodied.faced .body{background:linear-gradient(#26282c,#18191c)}
 .dev.bodied:not(.onshelf)>.face{background:linear-gradient(#17181b,#0b0c0e);padding:0}
-.dev.bodied:not(.onshelf)>.face::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 8px 50%,#000 0 2px,#4a4c52 2.5px 3.2px,transparent 3.7px),radial-gradient(circle at calc(100% - 8px) 50%,#000 0 2px,#4a4c52 2.5px 3.2px,transparent 3.7px)}
-.dev.bodied:not(.onshelf) .body{top:50%;transform:translate(-50%,-50%);height:calc(100% * var(--bh));max-width:calc(100% - 30px);box-shadow:0 0 0 1px #000,inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009}
-.dev.bodied:not(.onshelf)>.face>.labs{left:15px;max-width:calc(50% - var(--u) * var(--bwu) / 2 - 19px)}
+.dev.bodied:not(.onshelf)>.face::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at calc((100% - var(--bwp,90%)) / 4) 50%,#000 0 2px,#4a4c52 2.5px 3.2px,transparent 3.7px),radial-gradient(circle at calc(100% - (100% - var(--bwp,90%)) / 4) 50%,#000 0 2px,#4a4c52 2.5px 3.2px,transparent 3.7px)}
+.dev.bodied:not(.onshelf) .body{top:50%;transform:translate(-50%,-50%);height:calc(100% * var(--bh));width:var(--bwp);box-shadow:0 0 0 1px #000,inset 0 1px 0 #ffffff22,inset 0 -1px 0 #0009}
+.dev.bodied:not(.onshelf)>.face>.labs{pointer-events:none;top:var(--ly,50%);left:calc(var(--lx,0%) + 4px);max-width:calc(var(--lw,26%) - 4px);overflow:hidden}
 .dev.bodied:not(.onshelf)>.face>.labs .tag:not(.deep){display:none}
-.dev.onshelf.bodied>.face{background:linear-gradient(transparent 86%,#ffffff12);padding:0}
-.dev.onshelf.bodied .body{bottom:0;transform:translateX(-50%);height:100%;max-width:100%;border-radius:3px}
-.dev.onshelf.bodied>.face>.labs{left:3px;max-width:calc(50% - var(--u) * var(--bwu) / 2 - 6px)}
-.dev.onshelf.bodied>.face>.labs .tag:not(.deep){display:none}
-.dev.faced .labs{pointer-events:none;left:calc(var(--lx,0%) + 4px);max-width:calc(var(--lw,26%) - 4px);overflow:hidden}
+.dev.faced .labs{pointer-events:none;top:var(--ly,50%);left:calc(var(--lx,0%) + 4px);max-width:calc(var(--lw,26%) - 4px);overflow:hidden}
 .f-shelf .labs{left:var(--sl,5px);max-width:var(--slw,calc(100% - 10px))}
 .tag{font:600 13px/1 "IBM Plex Sans Condensed";padding:3px 6px;border-radius:3px;white-space:nowrap}
 .new .face{outline:2px solid var(--new);outline-offset:-2px}
@@ -324,9 +322,9 @@ th{font-weight:600;color:var(--mute);font-size:14px}
 td.n{text-align:right;white-space:nowrap}
 ul.pts{padding-left:18px;margin:12px 0 0}
 ul.pts li{margin-bottom:8px}
-@media(max-width:1180px){.plan{grid-template-columns:minmax(0,1fr)}.racks:not(.all){justify-content:center}.racks:not(.all) .rackwrap{width:100%;max-width:var(--rw,620px)}}
+@media(max-width:1180px){.plan{grid-template-columns:minmax(0,1fr)}.racks:not(.all){justify-content:safe center}}
 @media(max-width:900px){.topo{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){:root{--u:22px}.bigpp{grid-template-columns:repeat(6,minmax(0,1fr))}.rack{grid-template-columns:26px minmax(0,1fr) 26px}.rail span{font-size:13px}.ported .labs{max-width:max(52%,var(--lw,26%))}table{font-size:13px}th,td{padding:6px 4px}}
+@media(max-width:600px){:root{--u:22px}.bigpp{grid-template-columns:repeat(6,minmax(0,1fr))}#racks{--ub:28px}:root{--rail:26px}.rail span{font-size:13px}.ported .labs{max-width:max(52%,var(--lw,26%))}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 
 /* ==== v2: NOC theme and workspace layout ====
@@ -469,12 +467,10 @@ button.lroute:hover{color:var(--acc)}
 .vtog input{margin:0}
 .vbar span{min-width:3.6em;text-align:center;font:500 11.5px var(--mono);color:var(--mute);border-left:1px solid var(--line);line-height:30px}
 /* zoomed racks: everything is drawn from --u (px per U) and --z (scale), set on #racks */
-#racks.zoomed .rackwrap{width:calc(var(--rw,620px) * var(--z,1));max-width:none}
-#racks.zoomed.all .rackwrap{width:calc(var(--rw,620px) * var(--z,1) * .84)}
-#racks.zoomed .lab,#racks.zoomed .tag{font-size:clamp(11px,calc(13px * var(--z,1)),17px)}
+#racks.zoomed .lab,#racks.zoomed .tag{font-size:clamp(11px,calc(13px * var(--z,1)),17px)}#racks.zoomed .lab{font-size:calc(clamp(11px,calc(13px * var(--z,1)),17px) * var(--lf,1))}
 #racks.zoomed .rackhead{font-size:clamp(12px,calc(15px * var(--z,1)),24px)}
 #racks.zoomed .rail span{font-size:clamp(10px,calc(13px * var(--z,1)),20px)}
-.racks:not(.all){justify-content:center}
+.racks:not(.all){justify-content:safe center}
 .plan .rackwrap{position:relative;border-color:#3ad1ff55;box-shadow:0 0 0 1px #3ad1ff22,0 0 110px -6px #3ad1ff88,0 60px 120px -40px #000}
 .plan .rackwrap::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,#7fe3ff 20%,#e9fbff 50%,#7fe3ff 80%,transparent);box-shadow:0 0 14px 2px #3ad1ff;border-radius:2px}
 .racks.all .rackwrap.cur{box-shadow:0 0 0 2px var(--acc),0 0 110px -6px #3ad1ff88}
@@ -545,6 +541,8 @@ footer.status dt{font-size:10.5px;letter-spacing:.08em}
 footer.status dd{font:500 13px var(--mono);line-height:1;color:var(--acc);text-shadow:0 0 10px #3ad1ff88}
 footer.status dd small{font-size:11px;text-shadow:none}
 footer.status .more{display:none}
+footer.status .ver{margin-left:auto;align-self:center;min-height:0;padding:0 14px;border:0;background:none;font:10.5px var(--mono);letter-spacing:.08em;color:var(--mute);cursor:default}
+footer.status .ver.new{color:var(--acc);text-decoration:underline;cursor:pointer}
 /* topology view */
 #v-topo{padding:20px max(2vw,16px) 32px}
 #tp-svg{background:radial-gradient(ellipse 70% 70% at 50% 40%,#0c3346,transparent 75%)}
@@ -628,7 +626,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 #print h2{font:600 14px/1.3 "IBM Plex Sans Condensed",sans-serif;margin:12px 0 4px;color:#111}
 #print h2 small{font-weight:400;color:#555}
 #print .pr-wrap{display:flex;justify-content:center}
-#print .rackwrap{box-shadow:none;width:var(--rw,620px);max-width:none}
+#print .rackwrap{--pp:max(10px,min(28px,calc(var(--u) * var(--rpu,0))));box-shadow:none;max-width:none}
 #print .rackhead{cursor:default}
 #print .ptab{width:100%;border-collapse:collapse;font-size:11px}
 #print .ptab th,#print .ptab td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}
@@ -829,7 +827,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   </div>
 </section>
 </main>
-<footer class="status" aria-label="Rack figures"><dl class="stats" id="stats"></dl><dl class="poe" id="poe"></dl></footer>
+<footer class="status" aria-label="Rack figures"><dl class="stats" id="stats"></dl><dl class="poe" id="poe"></dl><button type="button" class="ver" id="ver" hidden disabled></button></footer>
 <div class="pick" id="pick" hidden role="dialog" aria-labelledby="pick-h">
   <div class="ph" id="pick-h">Port</div>
   <div class="note" id="pick-cap" style="margin:-4px 0 0"></div>
@@ -1032,7 +1030,7 @@ const HEX=/^#[0-9a-f]{6}$/i;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ink=c=>{const n=parseInt(c.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>150?'#1a1a1a':'#ffffff'};
 // px per U in the rack view (zoom sets it on #racks); BASEU is the page's normal size
-const BASEU=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||22;
+const BASEU=()=>parseFloat(getComputedStyle($('#racks')).getPropertyValue('--ub'))||44;
 const U=()=>parseFloat(getComputedStyle($('#racks')).getPropertyValue('--u'))||BASEU();
 const cssq=v=>window.CSS&&CSS.escape?CSS.escape(v):String(v).replace(/["\\]/g,'\\$&');
 // Face widths in the drawing's mm frame: 19-inch kit spans WMM, 10-inch kit W10 (254/483 of it).
@@ -1452,12 +1450,23 @@ function apply(doc){
 }
 async function poll(){
   if(!remote||dirty||drag||pick||tdrag||lhDrag)return;
-  if(++pollN%5===0)loadPlans().catch(()=>{});
+  if(++pollN%5===0){loadPlans().catch(()=>{});checkVer()}
   const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea,select'))return;
   try{
     const r=await fetch(api('layout?since='+remote.version),{cache:'no-store'});
     if(r.status===404){await planGone();return}
     if(r.status===200){const doc=await r.json();if((doc.version||0)>remote.version){apply(doc);toast(doc.saved_by?doc.saved_by+' updated the rack':'The rack was updated')}}
+  }catch(e){}
+}
+// The app's version, from the server. If the server is swapped for a newer version while this page is open, say so:
+// a page left open from an older version can drop what the new one adds when it saves.
+let appVer=null;
+async function checkVer(){
+  try{
+    const r=await fetch('api/info',{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).version||'');if(!v)return;
+    const b=$('#ver');b.hidden=false;
+    if(appVer==null){appVer=v;b.textContent='v'+v;b.title='RackPlanner version';return}
+    if(v!==appVer&&!b.classList.contains('new')){b.classList.add('new');b.disabled=false;b.textContent='v'+v+' is out · refresh';b.title='RackPlanner was updated. Refresh to use the new version.';b.onclick=()=>location.reload();toast('RackPlanner was updated to '+v+'. Refresh the page to use it.')}
   }catch(e){}
 }
 async function boot(){
@@ -1468,7 +1477,7 @@ async function boot(){
       document.body.classList.add('shared');
       try{$('#me').value=localStorage.getItem(ME)||''}catch(e){}
       await openPlan(pickPlan());
-      setInterval(poll,4000);return;
+      checkVer();setInterval(poll,4000);return;
     }
   }catch(e){}
   plans=localPlans();await openPlan(pickPlan());
@@ -1590,24 +1599,38 @@ function face(d){
 // How much of a unit's front (as a %) its label can use: up to the first port or link light, so it never covers them.
 // Where a drawn face has room for the unit's name, in mm across its frame: the space left of the first port (a
 // screen there may be covered) if it's 45 mm or more, else the widest of that, the logo area and the widest free gap.
-function faceLab(d){const b=faceBox(d),sp=b.sp,fw=b.fw,X=x=>b.x0+x*b.s;
-  const iv=sp.els.filter(e=>['port','frame','usb','bay','outlet','power','jack','slot','door'].includes(e.k)&&!e.rear).map(e=>[X(e.x),X(e.x+e.w)]).sort((a,c)=>a[0]-c[0]);
-  const gaps=[];let a=0;for(const [p,q] of iv){if(p>a)gaps.push([a,p]);a=Math.max(a,q)}if(fw>a)gaps.push([a,fw]);
-  const left=gaps.length&&gaps[0][0]===0?gaps[0][1]:0;
-  if(left>=45||!iv.length)return {l:0,w:Math.max(left,iv.length?0:fw)-2};
-  const c=[];const lb=sp.lab;if(lb){const p=X(lb.x),q=X(lb.x+lb.w);if(q-p>=15&&!iv.some(([u,v])=>u<q&&v>p))c.push({l:p,w:q-p})}
-  const g=gaps.reduce((m,x)=>x[1]-x[0]>m[1]-m[0]?x:m,[0,0]);if(g[1]-g[0]>=18)c.push({l:g[0]+1,w:g[1]-g[0]-2});
-  const best=c.sort((x,y)=>y.w-x.w)[0];
-  if(best&&best.w>left-2)return best;
-  return {l:0,w:left>=30?left-2:Math.max(left-2,fw*.22)};// nowhere better: the left end, covering the first ports if it must (as before 2.4)
+function faceLab(d){const b=faceBox(d),sp=b.sp,fw=b.fw,hm=b.hm,X=x=>b.x0+x*b.s,need=labNeed(d),lh=Math.min(hm,(LFS+8)/Math.max(.2,LPX));
+  // a port that isn't on this face is drawn as a dashed ghost (a lead can end there), so it counts as a port
+  const box=sp.els.map(e=>({x0:X(e.x),x1:X(e.x+e.w),y0:b.y0+e.y*b.s,y1:b.y0+(e.y+e.h)*b.s,k:e.rear?'port':e.k}));
+  const PORTISH=['port','frame','usb','bay','outlet','power','jack','slot','door'];
+  // free stretches across a band of the face (y up from the bottom), leaving out what's in the way
+  const gapsIn=(list,y0,y1)=>{const iv=list.filter(e=>e.y0<y1&&e.y1>y0).map(e=>[e.x0-1,e.x1+1]).sort((p,q)=>p[0]-q[0]);
+    const g=[];let at=0;for(const [p,q] of iv){if(p>at)g.push([at,p]);at=Math.max(at,q)}if(fw>at)g.push([at,fw]);return g};
+  // the leftmost spot the name fits: clear of everything drawn, then of all but vents, then of the ports;
+  // across the middle first, then along the top or bottom edge
+  const tiers=[box,box.filter(e=>e.k!=='vent'&&e.k!=='brush'),box.filter(e=>PORTISH.includes(e.k))],bands=[hm/2,hm-lh/2-.5,lh/2+.5];
+  for(const k of [1,.75])for(const list of tiers)for(const yc of bands){
+    const g=gapsIn(list,yc-lh/2,yc+lh/2).find(([p,q])=>q-p-2>=need*k);
+    if(g)return {l:g[0]+(g[0]>0?1:0),w:g[1]-g[0]-2,y:1-yc/hm,f:Math.min(1,Math.max(.6,(g[1]-g[0]-2)/need))};
+  }
+  // nowhere it fits: the widest free stretch beside the ports (the name is shortened with "…") if there's a
+  // reasonable one, else the left end, covering the first ports (as in 2.4)
+  const g0=gapsIn(tiers[2],hm/2-lh/2,hm/2+lh/2),left=g0.length&&g0[0][0]===0?g0[0][1]:0,wide=g0.reduce((m,x)=>x[1]-x[0]>m[1]-m[0]?x:m,[0,0]);
+  const at=(l,w)=>({l,w,y:.5,f:Math.min(1,Math.max(.6,w/need))});// a smaller font (down to 60%) where room is short
+  if(wide[1]-wide[0]>=30)return at(wide[0]+(wide[0]>0?1:0),wide[1]-wide[0]-2);
+  return at(0,left>=30?left-2:Math.max(left-2,fw*.22));
 }
+// How much room (mm) a unit's name needs at the scale it's being drawn at (LPX px per mm: set by whatever is drawing).
+// LFS is the name's font size there in px (zooming the rack view scales it).
+let LPX=1,LFS=13;const labCtx=document.createElement('canvas').getContext('2d');
+function labNeed(d){labCtx.font=`600 ${LFS}px "IBM Plex Sans Condensed"`;return (labCtx.measureText(d.label||'Unlabelled').width+LFS*1.5)/Math.max(.2,LPX)}
 function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
   if(t.face)return (faceLab(d).w/f.fw*100).toFixed(1)+'%';
   if(t.draw==='net'){const g=geoOf(d);x=Math.min(g.lk,...g.map.map(p=>p.x))}
   else if(t.draw==='switch')x=146;else if(t.draw==='mx')x=270;else if(t.draw==='patch')x=t.w===10?64:120;
   return x==null?null:Math.max(22,Math.min(70,x/f.fw*100-2)).toFixed(1)+'%'}
 function devHTML(d,rk,o={}){
-  const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),rear=o.face==='r',lws=(lw?`--lw:${lw};`:'')+(t.face?`--lx:${(faceLab(d).l/frame(d).fw*100).toFixed(1)}%;`:'');
+  const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),rear=o.face==='r',lws=(lw?`--lw:${lw};`:'')+(t.face?(L=>`--lx:${(L.l/frame(d).fw*100).toFixed(1)}%;--ly:${(L.y*100).toFixed(1)}%;`+(L.f<1?`--lf:${L.f.toFixed(2)};`:''))(faceLab(d)):'');
   if(o.behind){// kit on the other side of the rack: a faded block you can't pick up from this view
     const side=faceOf(d)==='r'?'rear':'front',sh=m.shelf&&t.shelf;
     const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
@@ -1621,24 +1644,28 @@ function devHTML(d,rk,o={}){
   if(m.shelf){// desktop kit, drawn at its real size: sitting on its shelf in a rack, or on its own in the tray
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
     const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
-    const xc=t.face?' faced'+(lw&&parseFloat(lw)*sh.w/100<70?' tight':''):'';
+    const xc=t.face?' faced'+(lw&&parseFloat(lw)*sh.w/100<labNeed(d)+50/LPX?' tight':''):'';
     const labs=`<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span>`;
-    // on a shelf it keeps its real shape (the rack drawing is wider than it is tall): drawn in the middle of the space it takes
-    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${rk?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}${rk?`--bw:${(sh.w/sh.h).toFixed(4)};--bwu:${(sh.w/MMU).toFixed(3)};`:''}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${rk?`<div class="body">${face(d)}</div>`:face(d)}${labs}</div></div>`;
+    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}${labs}</div></div>`;
   }
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
   const wd=m.std===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
   // a faced unit whose name has little room loses its status tag; a shelf's name moves to its widest free stretch
-  let xc=t.face&&lw&&parseFloat(lw)*frame(d).fw/100<70?' tight':'',xs='';
+  let xc=t.face&&lw&&parseFloat(lw)*frame(d).fw/100<labNeed(d)+50/LPX?' tight':'',xs='';
   if(t.draw==='shelf'&&rk){const IW=shelfIW(d),fw=frame(d).fw,sib=shelfItems(d.id).sort((a,b)=>a.x-b.x);
     if(sib.length){let a=0,g=[0,0];const gaps=[];sib.forEach(k=>{gaps.push([a,k.x]);a=Math.max(a,k.x+T[k.type].shelf.w)});gaps.push([a,IW]);
       for(const q of gaps)if(q[1]-q[0]>g[1]-g[0])g=q;
-      if(g[1]-g[0]<60)xc+=' nolab';else{const l=rear?IW-g[1]:g[0];xs=`--sl:${((shelfIn(d)+l+3)/fw*100).toFixed(1)}%;--slw:${((g[1]-g[0]-6)/fw*100).toFixed(1)}%;`}}}
-  const bd=bodyOf(d),bs=bd?`--bh:${(bd.h/bd.hm).toFixed(4)};--bw:${(bd.w/bd.h).toFixed(4)};--bwu:${(bd.w/MMU).toFixed(3)};`:'';
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${t.face?' faced':''}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+      if(g[1]-g[0]<Math.min(60,labNeed(d)*.7))xc+=' nolab';else{if(g[1]-g[0]-6<labNeed(d)+50/LPX)xc+=' tight';const l=rear?IW-g[1]:g[0];xs=`--sl:${((shelfIn(d)+l+3)/fw*100).toFixed(1)}%;--slw:${((g[1]-g[0]-6)/fw*100).toFixed(1)}%;`}}}
+  const bd=bodyOf(d);let bs='';
+  if(bd){const ear=(bd.sw-bd.w)/2,f=frame(d),F=x=>(x/bd.sw*100).toFixed(2)+'%';
+    const bh=bd.h/bd.hm;let lx,lwm,ly=.5;if(ear-10>=Math.min(35,labNeed(d))){lx=4;lwm=ear-10}else if(t.face){const L=faceLab(d);lx=ear+L.l;lwm=L.w;ly=(1-bh)/2+L.y*bh;if(L.f<1)bs+=`--lf:${L.f.toFixed(2)};`}else{lx=ear;lwm=lw?parseFloat(lw)/100*f.fw:bd.w*.3}
+    bs+=`--bh:${bh.toFixed(4)};--bwp:${F(bd.w)};--lx:${F(lx)};--lw:${F(lwm)};--ly:${(ly*100).toFixed(1)}%;`;xc=lwm<labNeed(d)+50/LPX?' tight':''}
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${t.face?' faced':''}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${bd?'':lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
-// drawn width of a rack at 100%: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
-function rackDims(r){const inner=r.std===10?316:600,pad=Math.max(10,Math.round((r.mm-(r.std===10?254:483))/2*.6));return {inner,pad,w:inner+2*pad}}
+// A rack's drawn width, in U, so the drawing is to scale: ri = the width between the rails, rpu = the cabinet's side
+// space either side (shown at most 4vw). In the side view ri is the cabinet's depth.
+const sideTot=r=>{const use=useOf(r);return 45+use+Math.max(20,r.dep-use-45)};
+function rackDims(r){return vmode==='s'&&!rackHTML.print?{ri:sideTot(r)/MMU,rpu:0}:{ri:RW(r)/MMU,rpu:Math.max(0,(r.mm-(r.std===10?254:483))/2)/MMU}}
 function rackHTML(r,face=viewFace()){
   if(vmode==='s'&&!rackHTML.print)return sideHTML(r);
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
@@ -1646,22 +1673,19 @@ function rackHTML(r,face=viewFace()){
   const inR=S.devices.filter(d=>d.rack===r.id&&d.u!=null),mine=inR.filter(d=>faceOf(d)===face);
   const devs=inR.filter(d=>faceOf(d)!==face).map(d=>devHTML(d,r,{behind:1,face})).join('')
     +mine.filter(d=>!d.on).map(d=>devHTML(d,r,{face})).join('')+mine.filter(d=>d.on).map(d=>devHTML(d,r,{face})).join('')+leadSVG(r);
-  // drawn width: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
-  const {inner,pad}=rackDims(r);
-  return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--rw:${inner+2*pad}px;--rp:${pad}px"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · ${face==='r'?'rear view':'front view'}</span><span>${r.size}U · ${r.std}" · ${r.mm} × ${r.dep} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" data-face="${face}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
+  const {ri,rpu}=rackDims(r);
+  return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--ri:${ri.toFixed(4)};--rpu:${rpu.toFixed(4)}"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · ${face==='r'?'rear view':'front view'}</span><span>${r.size}U · ${r.std}" · ${r.mm} × ${r.dep} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" data-face="${face}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
 }
-// drawn width of the side view at 100%: the cabinet's depth at a fixed scale
-const sideW=r=>Math.max(420,Math.round((r.dep+20)*.8));
 // Side view: a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
 function sideHTML(r){
-  const use=useOf(r),fz=45,bz=Math.max(20,r.dep-use-45),tot=fz+use+bz,pc=z=>((fz+z)/tot*100).toFixed(2)+'%';
+  const use=useOf(r),fz=45,tot=sideTot(r),pc=z=>((fz+z)/tot*100).toFixed(2)+'%';
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
   const inR=S.devices.filter(d=>d.rack===r.id&&d.u!=null).sort((a,b)=>!!a.on-!!b.on);
   const bars=inR.map(d=>{const t=T[d.type],f=faceOf(d),m=MT(d),dp=t.dep||0,dd=dp||use,z0=f==='r'?use-dd:0;
     const top=m.shelf?`calc(var(--u) * ${(r.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${r.size-(d.u+m.h-1)})`,hh=m.shelf?`calc(var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${m.h})`;
     const dq=deepOf(d),cls=`sdev ${d.status}${dp?'':' unk'}${dq&&dq.hard?' over':''}${f==='r'?' rear':''}${S.sel===d.id?' sel':''}`;
     return `<button class="${cls}" data-sid="${esc(d.id)}" style="top:${top};height:${hh};left:${pc(Math.max(0,z0))};width:${(Math.min(dd,use)/tot*100).toFixed(2)}%" title="${esc(d.label)} · ${esc(t.name)} · ${dp?dp+' mm deep':'depth not known'} · ${f==='r'?'rear':'front'}"><span>${esc(d.label)}</span></button>`}).join('');
-  return `<div class="rackwrap side${r.id===R().id?' cur':''}" style="--rw:${sideW(r)}px"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · side view (front on the left)</span><span>${r.size}U · ${use} mm usable of ${r.dep} mm</span></button>
+  return `<div class="rackwrap side${r.id===R().id?' cur':''}" style="--ri:${(tot/MMU).toFixed(4)}"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · side view (front on the left)</span><span>${r.size}U · ${use} mm usable of ${r.dep} mm</span></button>
     <div class="rack"><div class="rail">${nums}</div><div class="sslots" style="height:calc(var(--u) * ${r.size})"><i class="srail" style="left:${pc(0)}"></i><i class="srail" style="left:${pc(use)}"></i>${bars}</div><div class="rail">${nums}</div></div>
     <div class="slegend"><span>Front door</span><span>${use} mm between the front and rear rails</span><span>Rear door</span></div></div>`;
 }
@@ -1952,22 +1976,28 @@ function show3d(){
 function stop3d(){if(v3){try{v3.destroy()}catch(e){}v3=null}}
 /* ---- zoom: a number (1 = 100%) or 'fit' (as big as fits the rack area), remembered in this browser ---- */
 const ZK='pgi-rack-planner-zoom';let zoom=1,curZ=1;
-try{const v=localStorage.getItem(ZK);zoom=v==='fit'?'fit':Math.max(.4,Math.min(5,parseFloat(v)||1))}catch(e){}
+try{const v=localStorage.getItem(ZK);zoom=v==='fit'?'fit':Math.max(.2,Math.min(5,parseFloat(v)||1))}catch(e){}
 // Set the rack view's scale. Returns true if it changed.
 function applyZoom(){
-  const el=$('#racks'),pl=$('.plan'),base=BASEU(),rs=showAll?S.racks:[R()];let z=zoom;
+  // showing every rack draws them a little smaller (m)
+  const el=$('#racks'),pl=$('.plan'),base=BASEU(),rs=showAll?S.racks:[R()],m=showAll&&S.racks.length>1?.84:1;let z=zoom;
+  if(zoom!=='fit'&&!showAll&&vmode!=='3'){// 100% (or any zoom) is at most as wide as the rack area, as before 2.5
+    const cs=getComputedStyle(pl),aw=pl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-8,k=rackDims(R());
+    const rail=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail'))||32,wz=(aw-2*rail-24)/((k.ri+2*k.rpu)*base);
+    if(zoom===1&&wz>0&&wz<1)z=Math.max(.2,Math.floor(wz*100)/100);
+  }
   if(zoom==='fit'){
     const cs=getComputedStyle(pl),vt=$('.vtop').getBoundingClientRect().height+18;
     const aw=pl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-8;
     const wide=matchMedia('(min-width:1000px)').matches,ah=(wide?pl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom):innerHeight*.75)-vt-(showAll?24:0);
-    // a rack is its U rows plus about 70 px of heading and frame; its width scales with z
-    const tw=rs.reduce((a,r)=>a+(vmode==='s'?sideW(r):rackDims(r).w)*(showAll?.84:1),0)+(rs.length-1)*18,th=Math.max(...rs.map(r=>r.size));
-    z=Math.max(.4,Math.min(5,Math.min(aw/tw,(ah-70)/(th*base))));
+    // a rack is its U rows plus about 70 px of heading and frame; its width (to scale) is U x its width in U, plus rails
+    const ws=rs.reduce((a,r)=>{const k=rackDims(r);return a+(k.ri+2*k.rpu)*base*m},0),fx=rs.length*(2*parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail')||32)+24)+(rs.length-1)*18,th=Math.max(...rs.map(r=>r.size));
+    z=Math.max(.2,Math.min(5,Math.min((aw-fx)/ws,(ah-70)/(th*base*m))));
     z=Math.floor(z*100)/100;
   }
   const changed=Math.abs(z-curZ)>.005||!el.style.getPropertyValue('--z');curZ=z;
   el.classList.toggle('zoomed',zoom!==1);
-  if(zoom===1){el.style.removeProperty('--u');el.style.removeProperty('--z')}else{el.style.setProperty('--u',(base*z).toFixed(2)+'px');el.style.setProperty('--z',z.toFixed(3))}
+  if(z===1&&m===1){el.style.removeProperty('--u');el.style.removeProperty('--z')}else{el.style.setProperty('--u',(base*z*m).toFixed(2)+'px');el.style.setProperty('--z',(z*m).toFixed(3))}
   $('#zv').textContent=Math.round(z*100)+'%';
   document.querySelectorAll('#vbar [data-z]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z==='fit'?zoom==='fit':b.dataset.z==='1'?zoom===1:false)));
   return changed;
@@ -1975,7 +2005,7 @@ function applyZoom(){
 function renderRack(){
   const el=$('#racks');{const c=$('#pcard');if(c)c.hidden=true}
   if(vmode==='3'){show3d();}
-  else el.innerHTML=(showAll?S.racks:[R()]).map(r=>rackHTML(r)).join(''),applyZoom(),drawLeads();
+  else applyZoom(),LPX=U()/MMU,LFS=el.classList.contains('zoomed')?Math.max(11,Math.min(17,13*curZ)):13,el.innerHTML=(showAll?S.racks:[R()]).map(r=>rackHTML(r)).join(''),applyZoom(),drawLeads();
   el.classList.toggle('all',showAll);$('.plan').classList.toggle('all',showAll&&S.racks.length>1);
   const c=R();
   $('#rtabs').innerHTML=S.racks.map(r=>`<button data-cur="${esc(r.id)}" aria-pressed="${r.id===c.id}">${esc(r.name)} <span style="opacity:.7">${r.size}U</span></button>`).join('');
@@ -1992,6 +2022,7 @@ function renderRack(){
 }
 function renderTray(){
   const st=S.devices.filter(d=>d.u==null);
+  LPX=($('#tray').clientWidth||300)/WMM;LFS=13;
   $('#tray').innerHTML=st.length?st.map(d=>devHTML(d,false)).join(''):'<div class="empty">Tray is empty</div>';
   $('#tray-h').innerHTML=`Tray <small>${st.length?st.length+' waiting':'empty'}</small>`;
 }
@@ -2319,7 +2350,7 @@ $('#lib-q').addEventListener('input',()=>renderLib());
 $('#lead-cancel').onclick=()=>setLeadMode(null);
 if(window.ResizeObserver)new ResizeObserver(()=>drawLeads()).observe($('#racks'));else addEventListener('resize',drawLeads);
 // Fit follows the space available: re-fit when the rack area changes size (window, library width, inspector)
-if(window.ResizeObserver)new ResizeObserver(()=>{if(zoom==='fit'&&applyZoom())drawLeads()}).observe($('.plan'));else addEventListener('resize',()=>{if(zoom==='fit'&&applyZoom())drawLeads()});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()}).observe($('.plan'));else addEventListener('resize',()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()});
 $('#racks').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(b)select(b.dataset.sid)});
 $('#vmode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===vmode)return;vmode=b.dataset.v;try{localStorage.setItem(VK,vmode)}catch(err){}
   if(vmode!=='3')stop3d();renderRack()});
@@ -2332,8 +2363,8 @@ $('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l
   r.cm={on:$('#cm-on').checked,left:$('#cm-left').value,right:$('#cm-right').value,rear:$('#cm-rear').checked};render();
   if(id==='cm-on')toast(r.cm.on?`Cable management is on for ${r.name}. New leads route through it; press "Tidy all leads" to re-route the others.`:`Cable management is off for ${r.name}. Leads go back to simple routes.`)}));
 $('#vbar').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const v=b.dataset.z,z=curZ;
-  zoom=v==='fit'?'fit':v==='1'?1:Math.round(Math.max(.4,Math.min(5,z*(v==='in'?1.25:.8)))*100)/100;
-  try{localStorage.setItem(ZK,String(zoom))}catch(err){}applyZoom();drawLeads()});
+  zoom=v==='fit'?'fit':v==='1'?1:Math.round(Math.max(.2,Math.min(5,z*(v==='in'?1.25:.8)))*100)/100;
+  try{localStorage.setItem(ZK,String(zoom))}catch(err){}renderRack()});
 $('#show-leads').addEventListener('change',e=>{showLeads=e.target.checked;renderRack()});
 $('#leads').addEventListener('click',e=>{
   const au=e.target.closest('[data-lauto]');if(au){const l=byLead(au.dataset.lauto);if(l){snap();delete l.via;render();toast('Back to the automatic route')}return}
@@ -2428,7 +2459,7 @@ function startGhost(){
   drag.h=H(d);const sl=document.querySelector('#racks .slots');const w=sl?sl.clientWidth:400;
   if(drag.tpl){drag.offX=w/2;drag.offY=drag.h*U()/2}
   drag.offX=Math.min(drag.offX,w-8);drag.offY=Math.min(drag.offY,drag.h*U()-2);
-  const g=document.createElement('div');g.className='ghost';g.style.width=w+'px';g.style.setProperty('--u',U()+'px');g.innerHTML=devHTML(d,false);
+  const g=document.createElement('div');g.className='ghost';g.style.width=w+'px';g.style.setProperty('--u',U()+'px');LPX=w/WMM;LFS=13;g.innerHTML=devHTML(d,false);
   document.body.appendChild(g);drag.g=g;drag.moved=true;
   if(drag.id)drag.el.classList.add('dragging');
   const m=document.createElement('div');m.className='drop';m.hidden=true;drag.m=m;
@@ -2751,8 +2782,8 @@ function buildPrint(o){
   const sel=S.sel,sl=showLeads;S.sel=null;showLeads=o.leads;let h='';
   try{
     if(o.rack){
-      S.racks.forEach(r=>{const u=Math.max(12,Math.min(24,Math.floor(860/r.size))),units=S.devices.filter(d=>d.rack===r.id&&d.u!=null).sort(byRackPos);
-        rackHTML.print=1;const rearKit=S.devices.some(d=>d.rack===r.id&&d.u!=null&&faceOf(d)==='r');
+      S.racks.forEach(r=>{const u=Math.max(10,Math.min(60,Math.floor(860/r.size),Math.floor((690-2*32-2-2*28)*MMU/RW(r)))),units=S.devices.filter(d=>d.rack===r.id&&d.u!=null).sort(byRackPos);
+        rackHTML.print=1;LPX=u/MMU;LFS=13;const rearKit=S.devices.some(d=>d.rack===r.id&&d.u!=null&&faceOf(d)==='r');
         h+=`<section class="psec">${printHead(`${r.name} · ${r.size}U · front view`)}<div class="pr-wrap" style="--u:${u}px">${rackHTML(r,'f')}</div>`
           +(rearKit?`<h2>Rear view</h2><div class="pr-wrap" style="--u:${u}px">${rackHTML(r,'r')}</div>`:'');rackHTML.print=0;h+=''
           +(units.length?`<h2>Units in ${esc(r.name)}, top to bottom</h2><table class="ptab">${UNIT_HEAD}<tbody>${unitRows(units)}</tbody></table>`:'')+'</section>'});
