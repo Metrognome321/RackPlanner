@@ -36,6 +36,7 @@ EXTRA_SOURCES = [HERE / 'catalog_source_10in.json']
 OVERRIDES = HERE / 'catalog_overrides.json'
 IDS = HERE / 'catalog_ids.json'
 OUT = ROOT / 'src' / 'static' / 'catalog.js'
+FACES = HERE / 'faces_source.json'  # front-panel research: per-group capability text (optional)
 VERSION = '2026-12-07.2'
 MMU = 44.45
 
@@ -655,6 +656,80 @@ def validate(it):
         die(f'{it["sku"]}: ' + '; '.join(errs))
 
 
+def gives_poe(text):
+    """True when capability text says the port(s) give PoE. Keep in step with build_faces.gives_poe.
+
+    'no PoE' and 'PoE in/input' (a port that takes power) are not PoE out, but an explicit 'PoE+ out'
+    wins over a budget note that mentions the input ('... 42 W total from PoE++ input').
+    """
+    t = (text or '').lower()
+    if 'poe' not in t or re.search(r'\bno poe\b', t):
+        return False
+    if re.search(r'poe[^\s,;()]*\s+(?:passthrough\s+)?out\b', t):
+        return True
+    return not re.search(r'poe\+* ?in\b|poe\+*\+* input|poe in|input', t)
+
+
+def add_caps(items):
+    """Copy port capabilities from faces_source.json onto the catalogue groups, keyed by catalogue id.
+
+    Each group may get cap (text for the whole group) and pc: [[from, to, text, poe], ...] with 1-based
+    port numbers inside the group. The research sometimes numbers ports across the whole device, so
+    ranges outside 1..c are shifted by the group's start. Ids, group order and counts are never changed:
+    a model whose research groups don't match the catalogue's is skipped with a warning.
+
+    PoE is given as a flag, so the app never has to read it out of the text ('no PoE', 'PoE++ input'):
+    a copper group with research gets poe: 1 when every port gives PoE, else poe: 0, and each pc row's
+    4th item is 1 or 0 for its ports. A port's PoE is its pc row's flag, or the group's poe if no row
+    covers it. SFP groups get no poe flag.
+    """
+    if not FACES.exists():
+        return 0
+    models = json.loads(FACES.read_text(encoding='utf-8')).get('models') or {}
+    done = 0
+    for it in items:
+        m = models.get(it.get('id'))
+        groups = it.get('groups')
+        if not m or not groups:
+            continue
+        rg = m.get('groups') or []
+        if [(g['id'], int(g['c']), g['t']) for g in groups] != [(g.get('id'), int(g.get('c', 0)), g.get('t')) for g in rg]:
+            warn(f"{it['sku']}: faces_source.json groups differ from the catalogue; capabilities not copied")
+            continue
+        off = 0
+        for g, r in zip(groups, rg):
+            c = g['c']
+            cap = ' '.join(str(r.get('cap') or '').split())
+            if cap:
+                g['cap'] = cap
+            pcs = []
+            for pc in r.get('portCaps') or []:
+                f, t = int(pc['from']), int(pc['to'])
+                if not (1 <= f <= t <= c) and 1 <= f - off <= t - off <= c:
+                    f, t = f - off, t - off
+                text = ' '.join(str(pc.get('cap') or '').split())
+                if not (1 <= f <= t <= c) or not text:
+                    warn(f"{it['sku']} {g['id']}: port range {pc['from']}-{pc['to']} doesn't fit {c} ports; skipped")
+                    continue
+                pcs.append([f, t, text, 1 if g['t'] == 'rj' and gives_poe(text) else 0])
+            # which ports give PoE: from the per-port rows when there are any, else from the group's text
+            if g['t'] == 'rj' and (cap or pcs):
+                if pcs:
+                    poe = set()
+                    for f, t, _, flag in pcs:
+                        if flag:
+                            poe.update(range(f, t + 1))
+                else:
+                    poe = set(range(1, c + 1)) if gives_poe(cap) else set()
+                g['poe'] = 1 if len(poe) == c else 0
+            # one range over the whole group says no more than cap and poe do
+            if pcs and not (len(pcs) == 1 and pcs[0][0] == 1 and pcs[0][1] == c and cap):
+                g['pc'] = pcs if g['t'] == 'rj' else [r[:3] for r in pcs]
+            off += c
+        done += 1
+    return done
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -751,6 +826,7 @@ def main():
             die(f'name clash: {n}')
         seen[n.lower()] = it['sku']
 
+    print(f'Port capabilities copied from {FACES.name}: {add_caps(items)} items')
     for k, what in MUST_HAVE:
         if not any(key(it['sku']) == k for it in items):
             die(f'missing required item {what} ({k})')

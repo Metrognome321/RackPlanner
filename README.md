@@ -25,6 +25,10 @@ Python is only for working on the code.
 |---|---|
 | ![Cable labels printout](docs/screenshots/print-labels.png) | ![Adding a network device with 2 WAN and 4 LAN ports](docs/screenshots/own-device.png) |
 
+| UniFi kit drawn like the real units | Hover over a port for its details and settings |
+|---|---|
+| ![UniFi switches, a UDM Pro, an aggregation switch, a UNVR and a UPS drawn as they really look](docs/screenshots/unifi-faces.png) | ![The port card for a switch port: its lead, the AP it feeds through the patch panel, its VLANs and a PoE warning](docs/screenshots/port-card.png) |
+
 ## Run it
 
 1. Download `RackPlanner.exe` from the
@@ -92,6 +96,17 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
 - Ubiquiti makes no 10-inch rack kit. The 10-inch brush panels, PDUs (3 and 4 UK sockets) and shelves are
   general UK makes. Small UniFi switches that fit a 10-inch rack (on a shelf or third-party ears) include the
   USW-Lite-8-PoE, USW-Lite-16-PoE, the USW-Ultra range and the Flex 2.5G 8.
+
+## How UniFi kit looks
+
+UniFi kit is drawn to look like the real unit, in the front, rear and 3D views: the right finish (silver, white or
+black), the ports where they really sit and in the real numbering order, SFP cages, touchscreens, LED strips, drive
+bays and UPS panels. About 110 UniFi models have their own drawing; everything else keeps the plain drawing.
+
+- The drawings come from Ubiquiti's published sizes and descriptions, not CAD files, so they're close but not exact.
+- The ports you click, the ends of the leads and the 3D view all use the same positions.
+- Each unit's name sits where the real logo or a blank area is. If there's little room, the New/Remove tag is
+  dropped (the coloured border still shows it).
 
 ## How a unit is mounted
 
@@ -228,6 +243,21 @@ Press **Plan a lead**, click a patch panel port, then a switch or MX port (or an
 The lead is drawn on the rack and gets an estimated length, rounded up to a stock size.
 The **To order** line totals how many of each length you need. Expand "How the length is
 estimated" in the page to see the assumptions.
+
+## Port details and settings
+
+Hover over any port, in the front or rear view or in 3D, to see a card with:
+
+- **The port:** the unit and port name, and what it can do (e.g. "2.5 GbE PoE++ (60 W)" or "10G SFP+").
+- **Lead:** its number, the other end, length and route.
+- **Feeds:** what's at the far end, traced through a patch panel (e.g. "Reception AP via PP-01/5, needs PoE").
+- **Set-up:** the port's name, VLANs, PoE and speed, or **Not set up yet** if none are filled in.
+- **Warnings**, e.g. a port that feeds a PoE device but has PoE turned off.
+
+To set a port up, click it (outside Plan a lead). The port box lets you give it a name, an untagged
+VLAN, tagged VLANs (e.g. `10,20-30`), PoE (Auto, On or Off, only on ports that can give PoE), speed (only the
+speeds that port can do) and notes. Changes save as you type, and Undo puts them back. On a phone, tap a port to
+open the same settings; the hover card is for a mouse.
 
 ## Data and backups
 

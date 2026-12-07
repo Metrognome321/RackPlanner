@@ -90,6 +90,9 @@ label.f[hidden]{display:none}
 .ported .labs{max-width:var(--lw,26%);overflow:hidden}
 .lab{font:600 13px/1 "IBM Plex Sans Condensed";color:#f3f3ef;background:#000c;padding:3px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .labs .tag{flex:none}
+.tight .labs .tag,.nolab .labs{display:none}
+.dev.faced .labs{pointer-events:none;left:calc(var(--lx,0%) + 4px);max-width:calc(var(--lw,26%) - 4px);overflow:hidden}
+.f-shelf .labs{left:var(--sl,5px);max-width:var(--slw,calc(100% - 10px))}
 .tag{font:600 13px/1 "IBM Plex Sans Condensed";padding:3px 6px;border-radius:3px;white-space:nowrap}
 .new .face{outline:2px solid var(--new);outline-offset:-2px}
 .new .tag{background:var(--new);color:#05140a}
@@ -117,6 +120,26 @@ label.f[hidden]{display:none}
 .plist{width:100%;font-size:14px;margin-top:4px}
 .plist td{padding:5px 4px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+/* drawn front panels (faces.js): the SVG fills the panel's box; ports keep invisible hit areas on top */
+.fsvg{position:absolute;pointer-events:none}
+.fsvg svg{display:block;width:100%;height:100%}
+.pa i.fp{position:absolute;background:transparent;border-radius:1px;cursor:pointer}
+.pa i.fp:hover,.pa i.fp.hot{outline:2px solid var(--acc);outline-offset:1px}
+.dev.faced .face{background:linear-gradient(#26282c,#18191c)}
+.pset{display:grid;gap:8px}
+.pset2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pset2[hidden],.pset label[hidden]{display:none}
+.pset input,.pset select{width:100%}
+/* the port hover card: never takes the pointer */
+.pcard{position:fixed;z-index:75;pointer-events:none;width:min(300px,calc(100vw - 24px));background:#0b141c;border:1px solid #3ad1ff55;box-shadow:0 0 0 1px #3ad1ff22,0 14px 30px -10px #000;padding:10px 12px;font-size:13px;line-height:1.4;color:var(--ink)}
+.pcard[hidden]{display:none}
+.pcard b{font:600 14px "IBM Plex Sans Condensed",sans-serif}
+.pcard .cap{color:#8fdcff;font:500 11.5px var(--mono);margin:2px 0 6px}
+.pcard dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
+.pcard dt{color:var(--mute)}
+.pcard dd{margin:0}
+.pcard .todo{color:var(--may)}
+.pcard .warn{margin-top:6px;color:#ff8a98}
 .pick{position:fixed;z-index:70;width:min(300px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;box-shadow:0 16px 32px -12px #0008;display:grid;gap:10px}
 .pick[hidden]{display:none}
 .ph{font:600 16px "IBM Plex Sans Condensed"}
@@ -155,6 +178,7 @@ label.f[hidden]{display:none}
 .dev.onshelf .face{inset:0;padding:0 4px;border-radius:3px}
 .onshelf .labs{left:3px;max-width:calc(100% - 6px)}
 .onshelf.ported .labs{max-width:45%}
+.onshelf.faced .labs{max-width:calc(var(--lw,45%) - 4px)}
 .onshelf .lab{font-size:11px;padding:2px 4px}
 .onshelf.narrow .labs{display:none}
 .tray .dev.onshelf,.ghost .dev.onshelf{min-width:70px}
@@ -796,6 +820,17 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 <footer class="status" aria-label="Rack figures"><dl class="stats" id="stats"></dl><dl class="poe" id="poe"></dl></footer>
 <div class="pick" id="pick" hidden role="dialog" aria-labelledby="pick-h">
   <div class="ph" id="pick-h">Port</div>
+  <div class="note" id="pick-cap" style="margin:-4px 0 0"></div>
+  <div id="pick-set" class="pset">
+    <label class="f wide">Port name<input id="ps-name" maxlength="40" placeholder="e.g. Reception AP, Uplink to core"></label>
+    <div id="ps-net" class="pset2">
+      <label class="f">VLAN<input id="ps-vlan" type="number" min="1" max="4094" inputmode="numeric" placeholder="1"></label>
+      <label class="f">Tagged VLANs<input id="ps-tag" maxlength="80" placeholder="e.g. 10,20-30"></label>
+      <label class="f" id="ps-poe-l">PoE<select id="ps-poe"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label class="f">Speed<select id="ps-speed"></select></label>
+    </div>
+    <label class="f wide" id="ps-desc-l">Notes<input id="ps-desc" maxlength="60" placeholder="e.g. Trunk to the office switch"></label>
+  </div>
   <div id="pick-key" style="display:grid;gap:10px">
     <div class="sw8" id="pick-sw"></div>
     <label class="f">Port label<input id="pick-note" placeholder="e.g. Desk 14, Reception AP" maxlength="40"></label>
@@ -803,6 +838,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <div id="pick-lead" style="display:grid;gap:8px"></div>
   <div class="tools"><button id="pick-clear">Clear port</button><button class="pri" id="pick-done">Done</button></div>
 </div>
+<div class="pcard" id="pcard" hidden role="tooltip"></div>
 <div class="leadbar" id="leadbar" hidden role="status"><span id="leadmsg"></span><button id="lead-cancel">Cancel</button></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -850,6 +886,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 <div id="print"></div>
 
 <script src="catalog.js"></script>
+<script src="faces.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1002,6 +1039,13 @@ function MT(d,fit=d.fit){
 function pickMount(t,r,pref){const ms=mountsOf(t).filter(m=>r.std===19||m.std===10);return ms.find(m=>m.std===pref)||ms.find(m=>m.std===19)||ms[0]||null}
 // The drawing frame of a unit's face in mm: rack width by height, or the box's own front on a shelf.
 function frame(d){const t=T[d.type],m=MT(d);return m.shelf?{fw:t.shelf.w,hm:t.shelf.h,k:'s'}:{fw:m.std===10?W10:WMM,hm:m.h*MMU,k:m.std+':'+m.h}}
+// Where a drawn front panel sits in a unit's frame: centred at its real size (the body without ears), shrunk only
+// if it's too big; kit on a shelf keeps its shape inside its box. s = scale, x0/y0 = offset in mm (y from the bottom).
+function faceBox(d){
+  const t=T[d.type],sp=t.face;if(!sp)return null;const f=frame(d);
+  const s=Math.min(f.k==='s'?99:1,f.fw/sp.fw,f.hm/sp.fh);
+  return {sp,s,fw:f.fw,hm:f.hm,x0:(f.fw-sp.fw*s)/2,y0:(f.hm-sp.fh*s)/2};
+}
 // Port positions of a network device for the way it's mounted (the same ports, so leads keep their port numbers).
 function geoOf(d){
   const t=T[d.type];if(t.draw!=='net')return null;if(!t.mounts&&!t.shelf)return t;
@@ -1028,9 +1072,16 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
       note:str(it.note,160),eol:str(it.eol,60),old:!!it.old,dep:+it.dep>=10&&+it.dep<=1500?Math.round(+it.dep):0,h:ms.length?ms[0].h:Math.max(1,Math.ceil(sh.h/MMU))};
     if(ms.length&&ms.every(m=>m.std===10))t.w=10;
     if(it.meraki)t.meraki=1;
-    if(t.draw==='net'){const g=cleanGroups(it.groups);if(!g.length)continue;t.groups=g;t.ports=g.reduce((a,x)=>a+x.c,0)}
+    if(t.draw==='net'){const g=cleanGroups(it.groups);if(!g.length)continue;
+      // keep each group's capabilities: cap (text), pc (per-port [from,to,text,poe?]) and poe (every port gives PoE)
+      g.forEach(x=>{const o=(it.groups||[]).find(y=>y&&y.id===x.id);if(!o)return;if(typeof o.cap==='string')x.cap=o.cap.slice(0,80);
+        if(Array.isArray(o.pc))x.pc=o.pc.filter(r=>Array.isArray(r)&&r.length>=3).map(r=>[+r[0],+r[1],String(r[2]).slice(0,80),...(r.length>3?[+r[3]]:[])]);if('poe' in o)x.poe=+o.poe});
+      t.groups=g;t.ports=g.reduce((a,x)=>a+x.c,0)}
     if(t.draw==='patch'){const p=parseInt(it.ports,10);if(!(p>=1&&p<=24*t.h&&(t.w!==10||p<=12)))continue;t.ports=p}
     if(t.draw==='pdu')t.so=Math.max(1,Math.min(24,parseInt(it.so,10)||8));
+    // a drawn front panel (faces.js) for models that have one; its ports must be the catalogue's ports
+    const fc=window.RACK_FACES&&window.RACK_FACES[it.id];
+    if(fc&&window.RACK_FACE&&(t.draw==='net'?fc.np===t.ports:!fc.np)){t.face=fc;t.fports=Object.fromEntries(window.RACK_FACE.ports(fc).map(r=>[r.i,r]))}
     T[it.id]=t;
   }
   const bm=CAT&&CAT.builtinMeta||{};
@@ -1046,16 +1097,56 @@ function portGeo(d,p){
   if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?68:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
   if(t.draw==='switch'){if(p<48){const c=Math.floor(p/2),top=p%2===0;return {x:150+c*10.4,w:8.6,y0:MMU*(top?.53:.17),y1:MMU*(top?.83:.47)}}return {x:404+(p-48)*10.6,w:9,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='mx'){if(p<8)return {x:280+p*13,w:11,y0:MMU*.25,y1:MMU*.75};return {x:392+(p-8)*14,w:12,y0:MMU*.3,y1:MMU*.7}}
+  if(t.face){const b=faceBox(d),r=t.fports[p];if(!r)return null;// from the drawn front panel
+    return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind!=='rj',rear:!!r.rear}}
   if(t.draw==='net')return geoOf(d).map[p]||null;
   return null;
 }
 function portName(d,p){const t=T[d.type];if(t.draw==='net'){const m=geoOf(d).map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
 let uid=0;const nid=()=>'d'+Date.now().toString(36)+(uid++).toString(36);
 
-function cleanPorts(p){
+// Per-port data: t/note (what a patch port feeds, its label) and the port's settings: name, VLAN (untagged),
+// tagged VLANs, PoE (auto/on/off) and speed. Every field is optional; a port with nothing set isn't stored.
+const SPEEDS=['10M','100M','1G','2.5G','5G','10G','25G','40G','100G'];
+function cleanPort(v){
+  if(!v||typeof v!=='object')return null;const o={};
+  if(typeof v.t==='string'&&v.t)o.t=v.t.slice(0,40);
+  if(v.note)o.note=String(v.note).slice(0,60);
+  if(v.name)o.name=String(v.name).slice(0,40);
+  const vl=parseInt(v.vlan,10);if(vl>=1&&vl<=4094)o.vlan=vl;
+  if(typeof v.tagged==='string'&&/^[\d ,-]{1,80}$/.test(v.tagged.trim()))o.tagged=v.tagged.trim();
+  if(v.poe==='on'||v.poe==='off')o.poe=v.poe;
+  if(SPEEDS.includes(v.speed))o.speed=v.speed;
+  return Object.keys(o).length?o:null;
+}
+function cleanPorts(p,n=96){
   const o={};
-  if(p&&typeof p==='object')for(const [k,v] of Object.entries(p)){const i=parseInt(k,10);if(i>=0&&i<48&&v&&typeof v.t==='string')o[i]={t:v.t,note:String(v.note||'').slice(0,60)}}
+  if(p&&typeof p==='object')for(const [k,v] of Object.entries(p)){const i=parseInt(k,10),c=i>=0&&i<n&&cleanPort(v);if(c)o[i]=c}
   return o;
+}
+// What a port can do, from the catalogue: its group, capability text, whether it can give PoE, and the speeds it runs at.
+function portInfo(d,p){
+  const t=T[d.type];let grp='',cap='',kind='rj';
+  if(t.draw==='net'){const m=geoOf(d).map[p];const g=m&&(t.groups||[]).find(x=>x.id===m.gid);
+    if(g){grp=g.n||'';kind=g.t;cap=g.cap||'';const pc=(g.pc||[]).find(r=>m.i+1>=r[0]&&m.i+1<=r[1]);if(pc)cap=pc[2];
+      if(kind==='rj'&&(pc&&pc.length>3||'poe' in g))var poeF=pc&&pc.length>3?!!pc[3]:!!g.poe}}
+  else if(t.draw==='switch'){kind=p<48?'rj':'sfp';cap=p<48?'1 GbE PoE+ (30 W)':'1G SFP'}
+  else if(t.draw==='mx'){kind=p<8?'rj':'sfp';cap=p<8?'1 GbE':'1G SFP'}
+  else if(t.draw==='patch'){kind='patch';cap='Patch panel port'}
+  // no capability listed: say what the catalogue does know (copper or SFP, and PoE if the model gives it)
+  if(t.custom&&t.draw!=='net'&&kind!=='patch')cap='';// own kit drawn in a switch or MX style: the style says nothing about speed or PoE
+  cap=cap.replace(/^\d+\s*x\s+/i,'').replace(/,\s*ports?\s+[\d\s,–-]+$/i,'');
+  if(!cap&&kind!=='patch')cap=kind==='sfp'?(grp&&/sfp/i.test(grp)?grp:'SFP'):(t.poeN?'RJ45 PoE':'RJ45');
+  let poe=typeof poeF==='boolean'?poeF:kind==='rj'&&/poe/i.test(cap)&&!/poe\S*\s*\(?in\b|powered by poe/i.test(cap);
+  // your own equipment: we don't know if its copper ports give PoE (null), unless the group is called PoE
+  if(t.custom&&kind==='rj'&&typeof poeF!=='boolean')poe=/poe/i.test(grp)?true:null;
+  // fastest speed mentioned: "2.5 GbE", "10G SFP+", "SFP28" ...
+  let max=null;const sp=[...cap.matchAll(/(100|40|25|10|5|2\.5|1)\s*G(?:bE|b|\b)/gi)].map(m=>m[1]+'G');
+  if(sp.length)max=sp.sort((a,b)=>SPEEDS.indexOf(b)-SPEEDS.indexOf(a))[0];
+  else if(/qsfp28/i.test(cap))max='100G';else if(/sfp28/i.test(cap))max='25G';else if(/sfp\+/i.test(cap))max='10G';
+  if(!max)max=kind==='sfp'?'10G':'1G';
+  const speeds=kind==='patch'?[]:SPEEDS.slice(kind==='sfp'?2:0,SPEEDS.indexOf(max)+1);
+  return {grp,cap,kind,poe,speeds};
 }
 function normalize(o){
   if(!o||!Array.isArray(o.devices))return null;
@@ -1069,7 +1160,7 @@ function normalize(o){
   if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42),std:19,mm:600,dep:600,use:0}];
   const rk=Object.fromEntries(racks.map(r=>[r.id,r]));
   const devices=o.devices.filter(d=>d&&T[d.type]).map(d=>{
-    const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:Number.isInteger(d.u)?d.u:null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports)};
+    const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:Number.isInteger(d.u)?d.u:null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports,nports(t)||48)};
     // how it's mounted (kept only if the model has that option), and the shelf it sits on
     if((d.fit===10||d.fit===19)&&mountsOf(t).some(m=>m.std===d.fit))x.fit=d.fit;else if(d.fit==='s'&&t.shelf)x.fit='s';
     if(d.face==='r')x.face='r';// fitted to the rear rails
@@ -1432,6 +1523,16 @@ $('#me').addEventListener('input',e=>{try{localStorage.setItem(ME,e.target.value
 /* ---- drawing ---- */
 function face(d){
   const t=T[d.type];let s='';
+  if(t.face){const b=faceBox(d),n=nports(t),used=[],poeOff=[];
+    (S.leads||[]).forEach(l=>{if(l.a.d===d.id)used.push(l.a.p);if(l.b.d===d.id)used.push(l.b.p)});
+    for(const k in d.ports||{})if(d.ports[k].poe==='off')poeOff.push(+k);
+    const hot=pick&&pick.id===d.id?pick.p:leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
+    const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff});
+    s=`<div class="fsvg" style="left:${(b.x0/b.fw*100).toFixed(2)}%;width:${(b.sp.fw*b.s/b.fw*100).toFixed(2)}%;bottom:${(b.y0/b.hm*100).toFixed(2)}%;height:${(b.sp.fh*b.s/b.hm*100).toFixed(2)}%">${svg}</div>`;
+    for(let p=0;p<n;p++){const g=portGeo(d,p);if(!g)continue;
+      s+=`<i data-p="${p}" class="fp${used.includes(p)?' ld':''}${hot===p?' hot':''}" style="left:${(g.x/b.fw*100).toFixed(2)}%;width:${(g.w/b.fw*100).toFixed(2)}%;bottom:${(g.y0/b.hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/b.hm*100).toFixed(2)}%" title="${esc(portName(d,p))}"></i>`}
+    return '<div class="pa">'+s+'</div>';
+  }
   if(NP[t.draw]){
     const ports=d.ports||{},f=frame(d),HM=f.hm,FWd=f.fw,n=nports(t);
     const linked=new Set();(S.leads||[]).forEach(l=>{if(l.a.d===d.id)linked.add(l.a.p);if(l.b.d===d.id)linked.add(l.b.p)});
@@ -1453,12 +1554,26 @@ function face(d){
   return '';
 }
 // How much of a unit's front (as a %) its label can use: up to the first port or link light, so it never covers them.
+// Where a drawn face has room for the unit's name, in mm across its frame: the space left of the first port (a
+// screen there may be covered) if it's 45 mm or more, else the widest of that, the logo area and the widest free gap.
+function faceLab(d){const b=faceBox(d),sp=b.sp,fw=b.fw,X=x=>b.x0+x*b.s;
+  const iv=sp.els.filter(e=>['port','frame','usb','bay','outlet','power','jack','slot','door'].includes(e.k)&&!e.rear).map(e=>[X(e.x),X(e.x+e.w)]).sort((a,c)=>a[0]-c[0]);
+  const gaps=[];let a=0;for(const [p,q] of iv){if(p>a)gaps.push([a,p]);a=Math.max(a,q)}if(fw>a)gaps.push([a,fw]);
+  const left=gaps.length&&gaps[0][0]===0?gaps[0][1]:0;
+  if(left>=45||!iv.length)return {l:0,w:Math.max(left,iv.length?0:fw)-2};
+  const c=[];const lb=sp.lab;if(lb){const p=X(lb.x),q=X(lb.x+lb.w);if(q-p>=15&&!iv.some(([u,v])=>u<q&&v>p))c.push({l:p,w:q-p})}
+  const g=gaps.reduce((m,x)=>x[1]-x[0]>m[1]-m[0]?x:m,[0,0]);if(g[1]-g[0]>=18)c.push({l:g[0]+1,w:g[1]-g[0]-2});
+  const best=c.sort((x,y)=>y.w-x.w)[0];
+  if(best&&best.w>left-2)return best;
+  return {l:0,w:left>=30?left-2:Math.max(left-2,fw*.22)};// nowhere better: the left end, covering the first ports if it must (as before 2.4)
+}
 function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
+  if(t.face)return (faceLab(d).w/f.fw*100).toFixed(1)+'%';
   if(t.draw==='net'){const g=geoOf(d);x=Math.min(g.lk,...g.map.map(p=>p.x))}
   else if(t.draw==='switch')x=146;else if(t.draw==='mx')x=270;else if(t.draw==='patch')x=t.w===10?64:120;
   return x==null?null:Math.max(22,Math.min(70,x/f.fw*100-2)).toFixed(1)+'%'}
 function devHTML(d,rk,o={}){
-  const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),lws=lw?`--lw:${lw};`:'',rear=o.face==='r';
+  const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),rear=o.face==='r',lws=(lw?`--lw:${lw};`:'')+(t.face?`--lx:${(faceLab(d).l/frame(d).fw*100).toFixed(1)}%;`:'');
   if(o.behind){// kit on the other side of the rack: a faded block you can't pick up from this view
     const side=faceOf(d)==='r'?'rear':'front',sh=m.shelf&&t.shelf;
     const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
@@ -1472,11 +1587,18 @@ function devHTML(d,rk,o={}){
   if(m.shelf){// desktop kit, drawn at its real size: sitting on its shelf in a rack, or on its own in the tray
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
     const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
-    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+    const xc=t.face?' faced'+(lw&&parseFloat(lw)*sh.w/100<70?' tight':''):'';
+    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
   }
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
   const wd=m.std===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+  // a faced unit whose name has little room loses its status tag; a shelf's name moves to its widest free stretch
+  let xc=t.face&&lw&&parseFloat(lw)*frame(d).fw/100<70?' tight':'',xs='';
+  if(t.draw==='shelf'&&rk){const IW=shelfIW(d),fw=frame(d).fw,sib=shelfItems(d.id).sort((a,b)=>a.x-b.x);
+    if(sib.length){let a=0,g=[0,0];const gaps=[];sib.forEach(k=>{gaps.push([a,k.x]);a=Math.max(a,k.x+T[k.type].shelf.w)});gaps.push([a,IW]);
+      for(const q of gaps)if(q[1]-q[0]>g[1]-g[0])g=q;
+      if(g[1]-g[0]<60)xc+=' nolab';else{const l=rear?IW-g[1]:g[0];xs=`--sl:${((shelfIn(d)+l+3)/fw*100).toFixed(1)}%;--slw:${((g[1]-g[0]-6)/fw*100).toFixed(1)}%;`}}}
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${t.face?' faced':''}${xc}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}${xs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
 // drawn width of a rack at 100%: the rails at a fixed scale, plus the cabinet's side space (shrunk) either side
 function rackDims(r){const inner=r.std===10?316:600,pad=Math.max(10,Math.round((r.mm-(r.std===10?254:483))/2*.6));return {inner,pad,w:inner+2*pad}}
@@ -1757,9 +1879,10 @@ function snap3d(){
   const rs=showAll?S.racks:[R()],units=[],leads=[],trays=[];
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
-      for(let p=0;p<nports(t);p++){const g=portGeo(d,p);if(g)ports.push({x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
+      for(let p=0;p<nports(t);p++){const g=portGeo(d,p);if(g)ports.push({i:p,x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:baseY(d),h:m.shelf?t.shelf.h:m.h*MMU,
-        d:t.dep||null,onShelf:!!d.on,sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports})});
+        d:t.dep||null,onShelf:!!d.on,sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
+        ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice())})});
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
@@ -1768,7 +1891,7 @@ function snap3d(){
   });
   return {racks:rs.map(r=>({id:r.id,name:r.name,size:r.size,std:r.std,mm:r.mm,dep:r.dep,use:useOf(r),rw:RW(r),cm:{...cmOf(r)}})),units,leads,trays,showCM,sel:S.sel,cur:R().id};
 }
-window.RP3D={snapshot:snap3d,select:id=>select(id&&byId(id)?id:null)};
+window.RP3D={snapshot:snap3d,select:id=>select(id&&byId(id)?id:null),hover:h=>window.RP3D_hover&&window.RP3D_hover(h)};
 function show3d(){
   const el=$('#racks');
   if(v3){clearTimeout(show3d.t);show3d.t=setTimeout(()=>{if(v3)v3.update()},120);return}// a burst of edits rebuilds once
@@ -1803,7 +1926,7 @@ function applyZoom(){
   return changed;
 }
 function renderRack(){
-  const el=$('#racks');
+  const el=$('#racks');{const c=$('#pcard');if(c)c.hidden=true}
   if(vmode==='3'){show3d();}
   else el.innerHTML=(showAll?S.racks:[R()]).map(r=>rackHTML(r)).join(''),applyZoom(),drawLeads();
   el.classList.toggle('all',showAll);$('.plan').classList.toggle('all',showAll&&S.racks.length>1);
@@ -2042,6 +2165,8 @@ function saveKit(old,k){
   if(lost.length&&!confirm(`${lost.length} planned lead${lost.length>1?'s use ports':' uses a port'} you've taken away:\n\n${lost.slice(0,8).map(l=>`${portName(byId(l.a.d),l.a.p)} to ${portName(byId(l.b.d),l.b.p)}`).join('\n')}${lost.length>8?`\n…and ${lost.length-8} more`:''}\n\nSave anyway and remove ${lost.length>1?'those leads':'that lead'}?`))return;
   snap();
   S.leads=S.leads.filter(l=>!lost.includes(l)).map(l=>({...l,a:{d:l.a.d,p:moved(l.a)},b:{d:l.b.d,p:moved(l.b)}}));
+  // port settings follow their ports too; settings on ports that went are dropped
+  if(remap.size)units.forEach(d=>{const np={};for(const k in d.ports||{}){const n=remap.get(+k);if(n!=null)np[n]=d.ports[k]}d.ports=np});
   S.kit[S.kit.indexOf(old)]=k;registerKit(S.kit);kitForm(null);
   // a shelf that got narrower or taller: kit that no longer fits on it goes to the tray
   syncShelves();const inRack=S.devices.filter(d=>d.u!=null);settle(S);const off=inRack.filter(d=>d.u==null).length;render();
@@ -2090,7 +2215,7 @@ $('#keyed').addEventListener('change',e=>{
 });
 $('#keyed').addEventListener('click',e=>{
   const b=e.target.closest('[data-kdel]');if(!b)return;const id=b.closest('.krow').dataset.k,k=S.key.find(x=>x.id===id);if(!k)return;
-  snap();let n=0;S.devices.forEach(d=>{for(const p in d.ports||{})if(d.ports[p].t===id){delete d.ports[p];n++}});
+  snap();let n=0;S.devices.forEach(d=>{for(const p in d.ports||{})if(d.ports[p].t===id){delete d.ports[p].t;delete d.ports[p].note;if(!cleanPort(d.ports[p]))delete d.ports[p];n++}});
   S.key=S.key.filter(x=>x!==k);rebuildPT();if(pick)closePicker();render();
   toast(`Removed ${k.n}${n?` and cleared ${n} port${n>1?'s':''}`:''}. Undo brings it back.`);
 });
@@ -2111,6 +2236,7 @@ function refreshPicker(){
   else $('#pick-lead').innerHTML='<div class="tools"><button data-pl="start">Plan a lead from this port</button></div>';
   $('#pick-sw').innerHTML=S.key.map(k=>`<button data-t="${esc(k.id)}" style="--c:${k.c}" aria-pressed="${!!(v&&v.t===k.id)}"><span></span>${esc(k.n)}</button>`).join('');
   $('#pick-note').disabled=!(v&&PT[v.t]);
+  fillPortSet();
 }
 function openPicker(id,p,x,y){
   const d=byId(id);if(!d)return;
@@ -2126,8 +2252,8 @@ function openPicker(id,p,x,y){
 function closePicker(){if(!pick)return;pick=null;$('#pick').hidden=true;renderRack();renderTray();renderEditor()}
 function setPort(t){
   const d=byId(pick.id);if(!d)return;snap();d.ports=d.ports||{};
-  if(t)d.ports[pick.p]={t,note:(d.ports[pick.p]||{}).note||''};else delete d.ports[pick.p];
-  refreshPicker();if(!t)$('#pick-note').value='';
+  if(t)d.ports[pick.p]={...(d.ports[pick.p]||{}),t};else delete d.ports[pick.p];
+  refreshPicker();if(!t){$('#pick-note').value='';fillPortSet()}
   repaintPorts();save();
 }
 $('#pick-sw').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&pick){setPort(b.dataset.t);$('#pick-note').focus()}});
@@ -2169,6 +2295,72 @@ $('#leads').addEventListener('click',e=>{
   const b=e.target.closest('[data-lrm]');if(!b)return;snap();S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render()});
 $('#pick-note').addEventListener('focus',()=>snap());
 $('#pick-note').addEventListener('input',e=>{const d=pick&&byId(pick.id);const v=d&&d.ports&&d.ports[pick.p];if(v){v.note=e.target.value.slice(0,60);renderEditor();renderRack();save()}});
+/* ---- port hover card: what a port is, how it's set up (or that it isn't yet), its lead and what it feeds ---- */
+// What a port feeds: its own key type (patch panel), or the key type at the far end of its lead
+function portFeeds(d,p){
+  const own=(d.ports||{})[p];if(own&&PT[own.t])return {t:own.t,note:own.note||'',via:null};
+  const l=leadAt(d.id,p);if(!l)return null;const o=otherEnd(l,d.id,p),od=byId(o.d),v=od&&(od.ports||{})[o.p];
+  return v&&PT[v.t]?{t:v.t,note:v.note||'',via:portShort(od,o.p)}:null;
+}
+function portCard(d,p){
+  const inf=portInfo(d,p),v=(d.ports||{})[p]||{},isPP=inf.kind==='patch',rows=[],warn=[];
+  const l=leadAt(d.id,p),fd=portFeeds(d,p);
+  if(l){const o=otherEnd(l,d.id,p),od=byId(o.d),q=leadRoute(l);rows.push(['Lead',`${leadNo(l)} to ${esc(od?portShort(od,o.p):'?')}${q?` · ${fmtSize(q.size)} (${esc(q.mode)})`:''}`])}
+  else rows.push(['Lead','None yet']);
+  if(fd)rows.push(['Feeds',`${esc(PT[fd.t].n)}${fd.note?' · '+esc(fd.note):''}${fd.via?` <span style="color:var(--mute)">via ${esc(fd.via)}</span>`:''}${PT[fd.t].poe?' · needs PoE':''}`]);
+  const set=[];
+  if(v.name)set.push(['Name',esc(v.name)]);
+  if(!isPP){
+    if(v.vlan||v.tagged)set.push(['VLAN',`${v.vlan?'untagged '+v.vlan:'untagged 1'}${v.tagged?' · tagged '+esc(v.tagged):''}`]);
+    if(inf.poe!==false&&v.poe)set.push(['PoE',v.poe==='off'?'Off':'On']);
+    if(v.speed)set.push(['Speed',v.speed]);
+    if(v.note)set.push(['Notes',esc(v.note)]);
+  }
+  rows.push(...set);
+  if(!set.length&&!(isPP&&fd))rows.push(['Set-up','<span class="todo">Not set up yet</span>']);
+  // PoE checks: a device that needs PoE on a port that can't give it, or has it turned off
+  if(fd&&PT[fd.t].poe&&!isPP){if(inf.poe===false)warn.push("Feeds a PoE device, but this port can't give PoE");else if(v.poe==='off')warn.push('Feeds a PoE device, but PoE is off on this port')}
+  if(isPP&&fd&&PT[fd.t].poe&&l){const o=otherEnd(l,d.id,p),od=byId(o.d);if(od&&T[od.type].draw!=='patch'){const oi=portInfo(od,o.p),ov=(od.ports||{})[o.p]||{};
+    if(oi.poe===false)warn.push(`Needs PoE, but ${portShort(od,o.p)} can't give it`);else if(ov.poe==='off')warn.push(`Needs PoE, but PoE is off on ${portShort(od,o.p)}`)}}
+  return `<b>${esc(portName(d,p))}</b><div class="cap">${esc(inf.cap||(inf.kind==='sfp'?'SFP':'Port'))}</div><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>${warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}`;
+}
+// show the card next to the pointer, kept on screen
+function showCard(d,p,x,y){const c=$('#pcard');c.innerHTML=portCard(d,p);c.hidden=false;const w=c.offsetWidth,h=c.offsetHeight;
+  c.style.left=Math.max(8,Math.min(innerWidth-w-8,x+16))+'px';c.style.top=Math.max(8,y+18+h>innerHeight-8?y-h-12:y+18)+'px'}
+const hideCard=()=>{$('#pcard').hidden=true};
+document.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||drag||lhDrag)return;const i=e.target.closest&&e.target.closest('#racks i[data-p],#tray i[data-p]');if(!i){return}
+  const dv=i.closest('.dev'),d=dv&&byId(dv.dataset.id);if(d)showCard(d,+i.dataset.p,e.clientX,e.clientY)});
+document.addEventListener('pointermove',e=>{const c=$('#pcard');if(c.hidden||e.pointerType==='touch')return;
+  if(!(e.target.closest&&e.target.closest('i[data-p]'))&&!hov3){hideCard();return}const w=c.offsetWidth,h=c.offsetHeight;
+  c.style.left=Math.max(8,Math.min(innerWidth-w-8,e.clientX+16))+'px';c.style.top=Math.max(8,e.clientY+18+h>innerHeight-8?e.clientY-h-12:e.clientY+18)+'px'});
+document.addEventListener('pointerdown',hideCard,true);
+addEventListener('scroll',hideCard,true);
+// the 3D view reports the port under the pointer
+let hov3=null;
+window.RP3D_hover=h=>{hov3=h&&h.unit?h:null;const d=hov3&&byId(hov3.unit);if(d&&hov3.port!=null)showCard(d,hov3.port,hov3.x,hov3.y);else hideCard()};
+// port settings: each change is one undo step (snap on focus, like the label)
+function fillPortSet(){
+  const d=pick&&byId(pick.id);if(!d)return;const v=(d.ports||{})[pick.p]||{},inf=portInfo(d,pick.p),isPP=inf.kind==='patch';
+  $('#pick-cap').textContent=inf.cap+(inf.grp&&!inf.cap.includes(inf.grp)?` · ${inf.grp}`:'');
+  $('#ps-name').value=v.name||'';
+  $('#ps-net').hidden=isPP;$('#ps-desc-l').hidden=isPP;
+  $('#ps-vlan').value=v.vlan||'';$('#ps-tag').value=v.tagged||'';$('#ps-desc').value=isPP?'':v.note||'';
+  $('#ps-poe-l').hidden=inf.poe===false;$('#ps-poe').value=v.poe||'auto';
+  $('#ps-speed').innerHTML='<option value="auto">Auto</option>'+inf.speeds.map(x=>`<option value="${x}">${x}</option>`).join('');$('#ps-speed').value=v.speed&&inf.speeds.includes(v.speed)?v.speed:'auto';
+}
+function setPortField(f,val){
+  const d=pick&&byId(pick.id);if(!d)return;d.ports=d.ports||{};const o={...(d.ports[pick.p]||{})};
+  if(val===''||val==null||val==='auto')delete o[f];else o[f]=val;
+  const c=cleanPort(o);if(c)d.ports[pick.p]=c;else delete d.ports[pick.p];
+  renderRack();renderTray();save();
+}
+['ps-name','ps-vlan','ps-tag','ps-desc','ps-poe','ps-speed'].forEach(id=>$('#'+id).addEventListener('focus',()=>snap()));
+$('#ps-name').addEventListener('input',e=>setPortField('name',e.target.value.trim()));
+$('#ps-vlan').addEventListener('change',e=>{if(!pick)return;const n=parseInt(e.target.value,10);e.target.value=n>=1&&n<=4094?n:'';setPortField('vlan',e.target.value?n:'')});
+$('#ps-tag').addEventListener('change',e=>{if(!pick)return;const v=e.target.value.trim();if(v&&!/^[\d ,-]{1,80}$/.test(v)){toast('Tagged VLANs: numbers, commas and ranges, e.g. 10,20-30');e.target.value=((byId(pick.id).ports||{})[pick.p]||{}).tagged||'';return}setPortField('tagged',v)});
+$('#ps-desc').addEventListener('input',e=>setPortField('note',e.target.value));
+$('#ps-poe').addEventListener('change',e=>setPortField('poe',e.target.value));
+$('#ps-speed').addEventListener('change',e=>setPortField('speed',e.target.value));
 $('#pick-note').addEventListener('keydown',e=>{if(e.key==='Enter')closePicker()});
 
 /* ---- dragging ---- */
@@ -2176,7 +2368,8 @@ document.addEventListener('pointerdown',e=>{
   if(e.button>0)return;
   if(e.target.closest('#pick'))return;
   const port=e.target.closest('i[data-p]');
-  if(pick&&!port&&!e.target.closest('.bp'))closePicker();
+  if(pick&&!port&&!e.target.closest('.bp')){// let a half-typed VLAN save (its change event) before the picker shuts
+    const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#pick'))ae.blur();closePicker()}
   const el=e.target.closest('.dev,.pal');if(!el)return;
   const r=el.getBoundingClientRect();
   drag={el,id:el.dataset.id||null,tpl:el.dataset.tpl||null,x:e.clientX,y:e.clientY,offX:e.clientX-r.left,offY:e.clientY-r.top,moved:false,port:port?Number(port.dataset.p):null};

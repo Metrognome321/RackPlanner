@@ -99,6 +99,19 @@ function paintFace(u, w, h) {
   rect('rgba(0,0,0,.6)', 0, 0, w, 0.7);
 
   const ports = (u.ports && u.ports.length) ? u.ports : defaultPorts(d, w, h);
+  // A drawn front panel (faces.js), placed where the page puts it: the same picture as the 2D view.
+  const FS = typeof window !== 'undefined' && window.RACK_FACES && window.RACK_FACE && u.faceId && window.RACK_FACES[u.faceId];
+  if (FS && u.fbox) {
+    const b = u.fbox;
+    g.save(); g.translate(b.x0 * s, H - (b.y0 + FS.fh * b.s) * s);
+    window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [] }, s * b.s);
+    g.restore();
+    const text = String(u.label || u.model || '').trim();
+    if (text) paintLabel(g, text, w, h, s, ports);
+    const sc = u.status === 'keep' ? null : STATUS[u.status];
+    if (sc) { const lw = Math.max(2, 1.1 * s); g.strokeStyle = sc; g.lineWidth = lw; if (u.status === 'maybe') g.setLineDash([4 * s, 2.5 * s]); g.strokeRect(lw / 2, lw / 2, c.width - lw, H - lw); g.setLineDash([]); }
+    return c;
+  }
   const rand = rng([...`${d}|${Math.round(w)}`].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
 
   if (d === 'mgr') {                     // horizontal manager: fingers over a dark channel
@@ -297,6 +310,7 @@ export function mount(el, bridge, opts = {}) {
   const rim = new THREE.DirectionalLight(0x7fd8ff, 0.45);
   rim.position.set(1, 0.6, -1); scene.add(rim);
 
+  let hovFrame = 0, hovEv = null, hovKey = '';   // port hover state (see hoverPort)
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 150, maxDistance: 20000, screenSpacePanning: true, maxPolarAngle: Math.PI * 0.56 });
 
@@ -472,7 +486,7 @@ export function mount(el, bridge, opts = {}) {
 
     // Faceplate texture on a plane just proud of the mounting face.
     // Keyed by what is painted (not the unit id), so identical blanks, vents etc. share one texture.
-    const key = `face|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
       (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
     const map = tex(key, () => paintFace(u, w, fh));
     const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.2, ...DECAL }));
@@ -481,7 +495,8 @@ export function mount(el, bridge, opts = {}) {
     face.position.set(x + w / 2, yf + fh / 2, rear ? -(z1 + 0.4) : -(z0 - 0.4));
     face.scale.set(w, fh, 1);
     if (rear) face.rotation.y = Math.PI;               // reads correctly from behind
-    face.userData.unitId = u.id; g.add(face); picks.push(face);
+    face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
+    g.add(face); picks.push(face);
 
     // Edges: cyan when selected, status colour, dashed when the depth is unknown.
     const eh = shelf ? fh : h;
@@ -594,6 +609,7 @@ export function mount(el, bridge, opts = {}) {
     else if (sig !== rackSig) frame(view, null, true);
     rackSig = sig;
     requestRender();
+    rehover();
   }
 
   function applyXray() {
@@ -661,7 +677,7 @@ export function mount(el, bridge, opts = {}) {
     renderer.render(scene, camera);
     if (anim) requestRender();
   }
-  controls.addEventListener('change', requestRender);
+  controls.addEventListener('change', () => { requestRender(); rehover(); });
   controls.addEventListener('start', () => { anim = null; freeCam = true; pendingFrame = null; });
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -681,10 +697,37 @@ export function mount(el, bridge, opts = {}) {
     down = null;
     if (moved < 5) bridge.select?.(hitUnit(ev));       // a click, not a drag
   };
-  const onMove = ev => { if (!ev.buttons && ev.pointerType === 'mouse') canvas.style.cursor = hitUnit(ev) != null ? 'pointer' : ''; };
+  // Hover: which port is under the pointer (face planes carry their port rectangles in mm), reported to the page.
+  function hoverPort() {
+    hovFrame = 0; const ev = hovEv; if (!ev) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(picks, false)[0];
+    canvas.style.cursor = hit ? 'pointer' : '';
+    let port = null, unit = null;
+    if (hit && hit.uv && hit.object.userData.fports) {
+      const { fports, fw, fh } = hit.object.userData, x = hit.uv.x * fw, y = hit.uv.y * fh;
+      // the port under the point, or else the nearest within 1 mm (ports can sit closer than 2 mm apart)
+      let k = -1, best = 1.0001;
+      fports.forEach((p, j) => { const dx = Math.max(p.x - x, 0, x - p.x - p.w), dy = Math.max(p.y - y, 0, y - p.y - p.h), dd = Math.hypot(dx, dy); if (dd < best) { best = dd; k = j; } });
+      if (k >= 0) { unit = hit.object.userData.unitId; port = fports[k].i != null ? fports[k].i : k; }
+    }
+    const key = unit ? unit + ':' + port : '';
+    if (key || hovKey) bridge.hover?.(key ? { unit, port, x: ev.clientX, y: ev.clientY } : null);
+    hovKey = key;
+  }
+  // the camera moved or the scene was rebuilt under a still pointer: check what's under it again
+  function rehover() { if (hovEv && !hovFrame) hovFrame = requestAnimationFrame(hoverPort); }
+  const onMove = ev => {
+    if (ev.buttons || ev.pointerType !== 'mouse') return;
+    hovEv = ev; if (!hovFrame) hovFrame = requestAnimationFrame(hoverPort);
+  };
+  const onLeave = () => { hovEv = null; if (hovKey) { hovKey = ''; bridge.hover?.(null); } };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerleave', onLeave);
   const onLost = ev => { ev.preventDefault(); lost = true; };
   const onRestored = () => { lost = false; build(); };
   canvas.addEventListener('webglcontextlost', onLost);
@@ -730,6 +773,9 @@ export function mount(el, bridge, opts = {}) {
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerleave', onLeave);
+      if (hovFrame) cancelAnimationFrame(hovFrame);
+      if (hovKey) bridge.hover?.(null);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       controls.dispose();
