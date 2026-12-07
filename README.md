@@ -7,7 +7,15 @@ the same layout, and other people's changes show up on your screen within a few 
 [latest release](https://github.com/Metrognome321/RackPlanner/releases/latest) and run it.
 Python is only for working on the code.
 
-![The rack view: the equipment library on the left, a 42U rack drawn to scale in the middle, and the selected unit with its ports on the right](docs/screenshots/rack.png)
+![The rack view: the equipment library on the left, a 42U rack drawn to scale in the middle with patch leads routed through the cable managers, and the selected switch on the right](docs/screenshots/rack.png)
+
+| 3D view with X-ray, to see inside and behind | Cable management: leads routed through managers and the side duct |
+|---|---|
+| ![3D view of the rack with X-ray on](docs/screenshots/3d-xray.png) | ![Close-up of leads routed through cable managers](docs/screenshots/cable-management.png) |
+
+| Rear view: kit on the rear rails, front kit faded | Side view: how deep each unit is |
+|---|---|
+| ![Rear view with a rear shelf, an ONT and a rear PDU](docs/screenshots/rear.png) | ![Side view showing unit depths front and rear](docs/screenshots/side.png) |
 
 | Topology, suggested from the installed kit | Printed patch lead schedule |
 |---|---|
@@ -67,7 +75,7 @@ RackPlanner.exe
 
 ## The equipment library
 
-The library holds about 360 models: UniFi, Meraki and Cisco switches, gateways, firewalls, routers, NVRs, NAS
+The library holds about 440 models: UniFi, Meraki and Cisco switches, gateways, firewalls, routers, NVRs, NAS
 and UPS units, plus general kit such as patch panels, brush panels, shelves, PDUs, fibre ONTs and mini PCs.
 
 - Pick a **brand** (General, UniFi, Meraki, Cisco, or Your equipment), then a **type** (switches, routers and
@@ -149,12 +157,48 @@ list anything that doesn't fit. Allow another 30 to 50 mm behind kit for cables.
   the same named port when you add ports. If you take away ports that have leads, the page lists
   those leads and asks before removing them.
 
+## Views: front, rear, side and 3D
+
+The buttons above the rack switch the view:
+
+- **Front:** where you build the rack, as before.
+- **Rear:** the rack as you'd see it standing behind it. Kit fitted to the front shows as faded, striped blocks.
+  Drag kit onto the rear view to fit it to the rear rails, for example an ONT on a rear shelf.
+- **Side:** a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
+  Striped bars have no depth listed. Click one to select it.
+- **3D:** drag to turn the rack, scroll to zoom, and use the Angled, Front, Rear, Left and Right buttons.
+  **X-ray** makes the cabinet and kit see-through so you can see inside and what's at the back. Click a unit to
+  select it. 3D is for looking: move kit and leads in the Front and Rear views. If a computer can't show 3D
+  (some remote desktops and older PCs), the app says so and everything else works as normal.
+
+**Front and rear kit sharing a U.** A unit at the front and one at the back can share the same U when their depths,
+plus 25 mm for cables and air, fit in the rack's usable depth. Kit with no depth listed counts as full depth, so
+nothing can go behind it. If a drop is refused, the message says which unit is in the way and why. You can also
+move a unit between the front and rear rails under **Fitted to** in the Unit tab.
+
+## Cable management
+
+Each rack has its own **Cabinet cable management** settings under the **Rack** tab. It's off unless you turn it on:
+
+- **Left side / Right side:** rings, finger duct or a cable tray in the cabinet's side space.
+- **Rear cable bars:** for leads to kit at the back.
+- With it on, new leads route themselves neatly: through a cable manager between the two ports when there is one,
+  otherwise out to a side and along it. Leads between the front and the back go through a brush panel if there is
+  one, or along a side.
+- **Re-route a lead:** click it (or press **Show** in the Leads tab) and drag its dots onto other snap points: the
+  side rings, the fingers of a cable manager, a brush panel. Dots snap into place and the length updates. Press on
+  the lead itself to add a dot; double-click a dot to remove it. **Auto** in the Leads tab puts it back.
+- **Tidy all leads** puts every lead in the rack back on its automatic route.
+- The **Cable management** tick box above the rack shows or hides it all (and the route dots) without changing
+  any routes. Turning a rack's cable management off puts its leads back on the simple routes used before.
+
 ## Printing
 
 Press **Print…** at the top of the page and pick what to print. Each part starts on a new A4 page;
 choose "Save as PDF" as the printer to get a PDF.
 
-- **Rack drawings** for every rack, with patch leads if you like, and a list of units top to bottom.
+- **Rack drawings** for every rack, with patch leads if you like, and a list of units top to bottom. Racks with
+  kit at the back get a rear drawing too.
 - **Patch lead schedule:** every lead with its number (L001, L002…), from, to, what it feeds, route
   and lead length, a Done column to tick, and the leads to order.
 - **Patch panel port map:** each panel's ports with what they feed, the port label and what they're

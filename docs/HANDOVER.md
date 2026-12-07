@@ -52,6 +52,8 @@ It's a web app for planning an existing comms rack at PG International and fitti
 | `src/static/catalog.js` | The equipment catalogue (UniFi, Meraki, Cisco and general kit), generated. Never edit it by hand. |
 | `scripts/build_catalog.py` | Builds `catalog.js` from `catalog_source.json` (the frozen, fact-checked research) plus `catalog_overrides.json` (hand fixes). `catalog_ids.json` locks every id ever issued. |
 | `scripts/catalog_source_10in.json` | Extra researched 10-inch accessories (patch panels, shelves, blanking, cable managers, PDUs, fans), loaded by the build as more research devices. |
+| `src/static/rack3d.js` | The 3D view (ES module), loaded with `import()` only when 3D is first chosen. Reads `window.RP3D.snapshot()`. |
+| `src/static/vendor/three-0.187.0.min.js` | Three.js r187 (MIT, `vendor/THREE-LICENSE.txt`) plus OrbitControls, bundled into one minified ES module with esbuild. No CDN: works offline and in the exe. |
 | `scripts/check_catalog.mjs` | Checks `catalog.js`: ids, port groups, mounts, and that every port draws inside its unit. Run it after every rebuild. |
 | `src/run.bat` | Creates `.venv`, installs requirements and runs `src/app.py`. |
 | `src/requirements.txt` | flask 3.0.3, waitress 3.0.0 |
@@ -74,10 +76,10 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Shared state** (what's sent to the server):
   ```js
   {
-    racks:   [{id, name, size, std, mm, dep, use}],
-    devices: [{id, type, label, rack, u, status, ports, fit, on, x}],
+    racks:   [{id, name, size, std, mm, dep, use, cm}],
+    devices: [{id, type, label, rack, u, status, ports, fit, on, x, face}],
     key:     [{id, n, c, poe}],
-    leads:   [{id, a:{d,p}, b:{d,p}}]
+    leads:   [{id, n, a:{d,p}, b:{d,p}, via}]
   }
   ```
   - `devices[].u` is the bottom U, and `rack`/`u` are `null` when the unit is in the tray.
@@ -90,6 +92,13 @@ It's a web app for planning an existing comms rack at PG International and fitti
   - `devices[].fit` is how the unit is mounted: `19`, `10` or `'s'` (on a shelf). Unset means the model's first mount.
   - `devices[].on` is the shelf a unit sits on and `x` its distance in mm from the shelf's left edge. Its `rack` and `u`
     are worked out from the shelf (`u` = the U just above the shelf), so the rest of the code treats it like any unit.
+  - `devices[].face` is `'r'` for kit on the rear rails (unset = front). Shelf kit takes its shelf's face. A front and a
+    rear unit may share a U when `depOf(a) + depOf(b) + GAPZ (25 mm) <= useOf(r)`; unknown depth blocks both faces
+    (`fits`, `clash`, `canPlace`, `settle`). Built-in generic kit has typical depths set in the `T` set-up block.
+  - `racks[].cm` = `{on, left, right, rear}` (sides: `none|rings|fingers|tray`). Missing = off.
+  - `leads[].via` = snap-point ids set by hand (`anchors(r)`: side channels `rackId:L12f`/`R12r`, cable manager
+    fingers `devId:m3`, brush panels `devId:b2`). Missing = automatic (`autoVia`). Unknown ids are dropped; if none are
+    left the lead routes itself.
   - Units whose `type` this copy doesn't know (a newer catalogue, or `catalog.js` failed to load) are kept in `S.unk`
     and their leads in `S.unkLeads`, and written back untouched by `dataOf()`. Nothing is dropped.
 - **`normalize()`** validates and migrates any loaded state. Older single-rack saves with `size` get turned into one rack, `r1`. Use it for every load path.
@@ -113,6 +122,15 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Rebuilding the catalogue:** `.venv\Scripts\python -I scripts\build_catalog.py`, then `node scripts\check_catalog.mjs`.
   Never rename or remove an id (saved plans use them). Retire a model with `old` in the overrides instead.
 - **`portGeo(d, p)`** gives a port's rectangle in **millimetres** (x from the left rail across 450 mm, y up from the bottom of the unit, 44.45 mm per U). The same geometry draws the ports (as percentages) and drives the lead estimates, so they always match. Switch ports: 0 to 47 are copper (odd port numbers on the top row), 48 to 51 are SFP. MX: 0 to 7 copper, 8 and 9 SFP.
+- **Routes are 3D** (`endPt` gives x, y, z per port; z = 0 at the front faces, `useOf(r)` at the rear). With cable
+  management off, same-face leads use the simple route below, unchanged from 2.2, so old plans keep their lengths.
+  With it on, `autoVia` picks snap points and `legs` squares the path off; the length is the sum of the 3D legs.
+  `drawLeads` projects the route into the Front or Rear view (`lxpx` mirrors the rear view and puts the side
+  channels in the cabinet's side space). The 3D view draws the same points as tubes.
+- **Views:** `vmode` = `f|r|s|3` (front, rear, side, 3D), remembered in localStorage with `showCM` and the zoom.
+  `rackHTML(r, face)` draws one face with the other face's kit as faded `.behind` blocks; `sideHTML(r)` the depth
+  section. 3D: `show3d`/`stop3d`, `snap3d()` builds the snapshot (racks, units with mm boxes and ports, leads with
+  3D points, trays). Moving things happens only in 2D.
 - **Lead estimate (`leadRoute`):**
   - Up to 4U apart: a direct path, |dy| + |dx|.
   - Further apart: out to the nearer side rail, along it, and back in.

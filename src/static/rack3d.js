@@ -1,0 +1,746 @@
+// rack3d.js: a 3D view of the comms racks, drawn with Three.js.
+// Renders on demand only (no idle animation loop). All sizes are in millimetres.
+//
+// Rack coordinates (per rack): x right across the rail frame from the front-left rail,
+// y up from the bottom of U1, z BACK from the front rail plane. Three.js wants z towards
+// the viewer, so every rack z is negated when placed (front of the rack faces +z).
+import * as THREE from './vendor/three-0.187.0.min.js';
+import { OrbitControls } from './vendor/three-0.187.0.min.js';
+
+const U = 44.45;                 // one rack unit
+const GAP = 60;                  // space between neighbouring cabinets
+const PX_PER_MM = 4;             // face texture resolution
+const PX_PLAIN = 2;              // plain faces (blanks, vents, managers...) need less
+const SHELF_T = 2.5;             // shelf plate thickness
+const SHELF_LIP = 8;             // height of a shelf's front lip
+const TAG_LIFT = 110;            // gap between a cabinet's top and its name tag (keeps the depth-tested tag clear of the top edge)
+const MAX_TEX = 2048;            // widest face texture
+const FONT = '"IBM Plex Sans Condensed", "Arial Narrow", sans-serif';
+const STATUS = { keep: '#8d8c86', maybe: '#f0a81c', remove: '#e0262f', new: '#3aa845' };
+const CYAN = '#3ad1ff';
+const LED = '#2fe3a0';
+// Direction from the target to the camera for each preset.
+const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.36, 0.36, 1] };   // iso kept fairly frontal so the left post hides less of each label
+const ACTIVE = new Set(['switch', 'mx', 'net', 'server', 'ups', 'fibre']);
+const PLAIN = new Set(['blank', 'vent', 'mgr', 'brush', 'shelf']);
+
+/** True if this browser can give us a WebGL2 context (Three.js 0.187 needs WebGL2). */
+export function supported() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2');
+    if (!gl || (gl.isContextLost && gl.isContextLost())) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();   // free the throwaway context
+    return true;
+  } catch { return false; }
+}
+
+// ---------------------------------------------------------------- canvas painting
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h));
+  return c;
+}
+
+/** A line of text on a canvas (rack names, U numbers). */
+function paintText(text, px, fg, bg, weight = 600) {
+  const font = `${weight} ${px}px ${FONT}`;
+  const probe = makeCanvas(2, 2).getContext('2d');
+  probe.font = font;
+  const c = makeCanvas(probe.measureText(text).width + px * 0.9, px * 1.45);
+  const g = c.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, c.width, c.height, c.height * 0.22); g.fill(); }
+  g.font = font; g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, c.width / 2, c.height / 2 + px * 0.05);
+  return c;
+}
+
+/** Soft radial glow used under the current rack. */
+function paintGlow() {
+  const c = makeCanvas(256, 256), g = c.getContext('2d');
+  const r = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+  r.addColorStop(0, 'rgba(58,209,255,.55)'); r.addColorStop(0.55, 'rgba(58,209,255,.12)'); r.addColorStop(1, 'rgba(58,209,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  return c;
+}
+
+// Small seeded random so bristles and the like look the same on every rebuild.
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+/** Ports to draw when the unit has none listed, so faces don't look bare. */
+function defaultPorts(d, w, h) {
+  let n = d === 'patch' ? 24 : d === 'switch' ? (w > 300 ? 24 : 8) : d === 'fibre' ? 12 : (d === 'mx' || d === 'net') ? Math.min(8, Math.floor(w / 30)) : 0;
+  if (!n || h < 14) return [];
+  const pw = d === 'fibre' ? 9 : 12, ph = Math.min(d === 'patch' ? 16 : 10, h * 0.4), pitch = pw + 2.5;
+  while (n > 1 && n * pitch > w * 0.72) n--;
+  const x0 = w - 8 - n * pitch, y = (h - ph) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + i * pitch + (i >= n / 2 && n > 6 ? -3 : 0), y, w: pw, h: ph }));
+}
+
+/**
+ * Paint a unit's faceplate. w, h are the face size in mm; ports are in mm from the
+ * face's bottom-left corner. Returns a canvas at up to 4 px per mm (2 for plain faces).
+ * Nothing here may depend on u.id: identical faces share one cached texture.
+ */
+function paintFace(u, w, h) {
+  const s = Math.min(PLAIN.has(u.draw) ? PX_PLAIN : PX_PER_MM, MAX_TEX / w, MAX_TEX / h);
+  const c = makeCanvas(w * s, h * s), g = c.getContext('2d'), H = c.height;
+  const R = (x, y, rw, rh) => [x * s, H - (y + rh) * s, rw * s, rh * s];   // mm (y up) -> canvas rect
+  const rect = (col, x, y, rw, rh) => { g.fillStyle = col; g.fillRect(...R(x, y, rw, rh)); };
+  const dot = (col, x, y, r) => { g.fillStyle = col; g.beginPath(); g.arc(x * s, H - y * s, r * s, 0, Math.PI * 2); g.fill(); };
+  const d = u.draw;
+
+  // Faceplate: the same dark grey gradient as the 2D view, with a lit top edge.
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#303135'); gr.addColorStop(1, '#1c1d20');
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, H);
+  rect('rgba(255,255,255,.10)', 0, h - 0.7, w, 0.7);
+  rect('rgba(0,0,0,.6)', 0, 0, w, 0.7);
+
+  const ports = (u.ports && u.ports.length) ? u.ports : defaultPorts(d, w, h);
+  const rand = rng([...`${d}|${Math.round(w)}`].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
+
+  if (d === 'mgr') {                     // horizontal manager: fingers over a dark channel
+    rect('#0a0b0d', 3, h * 0.18, w - 6, h * 0.64);
+    const n = Math.max(3, Math.floor(w / 26)), p = (w - 6) / n;
+    for (let i = 0; i < n; i++) rect('#3a3c41', 3 + i * p + p * 0.22, h * 0.1, p * 0.56, h * 0.8);
+  } else if (d === 'brush') {            // brush strip
+    rect('#060708', 3, h * 0.3, w - 6, h * 0.4);
+    g.strokeStyle = '#2c2e33'; g.lineWidth = Math.max(1, 0.25 * s); g.beginPath();
+    for (let x = 4; x < w - 4; x += 0.9) {
+      const y0 = h * 0.3 + rand() * 2, y1 = h * 0.7 - rand() * 2;
+      g.moveTo(x * s, H - y0 * s); g.lineTo((x + rand() - 0.5) * s, H - y1 * s);
+    }
+    g.stroke(); rect('#000', 3, h * 0.495, w - 6, 0.5);
+  } else if (d === 'vent') {             // perforated blank
+    for (let y = 5, row = 0; y < h - 4; y += 3.6, row++)
+      for (let x = 8 + (row % 2) * 1.8; x < w - 8; x += 3.6) dot('#08090b', x, y, 1.05);
+  } else if (d === 'pdu') {              // UK sockets (BS 1363)
+    const n = Math.max(1, Math.floor((w - 30) / 44)), sh = Math.min(h - 8, 32), sw = Math.min(34, sh * 1.05);
+    const x0 = (w - n * 44) / 2 + 5;
+    g.strokeStyle = '#9a9ca2'; g.lineWidth = Math.max(1, 0.6 * s);
+    for (let i = 0; i < n; i++) {
+      const [x, y, rw, rh] = R(x0 + i * 44, (h - sh) / 2, sw, sh);
+      g.fillStyle = '#e7e6e1'; g.beginPath(); g.roundRect(x, y, rw, rh, 2 * s); g.fill();
+      const cx = x0 + i * 44 + sw / 2, cy = h / 2;
+      rect('#1a1b1e', cx - 1.2, cy + sh * 0.12, 2.4, sh * 0.22);           // earth
+      rect('#1a1b1e', cx - sw * 0.33, cy - sh * 0.22, sw * 0.2, 2.2);      // live
+      rect('#1a1b1e', cx + sw * 0.13, cy - sh * 0.22, sw * 0.2, 2.2);      // neutral
+    }
+  } else if (d === 'ups') {              // blank LCD, buttons and a vent grille
+    const lw = Math.min(60, w * 0.18), lh = Math.min(18, h * 0.4);
+    rect('#0b2a36', w * 0.06, (h - lh) / 2, lw, lh);
+    rect('rgba(58,209,255,.10)', w * 0.06 + 1.5, (h - lh) / 2 + 1.5, lw - 3, lh - 3);
+    for (let i = 0; i < 3; i++) dot('#55585e', w * 0.06 + lw + 8 + i * 9, h / 2, 2.4);
+    for (let x = w * 0.45; x < w - 12; x += 5) rect('#101114', x, h * 0.2, 2.2, h * 0.6);
+  } else if (d === 'server') {           // drive bays
+    const rows = h > 60 ? 2 : 1, bh = (h - 8) / rows - 2, bw = Math.min(24, w * 0.12);
+    for (let r = 0; r < rows; r++)
+      for (let x = w * 0.4; x + bw < w - 8; x += bw + 2) {
+        rect('#45484e', x, 4 + r * (bh + 2), bw, bh); rect('#141518', x + 1, 5 + r * (bh + 2), bw - 2, bh - 2);
+        dot('#2a8f6a', x + bw - 3, 4 + r * (bh + 2) + bh - 3, 0.8);
+      }
+  } else if (d === 'blank' || d === 'shelf') {
+    if (w > 100 && h > 10) for (const x of [6, w - 6]) dot('#0e0f11', x, h / 2, 1.6);
+  }
+
+  // Ports: light grey RJ45s, white keystones, darker SFP cages; ones with a lead go cyan.
+  for (const p of ports) {
+    if (!(p.w > 0 && p.h > 0)) continue;
+    if (p.sfp) {
+      rect(p.used ? CYAN : '#6c7077', p.x, p.y, p.w, p.h);
+      rect('#0e0f12', p.x + p.w * 0.12, p.y + p.h * 0.18, p.w * 0.76, p.h * 0.64);
+    } else if (d === 'fibre') {
+      rect(p.used ? CYAN : '#2f6fd6', p.x, p.y, p.w, p.h);
+      rect('#0e0f12', p.x + p.w * 0.18, p.y + p.h * 0.3, p.w * 0.25, p.h * 0.4);
+      rect('#0e0f12', p.x + p.w * 0.57, p.y + p.h * 0.3, p.w * 0.25, p.h * 0.4);
+    } else {
+      rect(p.used ? CYAN : d === 'patch' ? '#ecebe6' : '#b9bcc2', p.x, p.y, p.w, p.h);
+      rect('#141518', p.x + p.w * 0.16, p.y + p.h * 0.14, p.w * 0.68, p.h * 0.56);
+      rect('#141518', p.x + p.w * 0.36, p.y + p.h * 0.66, p.w * 0.28, p.h * 0.16);   // latch notch
+    }
+  }
+
+  if (ACTIVE.has(d) && w > 40 && h > 14) {
+    g.shadowColor = LED; g.shadowBlur = 2.5 * s;
+    dot(LED, w - 5, h - 5, 1.3);
+    g.shadowBlur = 0;
+  }
+
+  const text = String(u.label || u.model || '').trim();
+  if (text) paintLabel(g, text, w, h, s, ports);
+
+  // Status frame on the face, matching the 2D view's colours.
+  const sc = u.status === 'keep' ? null : STATUS[u.status];
+  if (sc) {
+    const lw = Math.max(2, 1.1 * s);
+    g.strokeStyle = sc; g.lineWidth = lw;
+    if (u.status === 'maybe') g.setLineDash([4 * s, 2.5 * s]);
+    g.strokeRect(lw / 2, lw / 2, c.width - lw, H - lw);
+    g.setLineDash([]);
+  }
+  return c;
+}
+
+/** White label on a near-black pill, placed in the widest free gap between ports. */
+function paintLabel(g, text, w, h, s, ports) {
+  let fs = Math.min(h * 0.34, 12);
+  const margin = 3, left = w > 150 ? 9 : margin;    // start a little in from the left post
+  const measure = (t, f) => { g.font = `600 ${f * s}px ${FONT}`; return g.measureText(t).width / s + f * 1.1; };
+  const band = () => [h / 2 - fs * 0.75, h / 2 + fs * 0.75];
+  // Free horizontal gaps in the pill's band.
+  const [b0, b1] = band();
+  const iv = ports.filter(p => p.y < b1 && p.y + p.h > b0).map(p => [p.x - 1.5, p.x + p.w + 1.5]).sort((a, b) => a[0] - b[0]);
+  const gaps = []; let at = left;
+  for (const [a, b] of iv) { if (a > at) gaps.push([at, a]); at = Math.max(at, b); }
+  if (w - margin > at) gaps.push([at, w - margin]);
+  let pw = measure(text, fs);
+  let gap = gaps.find(([a, b]) => b - a >= pw) || gaps.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+  if (!gap || gap[1] - gap[0] < pw * 0.5) gap = [left, w - margin];       // no room: sit over the ports
+  const room = gap[1] - gap[0];
+  if (pw > room) { fs = Math.max(Math.min(4, fs), fs * room / pw); pw = measure(text, fs); }
+  while (pw > room && text.length > 2) { text = text.slice(0, -2) + '…'; pw = measure(text, fs); }
+  const ph = fs * 1.5, x = gap[0], y = (h - ph) / 2;
+  g.fillStyle = 'rgba(8,9,11,.92)';
+  g.beginPath(); g.roundRect(x * s, (h - y - ph) * s, Math.min(pw, room) * s, ph * s, ph * s / 2); g.fill();
+  g.fillStyle = '#f4f4f0'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.font = `600 ${fs * s}px ${FONT}`;
+  g.fillText(text, (x + fs * 0.55) * s, (h / 2) * s + fs * 0.06 * s);
+}
+
+// ---------------------------------------------------------------- geometry helpers
+
+/** Rack sizes with sensible fallbacks; doors and plinth follow the brief. */
+function rackDims(r) {
+  const rw = r.rw > 0 ? r.rw : (Number(r.std) === 10 ? 236 : 450);
+  const W = Math.max(Number(r.mm) || 0, rw + 60);
+  const use = r.use > 0 ? r.use : 600;
+  const dep = Math.max(Number(r.dep) || 0, use + 100);
+  const top = r.size * U;
+  return { rw, W, use, dep, top, xL: rw / 2 - W / 2, xR: rw / 2 + W / 2, yB: -60, yT: top + 70, zF: -45, zR: dep - 45 };
+}
+
+/** Cable management parts as boxes [x0,x1,y0,y1,z0,z1]: metal and black plastic. */
+function trayParts(t) {
+  const out = { metal: [], plastic: [] };
+  // One bad tray must not poison the rack's instanced mesh with NaN matrices.
+  if (![t.x, t.w, t.y0, t.y1, t.z, t.d].every(Number.isFinite) || !(t.w > 0 && t.d > 0)) return out;
+  const x0 = t.x, x1 = t.x + t.w, z0 = t.z, z1 = t.z + t.d;
+  let y0 = Math.min(t.y0, t.y1), y1 = Math.max(t.y0, t.y1);
+  if (t.side === 'B' || t.kind === 'bar') {          // rear lacing bar on two brackets
+    if (y1 - y0 < 6) y1 = y0 + 8;
+    const zm = (z0 + z1) / 2;
+    out.metal.push([x0, x1, y0, y1, zm - 1.5, zm + 1.5], [x0, x0 + 5, y0, y1, z0, z1], [x1 - 5, x1, y0, y1, z0, z1]);
+    return out;
+  }
+  if (y1 - y0 < 10) return out;
+  const left = t.side === 'L';
+  const inner = left ? [x1 - 3, x1] : [x0, x0 + 3];          // mounting plate on the rail side
+  const outer = left ? [x0, x0 + 4] : [x1 - 4, x1];
+  if (t.kind === 'rings') {
+    out.plastic.push([...inner, y0, y1, z0, z1]);            // dark backing strip, bright rings
+    for (let y = y0 + U; y < y1 - 5; y += 2 * U)
+      out.metal.push([x0, x1, y, y + 5, z0, z0 + 4], [x0, x1, y, y + 5, z1 - 4, z1], [...outer, y, y + 5, z0, z1]);
+  } else if (t.kind === 'fingers') {
+    out.plastic.push([...inner, y0, y1, z0, z1]);
+    for (let y = y0; y < y1 - 10; y += U)
+      out.plastic.push([x0, x1, y + 7, y + U - 7, z0, z0 + 5], [x0, x1, y + 7, y + U - 7, z1 - 5, z1]);
+  } else {                                                    // trough: a U channel
+    const lip = left ? [x0 + t.w * 0.4, x1] : [x0, x1 - t.w * 0.4];
+    out.plastic.push([...inner, y0, y1, z0, z1], [...lip, y0, y1, z0, z0 + 3], [...lip, y0, y1, z1 - 3, z1]);
+  }
+  return out;
+}
+
+/** Side trays from the rack's cm settings, used when the snapshot lists none for it. */
+function defaultTrays(r, D) {
+  const cm = r.cm || {}, out = [], z = 0, d = Math.min(150, D.use);
+  const add = (side, kind, x0, x1) => { if (kind && kind !== 'none' && x1 - x0 > 15) out.push({ side, kind, x: x0, w: x1 - x0, y0: 0, y1: D.top, z, d }); };
+  add('L', cm.left, D.xL + 14, -20);
+  add('R', cm.right, D.rw + 20, D.xR - 14);
+  if (cm.rear) out.push({ side: 'B', kind: 'bar', x: 0, w: D.rw, y0: D.top / 2, y1: D.top / 2 + 8, z: D.use + 12, d: 16 });
+  return out;
+}
+
+const easeInOut = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+
+// ---------------------------------------------------------------- mount
+
+/**
+ * Mount the 3D view into `el` (an empty div). `bridge.snapshot()` supplies the data and
+ * `bridge.select(id|null)` is called on clicks. opts: { xray, showCM, view }.
+ */
+export function mount(el, bridge, opts = {}) {
+  if (!el || !bridge || typeof bridge.snapshot !== 'function') throw new Error('rack3d.mount needs an element and a bridge with snapshot()');
+  if (!supported()) throw new Error('3D not available');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch { throw new Error('3D not available'); }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);                 // let the page's navy show through
+  const canvas = renderer.domElement;
+  canvas.style.cssText = 'display:block;width:100%;height:100%;outline:none;touch-action:none';
+  el.appendChild(canvas);
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 40, 80000);   // near well above 5 mm so thin faces don't z-fight
+  scene.add(camera);
+  scene.add(new THREE.HemisphereLight(0xdcecff, 0x0b1822, 1.6));
+  // Key light rides with the camera (up and to the left) so every side looks lit.
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  key.position.set(-700, 900, 300); key.target.position.set(0, 0, -1000);
+  camera.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0x7fd8ff, 0.45);
+  rim.position.set(1, 0.6, -1); scene.add(rim);
+
+  const controls = new OrbitControls(camera, canvas);
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 150, maxDistance: 20000, screenSpacePanning: true, maxPolarAngle: Math.PI * 0.56 });
+
+  // Shared geometry: unit cube and plane, scaled per object.
+  const BOX = new THREE.BoxGeometry(1, 1, 1), PLANE = new THREE.PlaneGeometry(1, 1);
+  const shared = new Set([BOX, PLANE]);
+  const std = (color, metalness, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+  const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra });
+  const line = (color, opacity = 1) => new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+  const dashed = color => new THREE.LineDashedMaterial({ color, dashSize: 7, gapSize: 5 });
+  // Pull decals (faces, rail marks) towards the camera in the depth test so they never flicker.
+  const DECAL = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+  const M = {
+    frame: std(0x1b1f24, 0.55, 0.5),
+    rail: std(0x2d3238, 0.65, 0.42),
+    hole: basic(0x06080a),
+    tick: basic(0x9fb3bf, DECAL),
+    panel: std(0x182027, 0.5, 0.55, { transparent: true, opacity: 0.85 }),
+    glass: std(0x5fa9cc, 0.25, 0.08, { transparent: true, opacity: 0.25, depthWrite: false }),
+    body: std(0x2a2b2f, 0.4, 0.5),
+    bodyUnknown: std(0x4a4e57, 0.3, 0.6, { transparent: true, opacity: 0.72 }),
+    metal: std(0x9aa3ad, 0.7, 0.35),
+    plastic: std(0x26282c, 0.1, 0.7),
+    deep: basic(STATUS.remove, { transparent: true, opacity: 0.6, depthWrite: false }),
+    glow: basic(CYAN, { transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending }),
+    cur: line(CYAN, 0.7),
+    edge: { keep: line(0x000000, 0.55), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN) },
+  };
+  const sharedMats = [...Object.values(M).filter(m => m.isMaterial), ...Object.values(M.edge)];
+
+  // Textures are cached across rebuilds by key; ones not used by a rebuild are disposed.
+  const texCache = new Map();
+  let usedTex = new Set();
+  function tex(key, paint) {
+    usedTex.add(key);
+    let t = texCache.get(key);
+    if (!t) {
+      t = new THREE.CanvasTexture(paint());
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+      texCache.set(key, t);
+    }
+    return t;
+  }
+
+  let content = null, buildMats = [], faceMats = [], picks = [], trayGroups = [], rackBoxes = [];
+  let xray = !!opts.xray, showCM = typeof opts.showCM === 'boolean' ? opts.showCM : null, lastSnapCM;
+  let view = VIEWS[opts.view] ? opts.view : 'iso', rackSig = null, curId = null, dead = false, lost = false;
+  let freeCam = false;      // true once the user orbits/zooms/pans away from the last preset
+  let pendingFrame = null;  // framing done while el had no size, redone on the first real resize
+  const bm = m => (buildMats.push(m), m);
+
+  function setBox(o, [x0, x1, y0, y1, z0, z1]) {
+    o.position.set((x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2);
+    o.scale.set(Math.abs(x1 - x0) || 0.01, Math.abs(y1 - y0) || 0.01, Math.abs(z1 - z0) || 0.01);
+    return o;
+  }
+  const boxMesh = (mat, b) => setBox(new THREE.Mesh(BOX, mat), b);
+  const mtx = new THREE.Matrix4(), qi = new THREE.Quaternion(), vp = new THREE.Vector3(), vs = new THREE.Vector3();
+  /** Many boxes with one material as a single instanced draw call. */
+  function boxes(list, mat) {
+    const im = new THREE.InstancedMesh(BOX, mat, Math.max(1, list.length));
+    im.count = list.length;
+    list.forEach(([x0, x1, y0, y1, z0, z1], i) => {
+      vp.set((x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2);
+      vs.set(Math.abs(x1 - x0) || 0.01, Math.abs(y1 - y0) || 0.01, Math.abs(z1 - z0) || 0.01);
+      im.setMatrixAt(i, mtx.compose(vp, qi, vs));
+    });
+    im.instanceMatrix.needsUpdate = true;
+    im.computeBoundingSphere();
+    return im;
+  }
+
+  // ------------------------------------------------------------ cabinet
+
+  function buildCabinet(g, r, D, isCur) {
+    const { rw, xL, xR, yB, yT, zF, zR, use, top } = D;
+    const P = 8, post = 26, zA = zF + 6, zB = zR - 6, yP = yB + 50;
+    const frame = [
+      [xL + 3, xR - 3, yB, yP, zA + 10, zB - 10],                                       // plinth
+      [xL + P, xL + P + post, yP, yT - 6, zA, zA + post], [xR - P - post, xR - P, yP, yT - 6, zA, zA + post],
+      [xL + P, xL + P + post, yP, yT - 6, zB - post, zB], [xR - P - post, xR - P, yP, yT - 6, zB - post, zB],
+      [xL + P, xR - P, yT - 30, yT - 6, zA, zA + post], [xL + P, xR - P, yT - 30, yT - 6, zB - post, zB],
+      [xL + P, xL + P + post, yT - 30, yT - 6, zA, zB], [xR - P - post, xR - P, yT - 30, yT - 6, zA, zB],
+    ];
+    // Beams carrying the rails (top and bottom, front and rear) and side braces between rails.
+    for (const z of [0, use - 20]) frame.push([xL + P, xR - P, top + 8, top + 22, z, z + 20], [xL + P, xR - P, yP, 0, z, z + 20]);
+    for (const x of [-16, rw + 10]) frame.push([x, x + 6, top + 8, top + 22, 0, use], [x, x + 6, yP, 0, 0, use]);
+    g.add(boxes(frame, M.frame));
+
+    const rails = [];
+    for (const [z0, z1, fz0, fz1] of [[0, 3, 0, 22], [use - 3, use, use - 22, use]])
+      rails.push([-16, 0, 0, top, z0, z1], [-16, -13, 0, top, fz0, fz1], [rw, rw + 16, 0, top, z0, z1], [rw + 13, rw + 16, 0, top, fz0, fz1]);
+    g.add(boxes(rails, M.rail));
+
+    // Square mounting holes (3 per U) on the faces of all four rails, ticks every U on the front-left rail.
+    const holes = [], ticks = [];
+    for (let n = 1; n <= r.size; n++) {
+      const b = (n - 1) * U;
+      for (const k of [6.35, 22.225, 38.1]) {
+        const y0 = b + k - 3.5, y1 = b + k + 3.5;
+        if (!(n % 5 === 0 && k === 22.225)) holes.push([-11.5, -4.5, y0, y1, -0.4, 0]);   // number goes here
+        holes.push([rw + 4.5, rw + 11.5, y0, y1, -0.4, 0], [-11.5, -4.5, y0, y1, use, use + 0.4], [rw + 4.5, rw + 11.5, y0, y1, use, use + 0.4]);
+      }
+    }
+    for (let n = 0; n <= r.size; n++) ticks.push([-16, 0, n * U - 0.45, n * U + 0.45, -0.7, -0.4]);
+    g.add(boxes(holes, M.hole), boxes(ticks, M.tick));
+    for (let n = 5; n <= r.size; n += 5) {
+      const m = new THREE.Mesh(PLANE, bm(new THREE.MeshBasicMaterial({ map: tex(`num|${n}`, () => paintText(String(n), 72, '#bfefff', '#11161b')), toneMapped: false, ...DECAL })));
+      m.position.set(-8, (n - 1) * U + U / 2, 0.8); m.scale.set(15, 10.5, 1);
+      g.add(m);
+    }
+
+    // Side panels, top and doors (these fade in x-ray).
+    const panels = [[xL, xL + P, yB + 2, yT - 2, zA, zB], [xR - P, xR, yB + 2, yT - 2, zA, zB], [xL, xR, yT - 6, yT, zF + 2, zR - 2]];
+    const glass = [];
+    const mid = (yP + yT) / 2;
+    const s = Math.min(24, Math.max(10, D.W * 0.03));        // door stile width: slim on small cabinets
+    for (const [z0, z1] of [[zF, zF + 4], [zR - 4, zR]]) {
+      glass.push([xL + 4 + s, xR - 4 - s, yP + 2 + s, yT - 10 - s, z0, z1]);
+      panels.push([xL + 4, xL + 4 + s, yP + 2, yT - 10, z0 - 1, z1 + 1], [xR - 4 - s, xR - 4, yP + 2, yT - 10, z0 - 1, z1 + 1],
+        [xL + 4, xR - 4, yT - 10 - s, yT - 10, z0 - 1, z1 + 1], [xL + 4, xR - 4, yP + 2, yP + 2 + s, z0 - 1, z1 + 1]);
+    }
+    panels.push([xR - 4 - s * 0.75, xR - 4 - s * 0.35, mid - 80, mid + 80, zF - 10, zF - 1]);   // door handle
+    g.add(boxes(panels, M.panel), boxes(glass, M.glass));
+
+    // Floor glow and outline under the current rack, and a name tag above every rack.
+    if (isCur) {
+      const glow = new THREE.Mesh(PLANE, bm(new THREE.MeshBasicMaterial({ map: tex('glow', paintGlow), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+      glow.rotation.x = -Math.PI / 2; glow.position.set(rw / 2, yB + 0.5, -(zF + zR) / 2); glow.scale.set(D.W * 2.2, D.dep * 2, 1);
+      const o = 25, pts = [[xL - o, zF - o], [xR + o, zF - o], [xR + o, zR + o], [xL - o, zR + o]].map(([x, z]) => new THREE.Vector3(x, yB + 1, -z));
+      g.add(glow, new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), M.cur));
+    }
+    const name = `${r.name || r.id}  ·  ${r.size}U ${r.std || ''}${r.std ? '"' : ''}`;
+    const tc = tex(`rack|${name}|${isCur}`, () => paintText(name, 64, isCur ? CYAN : '#9fb0bb', 'rgba(6,18,27,.72)'));
+    // Depth tested, so a nearer cabinet hides the tags behind it; tags float above the tops anyway.
+    const tag = new THREE.Sprite(bm(new THREE.SpriteMaterial({ map: tc, transparent: true, depthWrite: false, toneMapped: false })));
+    const th = Math.max(36, Math.min(60, D.W * 0.08));
+    tag.scale.set(th * tc.image.width / tc.image.height, th, 1);
+    tag.position.set(rw / 2, yT + TAG_LIFT + th / 2, -(zF + zR) / 2);   // centred so it shows from every side
+    g.add(tag);
+  }
+
+  // ------------------------------------------------------------ units
+
+  function buildUnit(e, u, selId) {
+    const { g, D } = e;
+    const x = +u.x || 0, w = +u.w, h = +u.h;
+    let y = +u.y || 0;
+    if (!(w > 0 && h > 0)) return;
+    const onShelf = !!u.onShelf;
+    // Shelf kit given at the shelf's own y (inside its plate) is lifted onto the plate.
+    if (onShelf) for (const s of e.shelves) if (x < s.x1 && x + w > s.x0 && y >= s.y - 0.01 && y < s.y + SHELF_T) y = s.y + SHELF_T;
+    const rear = u.face === 'r';                         // rear-rail kit, and kit on a rear shelf
+    const known = u.d > 0;
+    const dd = known ? +u.d : D.use * 0.6;
+    // Shelf kit starts just behind the shelf's lip (front, or rear for a rear shelf), so the two faces never share a plane.
+    const z0 = onShelf ? (rear ? D.use - 3 - dd : 3) : rear ? D.use - dd : 0, z1 = onShelf ? (rear ? D.use - 3 : 3 + dd) : rear ? D.use : dd;
+    const sel = !!u.sel || (selId != null && u.id === selId);
+    const shelf = u.draw === 'shelf';
+    const fh = shelf ? Math.min(h, SHELF_LIP) : h;      // a shelf shows only its front lip
+    const parts = [];
+    // A shelf's plate sits at the top of its U: the kit on it takes the U above (as in the 2D views).
+    const yf = shelf ? y + h - fh : y;
+    if (shelf) {
+      const t = SHELF_T, yt = y + h, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
+      parts.push([x, x + w, yt - t, yt, z0, z1], [x, x + w, yf, yt, zl, zl + t], [x, x + w, yt - fh * 0.6, yt, zb, zb + t],
+        [x, x + t, yt - 8, yt, z0, z1], [x + w - t, x + w, yt - 8, yt, z0, z1]);
+    } else parts.push([x, x + w, y, y + h, z0, z1]);
+    for (const b of parts) {
+      const m = boxMesh(known ? M.body : M.bodyUnknown, b);
+      m.userData.unitId = u.id; g.add(m); picks.push(m);
+    }
+
+    // Faceplate texture on a plane just proud of the mounting face.
+    // Keyed by what is painted (not the unit id), so identical blanks, vents etc. share one texture.
+    const key = `face|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+      (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
+    const map = tex(key, () => paintFace(u, w, fh));
+    const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.2, ...DECAL }));
+    faceMats.push(fm);
+    const face = new THREE.Mesh(PLANE, fm);
+    face.position.set(x + w / 2, yf + fh / 2, rear ? -(z1 + 0.4) : -(z0 - 0.4));
+    face.scale.set(w, fh, 1);
+    if (rear) face.rotation.y = Math.PI;               // reads correctly from behind
+    face.userData.unitId = u.id; g.add(face); picks.push(face);
+
+    // Edges: cyan when selected, status colour, dashed when the depth is unknown.
+    const eh = shelf ? fh : h;
+    const tmp = new THREE.BoxGeometry(w, eh, dd);
+    const em = sel ? M.edge.sel : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(tmp), em);
+    tmp.dispose();
+    lines.position.set(x + w / 2, yf + eh / 2, -(z0 + z1) / 2);
+    if (lines.material.isLineDashedMaterial) lines.computeLineDistances();
+    g.add(lines);
+    if (sel) g.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
+    // Too deep: a red plate at the far end of the unit.
+    if (u.deep) {
+      const zb = rear ? z0 : z1;
+      g.add(boxMesh(M.deep, [x - 1, x + w + 1, yf - 1, yf + eh + 1, zb - 1.5, zb + 1.5]));
+    }
+  }
+
+  // ------------------------------------------------------------ build
+
+  function teardown() {
+    if (!content) return;
+    scene.remove(content);
+    content.traverse(o => {
+      if (o.isInstancedMesh) o.dispose();
+      if (o.geometry && !shared.has(o.geometry) && !o.isSprite) o.geometry.dispose();
+    });
+    for (const m of buildMats) m.dispose();
+    buildMats = []; faceMats = []; picks = []; trayGroups = []; rackBoxes = []; content = null;
+  }
+
+  function build() {
+    const snap = bridge.snapshot() || {};
+    teardown();
+    usedTex = new Set();
+    content = new THREE.Group();
+    scene.add(content);
+    if (typeof snap.showCM === 'boolean' && snap.showCM !== lastSnapCM) showCM = snap.showCM;
+    lastSnapCM = snap.showCM;
+    if (showCM == null) showCM = true;
+    curId = snap.cur;
+
+    const racks = (snap.racks || []).filter(r => r && r.size > 0);
+    const byId = new Map();
+    let cursor = 0, maxDep = 0;
+    for (const r of racks) {
+      const D = rackDims(r), g = new THREE.Group();
+      g.position.x = cursor - D.xL;                     // cabinets side by side, left to right
+      content.add(g);
+      byId.set(r.id, { g, r, D, shelves: [] });
+      rackBoxes.push({ id: r.id, box: new THREE.Box3(new THREE.Vector3(cursor, D.yB, -D.zR), new THREE.Vector3(cursor + D.W, D.yT + TAG_LIFT + 60, -D.zF)) });   // framing includes the name tag
+      buildCabinet(g, r, D, r.id === snap.cur);
+      cursor += D.W + GAP; maxDep = Math.max(maxDep, D.dep);
+    }
+
+    for (const u of snap.units || []) {
+      const e = u?.draw === 'shelf' && byId.get(u.rack), x = +u.x || 0;
+      if (e && u.w > 0) e.shelves.push({ x0: x, x1: x + +u.w, y: (+u.y || 0) + (+u.h || 0) - SHELF_T });   // the plate, at the top of its U
+    }
+    for (const u of snap.units || []) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
+
+    // Leads: tubes along a low-tension Catmull-Rom curve, so corners are rounded but tight.
+    const leadMats = new Map();
+    for (const l of snap.leads || []) {
+      const e = byId.get(l?.rack); if (!e) continue;
+      const pts = [];
+      for (const p of l.pts || []) {
+        if (!Array.isArray(p) || p.length < 3 || !p.every(Number.isFinite)) continue;
+        const v = new THREE.Vector3(p[0], p[1], -p[2]);
+        if (!pts.length || pts[pts.length - 1].distanceTo(v) > 0.5) pts.push(v);
+      }
+      if (pts.length < 2) continue;
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.15);
+      const segs = Math.round(Math.min(600, Math.max(12, curve.getLength() / 5)));
+      const col = /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#3ad1ff';
+      if (!leadMats.has(col)) leadMats.set(col, bm(std(col, 0.05, 0.32)));
+      e.g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 3, 8, false), leadMats.get(col)));
+    }
+
+    // Cable management, grouped per rack so it can be hidden in one go.
+    const traysByRack = new Map();
+    for (const t of snap.trays || []) { if (!traysByRack.has(t?.rack)) traysByRack.set(t?.rack, []); traysByRack.get(t?.rack).push(t); }
+    for (const { g, r, D } of byId.values()) {
+      if (!r.cm?.on) continue;
+      const list = traysByRack.get(r.id) || defaultTrays(r, D);
+      const metal = [], plastic = [];
+      for (const t of list) { const p = trayParts(t); metal.push(...p.metal); plastic.push(...p.plastic); }
+      const grp = new THREE.Group();
+      if (metal.length) grp.add(boxes(metal, M.metal));
+      if (plastic.length) grp.add(boxes(plastic, M.plastic));
+      g.add(grp); trayGroups.push(grp);
+    }
+
+    // Faint floor grid for a sense of scale.
+    if (racks.length) {
+      const size = Math.ceil((Math.max(cursor, maxDep) + 3000) / 500) * 500;
+      const grid = new THREE.GridHelper(size, size / 250, 0x1d6a8e, 0x10324a);
+      Object.assign(grid.material, { transparent: true, opacity: 0.32, depthWrite: false });
+      bm(grid.material);
+      grid.position.set((cursor - GAP) / 2, -61, -(maxDep / 2 - 45));
+      content.add(grid);
+    }
+
+    for (const [k, t] of texCache) if (!usedTex.has(k)) { t.dispose(); texCache.delete(k); }
+    applyXray(); applyCM();
+
+    // Keep the camera unless the set of racks (or their sizes) changed.
+    const sig = racks.map(r => [r.id, r.size, r.mm, r.dep, r.use, r.rw].join(',')).join('|');
+    if (rackSig === null) frame(view, [snap.cur], false);
+    else if (sig !== rackSig) frame(view, null, true);
+    rackSig = sig;
+    requestRender();
+  }
+
+  function applyXray() {
+    const set = (m, o, dw) => { m.opacity = o; m.transparent = o < 1; m.depthWrite = dw; m.needsUpdate = true; };
+    set(M.panel, xray ? 0.06 : 0.85, !xray);
+    set(M.glass, xray ? 0.06 : 0.25, false);
+    set(M.body, xray ? 0.55 : 1, !xray);
+    set(M.bodyUnknown, xray ? 0.4 : 0.72, !xray);
+    for (const m of faceMats) set(m, xray ? 0.9 : 1, true);   // labels stay readable
+  }
+  function applyCM() { for (const g of trayGroups) g.visible = !!showCM; }
+
+  // ------------------------------------------------------------ camera
+
+  /** Frame racks (ids, or all when null) from a preset direction. */
+  function frame(name, ids, animate) {
+    view = VIEWS[name] ? name : 'iso';
+    freeCam = false;
+    pendingFrame = (el.clientWidth && el.clientHeight) ? null : { ids };
+    const dir = new THREE.Vector3(...VIEWS[view]).normalize();
+    const box = new THREE.Box3();
+    for (const rb of rackBoxes) if (!ids || ids.includes(rb.id)) box.union(rb.box);
+    if (box.isEmpty()) for (const rb of rackBoxes) box.union(rb.box);
+    if (box.isEmpty()) box.set(new THREE.Vector3(-400, -60, -1000), new THREE.Vector3(400, 2000, 50));
+    const target = box.getCenter(new THREE.Vector3());
+    const right = new THREE.Vector3(0, 1, 0).cross(dir);
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    right.normalize();
+    const up = dir.clone().cross(right).normalize();
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), tanH = tanV * camera.aspect;
+    // Distance so every corner of the box fits inside the view, with a little margin.
+    let dist = 0;
+    for (let i = 0; i < 8; i++) {
+      const c = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(target);
+      const z = c.dot(dir);
+      dist = Math.max(dist, z + Math.abs(c.dot(right)) / tanH, z + Math.abs(c.dot(up)) / tanV);
+    }
+    dist = Math.min(controls.maxDistance, Math.max(controls.minDistance, dist * 1.08));
+    const pos = target.clone().addScaledVector(dir, dist);
+    if (!animate || reduceMotion) { anim = null; camera.position.copy(pos); controls.target.copy(target); controls.update(); requestRender(); return; }
+    // Swing round the target (not straight through the cabinet).
+    const d0 = camera.position.clone().sub(controls.target);
+    anim = { t0: controls.target.clone(), t1: target, r0: d0.length(), r1: dist, q: new THREE.Quaternion().setFromUnitVectors(d0.normalize(), dir), d0, start: performance.now(), ms: 700 };
+    requestRender();
+  }
+  let anim = null;
+  const qtmp = new THREE.Quaternion();
+  function stepAnim() {
+    const k = Math.min(1, (performance.now() - anim.start) / anim.ms), e = easeInOut(k);
+    controls.target.lerpVectors(anim.t0, anim.t1, e);
+    qtmp.identity().slerp(anim.q, e);
+    camera.position.copy(anim.d0).applyQuaternion(qtmp).multiplyScalar(anim.r0 + (anim.r1 - anim.r0) * e).add(controls.target);
+    if (k >= 1) anim = null;
+  }
+
+  // ------------------------------------------------------------ rendering, input, resizing
+
+  let raf = 0;
+  function requestRender() { if (!raf && !dead) raf = requestAnimationFrame(renderFrame); }
+  function renderFrame() {
+    raf = 0;
+    if (dead || lost) return;
+    if (anim) stepAnim();
+    controls.update();                  // with damping this fires 'change' (and so another frame) until it settles
+    renderer.render(scene, camera);
+    if (anim) requestRender();
+  }
+  controls.addEventListener('change', requestRender);
+  controls.addEventListener('start', () => { anim = null; freeCam = true; pendingFrame = null; });
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function hitUnit(ev) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(picks, false)[0];
+    return hit ? hit.object.userData.unitId : null;
+  }
+  let down = null;
+  // Only the primary pointer counts, so a two-finger gesture can't end in a stray click.
+  const onDown = ev => { if (ev.isPrimary !== false) down = ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null; };
+  const onUp = ev => {
+    if (!down || ev.button !== 0 || ev.isPrimary === false) return;
+    const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
+    down = null;
+    if (moved < 5) bridge.select?.(hitUnit(ev));       // a click, not a drag
+  };
+  const onMove = ev => { if (!ev.buttons && ev.pointerType === 'mouse') canvas.style.cursor = hitUnit(ev) != null ? 'pointer' : ''; };
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointermove', onMove);
+  const onLost = ev => { ev.preventDefault(); lost = true; };
+  const onRestored = () => { lost = false; build(); };
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', onRestored);
+
+  function resize() {
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (pendingFrame) frame(view, pendingFrame.ids, false);   // first framing ran at the wrong aspect
+    requestRender();
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(el);
+  resize();
+
+  build();
+
+  // Webfonts may arrive after the first paint: repaint the labels once they do (only if
+  // the font wasn't already loaded, to avoid painting everything twice at start-up).
+  const fontReady = () => { try { return document.fonts.check('600 20px "IBM Plex Sans Condensed"'); } catch { return true; } };
+  if (document.fonts?.load && !fontReady()) {
+    Promise.all([600, 700].map(wt => document.fonts.load(`${wt} 20px "IBM Plex Sans Condensed"`)))
+      .then(f => { if (!dead && f.some(a => a.length)) { for (const t of texCache.values()) t.dispose(); texCache.clear(); build(); } })
+      .catch(() => {});
+  }
+
+  return {
+    update() { if (!dead) build(); },
+    setXray(on) { xray = !!on; applyXray(); requestRender(); },
+    setShowCM(on) { showCM = !!on; applyCM(); requestRender(); },
+    setView(name) { if (!dead) frame(name, null, true); },
+    /** The last preset view, or null once the user has moved the camera freely. */
+    get view() { return freeCam ? null : view; },
+    /** Renderer memory counts, for leak checks. */
+    info() { const m = renderer.info.memory; return { geometries: m.geometries, textures: m.textures, cached: texCache.size, calls: renderer.info.render.calls }; },
+    destroy() {
+      if (dead) return;
+      dead = true;
+      cancelAnimationFrame(raf); raf = 0; anim = null;
+      ro.disconnect();
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+      controls.dispose();
+      teardown();
+      for (const t of texCache.values()) t.dispose();
+      texCache.clear();
+      for (const m of sharedMats) m.dispose();
+      BOX.dispose(); PLANE.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    },
+  };
+}

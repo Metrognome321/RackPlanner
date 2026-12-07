@@ -1,6 +1,10 @@
 # Version 2.3 plan: 3D view, rear mounting and cable management
 
-Researched 7 December 2026. Not built yet.
+Researched 7 December 2026. Built in version 2.3.
+
+**Richard's decisions (7 December 2026):** use Three.js for 3D; build it all in one release (2.3) rather than
+splitting it; move kit and cables in the flat views and use 3D for looking; racks have cable management **off**
+by default. Where this plan says otherwise (phasing into 2.3/2.4/2.5, "on by default"), those decisions win.
 
 RECOMMENDATION FOR VERSION 2.3: 3D VIEW, SEE-THROUGH MODE, BACK-OF-RACK KIT AND CABLE MANAGEMENT
 

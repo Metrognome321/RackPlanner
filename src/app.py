@@ -7,6 +7,7 @@ Run:  RackPlanner.exe, src/run.bat, or:  python src/app.py
 Then open http://<this-laptop-name>:8080 from any machine on the network.
 """
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -19,6 +20,11 @@ import webbrowser
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
+
+# Windows can map .js to text/plain in the registry, and browsers refuse to load JavaScript modules served that way
+# (the 3D view is one), so say what .js files are.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
 
 FROZEN = getattr(sys, "frozen", False)
 # When built as RackPlanner.exe, data lives next to the exe and the page is bundled inside it.
