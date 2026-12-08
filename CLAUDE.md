@@ -52,6 +52,7 @@ A shared web app for planning a comms rack at PG International and fitting new M
 - **2D plugs, strip labels, UPS sockets (v2.6.1).** Flat views draw plugs end-on over their ports (as 3D seen head-on). A patch port's label is written on its label strip, rear jacks show their numbers, and UPS back panels show their sockets (UK model SRT6KRMXLI added). HANDOVER.md has the details.
 
 - **Flat patch panels and 3D re-center (v2.6.2).** Patch panels are planned and drawn as flat keystone panels: `tdep(t)` caps a patch panel's depth at `PANEL_DEP` (40 mm), and every depth read (`depOf`, `deepOf`, side view, 3D snapshot) goes through it, so a panel turned to face into the rack barely sticks out past its rails. The 3D camera bar's Re-center button calls `RP3D.recenter()`, which re-frames the racks along the current camera direction.
+- **3D relief (v2.6.3).** rack3d.js `reliefOf(u,w,h)` turns a unit's face into holes (RJ45 with latch notch, empty SFP/QSFP cages, USB, slots, pin buttons), proud parts (screen glass, LED lenses, buttons) and rack ears (from the face's `ear`, placed outside the 450 mm unit box, over the rails; not for shelf or bracket kit). The face plane gets an `alphaMap` (`paintAlpha`) with the holes punched out, the body's front face is hidden where there are holes, and each hole gets a BackSide cavity box (`cavMat`: plastic/cage walls, gold `paintPins` contacts on the back wall). Cavities, lenses, glass, knobs and ear slots are batched per rack into InstancedMeshes via `boxes()`. Finish colours come from `FIN[face.finish]`.
 
 ## Gotchas
 

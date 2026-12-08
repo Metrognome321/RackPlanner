@@ -141,6 +141,86 @@ function defaultPorts(d, w, h) {
 }
 
 /**
+ * The 3D relief of a face, in face mm (x from the face's left edge, y up from its bottom): openings cut into it
+ * (holes: RJ45 jacks with their latch notch, SFP cages, USB, slots, pinholes, rack-ear slots), and parts that stand
+ * proud (glass over screens, buttons, LED lenses). Each hole gets a real cavity behind the face, so a port reads as
+ * a socket you can see into rather than a painted rectangle. Uses the same geometry as faces.js draws, so the
+ * painted rim lines up with the opening.
+ */
+function reliefOf(u, w, h) {
+  const out = { holes: [], lens: [], glass: [], knobs: [], earL: 0, earR: 0 };
+  const hole = (x, y, hw, hh, kind, dep, pins) => { if (hw > 0.4 && hh > 0.4) out.holes.push({ x, y, w: hw, h: hh, kind, dep, pins: pins || '' }); };
+  // An RJ45 opening: wider than tall (on its side when the jack is turned), the latch notch on the tab side and the
+  // contacts opposite it (pins 'b' bottom, 't' top).
+  const rj = (x, y, jw, jh, tab, dep = 12) => {
+    const side = tab === 'left', ow = side ? jw * 0.62 : jw * 0.74, oh = side ? jh * 0.74 : jh * 0.62;
+    const ox = x + (jw - ow) / 2, oy = y + (jh - oh) / 2 + (side ? 0 : (tab === 'up' ? -1 : 1) * jh * 0.04);
+    hole(ox, oy, ow, oh, 'rj', dep, side ? '' : tab === 'up' ? 'b' : 't');
+    const nw = (side ? oh : ow) * 0.38, nh = (side ? jw : jh) * 0.13;
+    if (side) hole(ox - nh + 0.05, oy + (oh - nw) / 2, nh, nw, 'rj', dep);
+    else if (tab === 'up') hole(ox + (ow - nw) / 2, oy + oh - 0.05, nw, nh, 'rj', dep);
+    else hole(ox + (ow - nw) / 2, oy - nh + 0.05, nw, nh, 'rj', dep);
+  };
+  const FS = typeof window !== 'undefined' && window.RACK_FACES && u.faceId && window.RACK_FACES[u.faceId];
+  const used = new Set((u.ports || []).filter(p => p.used).map(p => p.i));
+  if (FS && u.fbox) {
+    const b = u.fbox, k = b.s, X = v => b.x0 + v * k, Y = v => b.y0 + v * k;
+    for (const e of FS.els || []) {
+      if (e.rear) continue;                               // on the back panel, not this face
+      const x = X(e.x), y = Y(e.y), ew = e.w * k, eh = e.h * k;
+      if (e.k === 'port') {
+        if (e.kind === 'rj') rj(x, y, ew, eh, e.tab);
+        else if (!used.has(e.i)) {                        // an empty cage (a module in it stays painted)
+          const side = e.tab === 'left', ix = (side ? 1.2 : 0.95) * k, iy = (side ? 0.95 : 1.15) * k;
+          hole(x + ix, y + iy, ew - 2 * ix, eh - 2 * iy, 'sfp', e.kind === 'qsfp' ? 26 : 22);
+        }
+      } else if (e.k === 'console' || e.k === 'jack') rj(x, y, ew, eh, e.tab || 'up');
+      else if (e.k === 'usb') hole(x, y, ew, eh, 'usb', 8);
+      else if (e.k === 'slot') hole(x, y, ew, eh, 'slot', 3);
+      else if (e.k === 'button') { if (e.shape === 'pin') hole(x, y, ew, eh, 'slot', 2.5); else out.knobs.push({ x, y, w: ew, h: eh, t: 1.4 }); }
+      else if (e.k === 'led') out.lens.push({ x, y, w: ew, h: eh, t: 0.9 });
+      else if (e.k === 'screen') out.glass.push({ x, y, w: ew, h: eh, t: 0.6 });
+    }
+    // Rack ears: flanges either side of the face (fw excludes them), reaching out over the rails. Only for a face
+    // drawn at its real size across the rack opening, not kit shrunk onto a shelf or a bracket.
+    const ek = (+FS.ear || 0) * k;
+    if (ek > 4 && !u.onShelf && k > 0.98 && FS.fw * k > w * 0.9) { out.earL = out.earR = ek; out.fx0 = b.x0; out.fx1 = b.x0 + FS.fw * k; }
+    return out;
+  }
+  // Kit without a researched face: the ports paintFace draws.
+  const d = u.draw, ports = (u.ports && u.ports.length) ? u.ports : defaultPorts(d, w, h);
+  for (const p of ports) {
+    if (!(p.w > 0 && p.h > 0)) continue;
+    if (p.sfp) { if (!p.used) hole(p.x + p.w * 0.12, p.y + p.h * 0.18, p.w * 0.76, p.h * 0.64, 'sfp', 22); }
+    else if (d === 'fibre') { hole(p.x + p.w * 0.18, p.y + p.h * 0.3, p.w * 0.25, p.h * 0.4, 'slot', 6); hole(p.x + p.w * 0.57, p.y + p.h * 0.3, p.w * 0.25, p.h * 0.4, 'slot', 6); }
+    else { hole(p.x + p.w * 0.16, p.y + p.h * 0.14, p.w * 0.68, p.h * 0.56, 'rj', 12, 'b'); hole(p.x + p.w * 0.36, p.y + p.h * 0.66, p.w * 0.28, p.h * 0.16, 'rj', 12); }
+  }
+  if (d === 'ups') { const lw = Math.min(60, w * 0.18), lh = Math.min(18, h * 0.4); out.glass.push({ x: w * 0.06, y: (h - lh) / 2, w: lw, h: lh, t: 0.6 }); }
+  return out;
+}
+
+/** The face's alpha: white, with the openings punched out (alphaTest drops them, showing the cavity behind). */
+function paintAlpha(u, w, h, holes) {
+  const s = Math.min(PLAIN.has(u.draw) ? PX_PLAIN : PX_PER_MM, MAX_TEX / w, MAX_TEX / h);
+  const c = makeCanvas(w * s, h * s), g = c.getContext('2d'), H = c.height;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, H);
+  g.fillStyle = '#000';
+  for (const o of holes) {
+    const r = o.kind === 'ear' || o.kind === 'usb' ? Math.min(o.w, o.h) / 2 * s : o.kind === 'slot' ? Math.min(o.w, o.h) / 2 * s : 0.3 * s;
+    g.beginPath(); g.roundRect(o.x * s, H - (o.y + o.h) * s, o.w * s, o.h * s, r); g.fill();
+  }
+  return c;
+}
+
+/** An RJ45's back wall: the 8 gold contacts along one edge ('b' bottom or 't' top). */
+function paintPins(edge) {
+  const c = makeCanvas(64, 40), g = c.getContext('2d');
+  g.fillStyle = '#0b0d10'; g.fillRect(0, 0, 64, 40);
+  if (edge) { g.fillStyle = '#c9a54a'; for (let i = 0; i < 8; i++) g.fillRect(9 + i * 6.2, edge === 'b' ? 27 : 4, 2.4, 9); }
+  return c;
+}
+
+/**
  * Paint a unit's faceplate. w, h are the face size in mm; ports are in mm from the
  * face's bottom-left corner. Returns a canvas at up to 4 px per mm (2 for plain faces).
  * Nothing here may depend on u.id: identical faces share one cached texture.
@@ -427,7 +507,35 @@ export function mount(el, bridge, opts = {}) {
     cur: line(CYAN, 0.7),
     edge: { keep: line(0x000000, 0.55), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN) },
   };
-  const sharedMats = [...Object.values(M).filter(m => m.isMaterial), ...Object.values(M.edge)];
+  // Bodies in the kit's own finish (faces.js), and the relief: cavity walls, lenses, glass, buttons.
+  const FIN = { silver: std(0xb7bdc4, 0.62, 0.36), white: std(0xe6e8eb, 0.04, 0.5), black: std(0x26292d, 0.35, 0.48), darkgrey: std(0x4b5056, 0.45, 0.44) };
+  const R = {
+    none: new THREE.MeshBasicMaterial({ visible: false }),
+    plastic: std(0x111316, 0.05, 0.85, { side: THREE.BackSide }),
+    cage: std(0x8d949c, 0.85, 0.32, { side: THREE.BackSide }),
+    dark: std(0x050607, 0, 0.95, { side: THREE.BackSide }),
+    lens: std(0xffffff, 0, 0.08, { transparent: true, opacity: 0.2 }),
+    glass: std(0x9fd8f0, 0.1, 0.04, { transparent: true, opacity: 0.2, depthWrite: false }),
+    knob: std(0x3a3f45, 0.3, 0.5),
+    slot: std(0x0b0c0e, 0, 0.9),
+  };
+  const pinTex = {};
+  for (const k of ['b', 't']) { const t = new THREE.CanvasTexture(paintPins(k)); t.colorSpace = THREE.SRGBColorSpace; pinTex[k] = t; R['pins' + k] = std(0xffffff, 0.3, 0.6, { map: t, side: THREE.BackSide }); }
+  // A cavity is a box seen from inside (BackSide). Its walls by kind; the back wall (the face further from the
+  // viewer: -z for kit facing the front, +z for kit facing the rear) carries the contacts.
+  const cavMats = new Map();
+  function cavMat(kind, rearFacing, pins) {
+    const key = kind + '|' + rearFacing + '|' + pins;
+    if (!cavMats.has(key)) {
+      const wall = kind === 'sfp' || kind === 'usb' ? R.cage : kind === 'rj' ? R.plastic : R.dark;
+      const back = kind === 'rj' && pins ? R['pins' + pins] : R.dark;
+      const a = [wall, wall, wall, wall, wall, wall];
+      a[rearFacing ? 4 : 5] = back;
+      cavMats.set(key, a);
+    }
+    return cavMats.get(key);
+  }
+  const sharedMats = [...Object.values(M).filter(m => m.isMaterial), ...Object.values(M.edge), ...Object.values(FIN), ...Object.values(R)];
 
   // Textures are cached across rebuilds by key; ones not used by a rebuild are disposed.
   const texCache = new Map();
@@ -564,14 +672,34 @@ export function mount(el, bridge, opts = {}) {
     const parts = [];
     // A shelf's plate sits at the bottom of its U and its kit stands on it, inside the shelf's own U (as in 2D).
     const yf = y;
+    const FS = typeof window !== 'undefined' && window.RACK_FACES && u.faceId && window.RACK_FACES[u.faceId];
+    const rel = shelf ? null : reliefOf(u, w, fh);
+    const bodyMat = !known ? M.bodyUnknown : (FS && FIN[FS.finish]) || M.body;
+    const fz = lookR ? z1 : z0;                          // the plane of the face, in depth from the front rails
+    const toXr = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
     if (shelf) {
       const t = SHELF_T, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
       parts.push([x, x + w, y, y + t, z0, z1], [x, x + w, y, y + fh, zl, zl + t], [x, x + w, y, y + fh * 0.6, zb, zb + t],
         [x, x + t, y, y + 8, z0, z1], [x + w - t, x + w, y, y + 8, z0, z1]);
     } else parts.push([x, x + w, y, y + h, z0, z1]);
+    // where the face has openings, the body's own front is left off so the cavities behind them show
+    const cut = rel && rel.holes.length ? (() => { const a = Array(6).fill(bodyMat); a[lookR ? 5 : 4] = R.none; return a; })() : null;
     for (const b of parts) {
-      const m = boxMesh(known ? M.body : M.bodyUnknown, b);
+      const m = cut ? setBox(new THREE.Mesh(BOX, cut), b) : boxMesh(bodyMat, b);
       m.userData.unitId = u.id; g.add(m); picks.push(m);
+    }
+    // Rack ears: plates over the rails either side of the face, in its finish, with two mounting slots per U.
+    if (rel && rel.earL && !u.ears) {
+      const zA = lookR ? fz : fz - 2.5, zB = lookR ? fz + 2.5 : fz, zs = lookR ? [zB, zB + 0.3] : [zA - 0.3, zA];
+      const sw = Math.min(9, rel.earL * 0.45), sh = 6.2, n = Math.max(1, Math.round(h / 44.45));
+      for (const [f0, f1] of [[rel.fx0 - rel.earL, rel.fx0], [rel.fx1, rel.fx1 + rel.earR]]) {
+        const X0 = toXr(f0, f1 - f0), X1 = X0 + (f1 - f0);
+        const m = boxMesh(bodyMat, [X0, X1, y, y + h, zA, zB]);
+        m.userData.unitId = u.id; g.add(m); picks.push(m);
+        const sx = (X0 + X1) / 2 + (X0 < x ? -1 : 1) * (f1 - f0) * 0.12;   // slots sit towards the outer edge
+        for (let i = 0; i < n; i++) for (const yy of [6.35, 38.1])
+          e.slots.push([sx - sw / 2, sx + sw / 2, y + i * 44.45 + yy - sh / 2, y + i * 44.45 + yy + sh / 2, zs[0], zs[1]]);
+      }
     }
     // Kit on a rack kit, bracket or custom ears: a black plate fills the rest of the rack width (and height) around it.
     if (u.ears && !shelf) {
@@ -591,6 +719,18 @@ export function mount(el, bridge, opts = {}) {
     const map = tex(key, () => paintFace(u, w, fh));
     const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.2, ...DECAL }));
     faceMats.push(fm);
+    if (rel && rel.holes.length) {
+      fm.alphaMap = tex('alpha|' + key, () => paintAlpha(u, w, fh, rel.holes));
+      fm.alphaTest = 0.5;
+      // Cavities and proud parts, in rack mm. Face x runs right to left on kit facing the rear (it's seen from behind).
+      const toX = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
+      for (const o of rel.holes) {
+        const X0 = toX(o.x, o.w), k2 = o.kind + '|' + (lookR ? 1 : 0) + '|' + o.pins;
+        (e.cav.get(k2) || e.cav.set(k2, []).get(k2)).push([X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz - o.dep : fz, lookR ? fz : fz + o.dep]);
+      }
+    }
+    if (rel) for (const [list, dst] of [[rel.lens, e.lens], [rel.glass, e.glass], [rel.knobs, e.knobs]])
+      for (const o of list) { const X0 = toXr(o.x, o.w); dst.push([X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz + 0.4 : fz - 0.4 - o.t, lookR ? fz + 0.4 + o.t : fz - 0.4]); }
     const face = new THREE.Mesh(PLANE, fm);
     face.position.set(x + w / 2, yf + fh / 2, lookR ? -(z1 + 0.4) : -(z0 - 0.4));
     face.scale.set(w, fh, 1);
@@ -646,7 +786,7 @@ export function mount(el, bridge, opts = {}) {
       const D = rackDims(r), g = new THREE.Group();
       g.position.x = cursor - D.xL;                     // cabinets side by side, left to right
       content.add(g);
-      byId.set(r.id, { g, r, D, shelves: [] });
+      byId.set(r.id, { g, r, D, shelves: [], cav: new Map(), lens: [], glass: [], knobs: [], slots: [] });
       rackBoxes.push({ id: r.id, box: new THREE.Box3(new THREE.Vector3(cursor, D.yB, -D.zR), new THREE.Vector3(cursor + D.W, D.yT + TAG_LIFT + 60, -D.zF)) });   // framing includes the name tag
       buildCabinet(g, r, D, r.id === snap.cur);
       cursor += D.W + GAP; maxDep = Math.max(maxDep, D.dep);
@@ -657,6 +797,14 @@ export function mount(el, bridge, opts = {}) {
       if (e && u.w > 0) e.shelves.push({ x0: x, x1: x + +u.w, y: +u.y || 0 });   // the plate, at the bottom of its U
     }
     for (const u of snap.units || []) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
+    // The relief, one instanced draw per kind of cavity and per proud part, per rack.
+    for (const e of byId.values()) {
+      for (const [k, list] of e.cav) { const [kind, rf, pins] = k.split('|'); e.g.add(boxes(list, cavMat(kind, rf === '1', pins))); }
+      if (e.lens.length) e.g.add(boxes(e.lens, R.lens));
+      if (e.glass.length) e.g.add(boxes(e.glass, R.glass));
+      if (e.knobs.length) e.g.add(boxes(e.knobs, R.knob));
+      if (e.slots.length) e.g.add(boxes(e.slots, R.slot));
+    }
 
     // Leads: tubes along the route with every corner rounded like a real cable (see leadCurve).
     const leadMats = new Map();
@@ -717,6 +865,7 @@ export function mount(el, bridge, opts = {}) {
     set(M.panel, xray ? 0.06 : 0.85, !xray);
     set(M.glass, xray ? 0.06 : 0.25, false);
     set(M.body, xray ? 0.55 : 1, !xray);
+    for (const m of Object.values(FIN)) set(m, xray ? 0.55 : 1, !xray);
     set(M.bodyUnknown, xray ? 0.4 : 0.72, !xray);
     for (const m of faceMats) set(m, xray ? 0.9 : 1, true);   // labels stay readable
   }
@@ -890,6 +1039,7 @@ export function mount(el, bridge, opts = {}) {
       for (const t of texCache.values()) t.dispose();
       texCache.clear();
       for (const m of sharedMats) m.dispose();
+      for (const t of Object.values(pinTex)) t.dispose();
       BOX.dispose(); PLANE.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

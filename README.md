@@ -125,6 +125,9 @@ bays and UPS panels. About 110 UniFi models have their own drawing; everything e
 - Each unit's name goes in the first blank area it fits, beside or above the ports, so it doesn't cover them. As
   you zoom it moves to wherever it fits. If there's little room, the New/Remove tag is dropped (the coloured
   border still shows it). In 3D the names are small and kept off the ports, screens and lights.
+- In 3D the kit is modelled, not just painted: RJ45 jacks and SFP cages are real openings you can see into (with
+  the contacts at the back), screens sit under glass, buttons and lights stand proud, and rack-mount kit has its
+  ears over the rails in its own finish, with the mounting slots.
 
 Patch panels and PDUs of any brand are drawn the same way, to scale, in the front, rear, 3D and printed views:
 

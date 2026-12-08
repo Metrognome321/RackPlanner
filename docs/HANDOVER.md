@@ -233,6 +233,13 @@ It's a web app for planning an existing comms rack at PG International and fitti
   depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
 - **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
   come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
+- **3D relief (2.6.3):** `reliefOf()` in rack3d.js reads the same face elements faces.js paints (or the generic
+  port boxes) and returns holes, proud parts and ear widths. Holes are punched out of the face texture with an
+  `alphaMap` (alphaTest 0.5) and backed by cavity boxes drawn BackSide, so they vanish in X-ray from outside; walls
+  by kind (`cavMat`), gold contacts on the back wall for RJ45s. Ears: `FS.ear` mm either side of the face, outside
+  the 450 mm unit box over the rails, 2.5 mm plates in the body finish with two dark slots per U; skipped for shelf
+  kit, scaled faces and kit with `u.ears` (brackets). Everything is batched per rack (`e.cav`, `lens`, `glass`,
+  `knobs`, `slots`) into one InstancedMesh per kind. Rear-facing kit mirrors x (`toXr`) and its cavities run +z.
 - **Kit narrower than its rack (2.4.1):** `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a `kit`,
   `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and `baseY(d)`
   lifts it to the middle of its U. `devHTML` draws a black plate with ears and a `.body` `--bwp` wide (its share of
