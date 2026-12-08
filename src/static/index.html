@@ -2092,8 +2092,15 @@ function renderLeads(){
   const sizes=Object.keys(shop).map(Number).sort((x,y)=>x-y);
   $('#shop').innerHTML=sizes.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+sizes.map(z=>`<span><b>${shop[z]}</b> × ${fmtSize(z)}</span>`).join(''):'';
 }
+// the lead already in port b that stops a new lead a->b going in (none for a brush, whose bristles take many cables)
+function busyFor(a,b){const bd=byId(b.d);if(!bd||isBrush(T[bd.type]))return null;
+  const own=leadAt(a.d,a.p),hit=e=>l=>(l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p);
+  const l=(S.leads||[]).find(hit(b));if(l&&l!==own){const o=otherEnd(l,b.d,b.p);return {d:byId(o.d),p:o.p}}
+  return (S.unkLeads||[]).some(hit(b))?{d:null}:null}
 function createLead(a,b,via){
-  if(a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return}
+  if(a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return false}
+  // a port takes one lead: the far end must be free (or already be this lead's other end, when re-planning from a)
+  const busy=busyFor(a,b);if(busy){toast(`${portName(byId(b.d),b.p)} already has a lead${busy.d?` to ${portName(busy.d,busy.p)}`:''}. Remove that lead first, or pick a free port.`);return false}
   // many cables can come through the same bristles: a brush point already in use moves to the nearest free one
   for(const e of [a,b]){const bd=byId(e.d);if(!bd||!isBrush(T[bd.type])||!leadAt(e.d,e.p))continue;
     let best=null;for(let k=0;k<BRUSHN;k++)if(!leadAt(e.d,k)&&!(a.d===b.d&&(k===a.p||k===b.p))&&(best==null||Math.abs(k-e.p)<Math.abs(best-e.p)))best=k;if(best!=null)e.p=best}
@@ -2514,7 +2521,8 @@ function connectRow(cur,lbl){
 function fillConnPorts(sel,id){
   const x=byId(id);if(!x){sel.innerHTML='<option value="">Choose a unit first</option>';sel.disabled=true;return}
   sel.innerHTML='<option value="">Choose a port…</option>'+portsOfDev(x).map(p=>{const l=leadAt(x.id,p),me=pick&&x.id===pick.id&&p===pick.p,o=l&&otherEnd(l,x.id,p),od=o&&byId(o.d);
-    return `<option value="${p}"${me?' disabled':''}>${esc(portName(x,p).slice(x.label.length+1))}${me?' (this port)':od?` · in use, to ${esc(portName(od,o.p))}`:''}</option>`}).join('');
+    const busy=!me&&pick&&!!busyFor({d:pick.id,p:pick.p},{d:x.id,p}),mine=l&&!busy&&!me&&l===leadAt(pick.id,pick.p);
+    return `<option value="${p}"${me||busy||mine?' disabled':''}>${esc(portName(x,p).slice(x.label.length+1))}${me?' (this port)':mine?' (this lead)':busy?(od?` · in use, to ${esc(portName(od,o.p))}`:' · in use'):''}</option>`}).join('');
   sel.disabled=false}
 function openPicker(id,p,x,y){
   const d=byId(id);if(!d)return;
@@ -2730,8 +2738,8 @@ function endDrag(e,cancel){
       if(!leadMode.a)setLeadMode({a:end});
       // port, then a brush panel: the lead goes through it to a port on the other side; the brush again ends it there
       else if(br&&!leadMode.via&&!isBrush(T[byId(leadMode.a.d).type]))setLeadMode({a:leadMode.a,via:end});
-      else if(br&&leadMode.via&&leadMode.via.d===end.d){const a=leadMode.a;setLeadMode(null);createLead(a,end)}
-      else{const a=leadMode.a,v=leadMode.via;setLeadMode(null);createLead(a,end,v)}}
+      else if(br&&leadMode.via&&leadMode.via.d===end.d){const a=leadMode.a;if(createLead(a,end)!==false)setLeadMode(null)}
+      else{const a=leadMode.a,v=leadMode.via;if(createLead(a,end,v)!==false)setLeadMode(null)}}// a busy port keeps lead mode on
     else if(d.id&&leadMode&&leadMode.a&&!leadMode.via&&T[byId(d.id).type].draw==='hook'){// through a cable tidy plate: the hook nearest the click
       const x=byId(d.id),n=hooksOf(x),rc=d.el.getBoundingClientRect();let i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-rc.left)/rc.width*n)));if(viewFace()==='r')i=n-1-i;
       setLeadMode({a:leadMode.a,via:{d:x.id,h:i}})}

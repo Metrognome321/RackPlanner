@@ -312,9 +312,10 @@ the other side of the rack are dashed.
 Press **Plan a lead**, click a patch panel port, then a switch or MX port (or another patch port).
 The lead is drawn on the rack and gets an estimated length, rounded up to a stock size.
 Or click any port and use **Connect to** in its box: choose the unit (any unit with ports, in
-any rack or the tray), then the port, and the lead is made straight away. Ports already in use
-show where they go; picking one moves that lead. On a port that has a lead, the same dropdowns
-move its other end.
+any rack or the tray), then the port, and the lead is made straight away. A port takes one
+lead: ports already in use are greyed out and show where their lead goes, and clicking one while
+planning a lead tells you so and lets you pick another (only a brush panel takes many cables). On a
+port that has a lead, the same dropdowns move its other end.
 The **To order** line totals how many of each length you need. Expand "How the length is
 estimated" in the page to see the assumptions.
 
@@ -352,8 +353,9 @@ open the same settings; the hover card is for a mouse.
 
 The same box connects the port: under **Connect to**, choose any unit with ports, then under **Port** choose
 one of its ports (front, rear jacks or a brush point). The lead is made as soon as you pick the port, with no
-need to press Plan a lead. Ports already in use say where they go, and picking one replaces that lead. If the
-port already has a lead, the box shows where it goes and the dropdowns move its other end.
+need to press Plan a lead. A port takes one lead, so ports already in use are greyed out and say where their lead
+goes; remove that lead first to use one. If the port already has a lead, the box shows where it goes and the
+dropdowns move its other end.
 
 ## Data and backups
 

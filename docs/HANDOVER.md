@@ -236,7 +236,11 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Connect from the port popup (2.6.6):** the port picker's lead section has "Connect to" (every unit with ports,
   grouped by rack, `connectRow`) and "Port" (`fillConnPorts`, from `portsOfDev`: front ports with a `portGeo`, brush
   points, and a patch panel's rear jacks; ports in use say where they go). Choosing the port calls `createLead`
-  straight away (which replaces any lead already on either end), then the popup refreshes and is re-clamped on screen.
+  straight away, then the popup refreshes and is re-clamped on screen.
+- **One lead per port (2.6.7):** `busyFor(a,b)` finds a lead (or an unknown-kit lead) already in the far end b.
+  `createLead` refuses it with a toast and returns false; clicking a busy port in lead mode keeps lead mode on, and
+  the Connect to dropdown disables busy ports. Exceptions: brush points (many cables, moved to a free point as
+  before) and the lead already at the start port a, which a re-plan replaces.
 - **Leads clear the face (2.6.5):** `exitY()` picks the unit edge a lead leaves by (top-half ports over the top,
   bottom-half under the bottom, single rows towards the other end). Every `leadRoute` mode goes port -> stub -> that
   edge before turning sideways, so a lead never runs across the other ports; a Direct lead whose ends leave away from
