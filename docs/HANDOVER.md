@@ -233,6 +233,10 @@ It's a web app for planning an existing comms rack at PG International and fitti
   depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
 - **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
   come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
+- **Connect from the port popup (2.6.6):** the port picker's lead section has "Connect to" (every unit with ports,
+  grouped by rack, `connectRow`) and "Port" (`fillConnPorts`, from `portsOfDev`: front ports with a `portGeo`, brush
+  points, and a patch panel's rear jacks; ports in use say where they go). Choosing the port calls `createLead`
+  straight away (which replaces any lead already on either end), then the popup refreshes and is re-clamped on screen.
 - **Leads clear the face (2.6.5):** `exitY()` picks the unit edge a lead leaves by (top-half ports over the top,
   bottom-half under the bottom, single rows towards the other end). Every `leadRoute` mode goes port -> stub -> that
   edge before turning sideways, so a lead never runs across the other ports; a Direct lead whose ends leave away from

@@ -311,6 +311,10 @@ the other side of the rack are dashed.
 
 Press **Plan a lead**, click a patch panel port, then a switch or MX port (or another patch port).
 The lead is drawn on the rack and gets an estimated length, rounded up to a stock size.
+Or click any port and use **Connect to** in its box: choose the unit (any unit with ports, in
+any rack or the tray), then the port, and the lead is made straight away. Ports already in use
+show where they go; picking one moves that lead. On a port that has a lead, the same dropdowns
+move its other end.
 The **To order** line totals how many of each length you need. Expand "How the length is
 estimated" in the page to see the assumptions.
 

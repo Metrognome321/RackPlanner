@@ -157,7 +157,7 @@ body.leadmode .pa i.bz{background:rgba(58,209,255,.10)}
 .pcard dd{margin:0}
 .pcard .todo{color:var(--may)}
 .pcard .warn{margin-top:6px;color:#ff8a98}
-.pick{position:fixed;z-index:70;width:min(300px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;box-shadow:0 16px 32px -12px #0008;display:grid;gap:10px}
+.pick{position:fixed;z-index:70;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;box-shadow:0 16px 32px -12px #0008;display:grid;gap:10px}
 .pick[hidden]{display:none}
 .ph{font:600 16px "IBM Plex Sans Condensed"}
 .sw8{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -2496,12 +2496,26 @@ function refreshPicker(){
   $('#pick-key').hidden=!isPP;
   const l=leadAt(d.id,pick.p);
   if(l){const o=otherEnd(l,d.id,pick.p),od=byId(o.d),q=leadRoute(l);
-    $('#pick-lead').innerHTML=`<div class="note" style="margin:0">Lead to <b style="color:var(--ink)">${esc(portName(od,o.p))}</b>${q?q.out?` · about ${fmtM(q.est)} in the rack (cable run)`:` · about ${fmtM(q.est)}, use <b style="color:var(--ink)">${fmtSize(q.size)}</b>`:''}</div><div class="tools"><button data-pl="start">Re-plan from here</button><button data-pl="rm" class="danger">Remove lead</button></div>`}
-  else $('#pick-lead').innerHTML='<div class="tools"><button data-pl="start">Plan a lead from this port</button></div>';
+    $('#pick-lead').innerHTML=`<div class="note" style="margin:0">Lead to <b style="color:var(--ink)">${esc(portName(od,o.p))}</b>${q?q.out?` · about ${fmtM(q.est)} in the rack (cable run)`:` · about ${fmtM(q.est)}, use <b style="color:var(--ink)">${fmtSize(q.size)}</b>`:''}</div>${connectRow(d,'Move the other end to')}<div class="tools"><button data-pl="start">Re-plan from here</button><button data-pl="rm" class="danger">Remove lead</button></div>`}
+  else $('#pick-lead').innerHTML=connectRow(d,'Connect to')+'<div class="tools"><button data-pl="start">Plan a lead by clicking</button></div>';
   $('#pick-sw').innerHTML=S.key.map(k=>`<button data-t="${esc(k.id)}" style="--c:${k.c}" aria-pressed="${!!(v&&v.t===k.id)}"><span></span>${esc(k.n)}</button>`).join('');
   $('#pick-note').disabled=false;
   fillPortSet();
 }
+// "Connect to": any unit with ports and any of its ports; choosing the port makes the lead straight away
+function portsOfDev(d){const t=T[d.type],n=nports(t),out=[];
+  for(let p=0;p<n;p++){let ok=true;try{ok=isBrush(t)||!!portGeo(d,p)}catch(e){}if(ok)out.push(p)}
+  if(t.draw==='patch')out.push(...backPorts(d));return out}
+function connectRow(cur,lbl){
+  const ds=S.devices.filter(x=>portsOfDev(x).length),groups=new Map();
+  ds.forEach(x=>{const r=rackOf(x.rack),k=r?r.name:'Not in a rack';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
+  const opts=[...groups].map(([k,xs])=>`<optgroup label="${esc(k)}">${xs.sort((a,b)=>(b.u||0)-(a.u||0)||a.label.localeCompare(b.label)).map(x=>`<option value="${esc(x.id)}">${esc(x.label)}${x.id===cur.id?' (this unit)':` · ${esc(T[x.type].name)}`}</option>`).join('')}</optgroup>`).join('');
+  return `<div class="pset2 pconn"><label class="f">${esc(lbl)}<select data-pc="dev"><option value="">Choose a unit…</option>${opts}</select></label><label class="f">Port<select data-pc="port" disabled><option value="">Choose a unit first</option></select></label></div>`}
+function fillConnPorts(sel,id){
+  const x=byId(id);if(!x){sel.innerHTML='<option value="">Choose a unit first</option>';sel.disabled=true;return}
+  sel.innerHTML='<option value="">Choose a port…</option>'+portsOfDev(x).map(p=>{const l=leadAt(x.id,p),me=pick&&x.id===pick.id&&p===pick.p,o=l&&otherEnd(l,x.id,p),od=o&&byId(o.d);
+    return `<option value="${p}"${me?' disabled':''}>${esc(portName(x,p).slice(x.label.length+1))}${me?' (this port)':od?` · in use, to ${esc(portName(od,o.p))}`:''}</option>`}).join('');
+  sel.disabled=false}
 function openPicker(id,p,x,y){
   const d=byId(id);if(!d)return;
   pick={id,p};const v=(d.ports||{})[pk(p)];
@@ -2509,7 +2523,7 @@ function openPicker(id,p,x,y){
   const el=$('#pick');el.hidden=false;
   const w=el.offsetWidth,h=el.offsetHeight;
   el.style.left=Math.max(12,Math.min(innerWidth-w-12,x+12))+'px';
-  el.style.top=Math.max(12,Math.min(innerHeight-h-12,y+12))+'px';
+  el.style.top=Math.max(12,Math.min(innerHeight-h-12,y+12))+'px';pick.y=y;
   renderRack();renderTray();renderEditor();
   const b=el.querySelector('[aria-pressed=true]')||el.querySelector('button');if(b)b.focus({preventScroll:true});
 }
@@ -2528,6 +2542,11 @@ $('#pick-lead').addEventListener('click',e=>{
   if(b.dataset.pl==='rm'){const l=leadAt(d,p);if(l){snap();S.leads=S.leads.filter(x=>x!==l);closePicker();render();toast('Lead removed')}}
   else{closePicker();setLeadMode({a:{d,p}})}
 });
+$('#pick-lead').addEventListener('change',e=>{
+  const s=e.target.closest('[data-pc]');if(!s||!pick)return;const ps=$('#pick-lead [data-pc=port]');
+  if(s.dataset.pc==='dev'){fillConnPorts(ps,s.value);if(s.value)ps.focus();return}
+  if(s.value==='')return;const b={d:$('#pick-lead [data-pc=dev]').value,p:+s.value},a={d:pick.id,p:pick.p};
+  createLead(a,b);if(pick){refreshPicker();const el=$('#pick');el.style.top=Math.max(12,Math.min(innerHeight-el.offsetHeight-12,(pick.y||0)+12))+'px'}});
 $('#b-lead').onclick=()=>{if(pick)closePicker();setLeadMode({a:null})};
 $('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.id.slice(3))});
 $('.itabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=[...document.querySelectorAll('.itabs [role=tab]')],i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];showTab(n.id.slice(3));n.focus()});
