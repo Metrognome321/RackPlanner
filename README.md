@@ -350,6 +350,11 @@ VLAN, tagged VLANs (e.g. `10,20-30`), PoE (Auto, On or Off, only on ports that c
 speeds that port can do) and notes. Changes save as you type, and Undo puts them back. On a phone, tap a port to
 open the same settings; the hover card is for a mouse.
 
+The same box connects the port: under **Connect to**, choose any unit with ports, then under **Port** choose
+one of its ports (front, rear jacks or a brush point). The lead is made as soon as you pick the port, with no
+need to press Plan a lead. Ports already in use say where they go, and picking one replaces that lead. If the
+port already has a lead, the box shows where it goes and the dropdowns move its other end.
+
 ## Data and backups
 
 The team can keep several rack plans. Pick one, or start a new one, from the plan name at the
