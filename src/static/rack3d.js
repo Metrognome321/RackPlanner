@@ -724,12 +724,12 @@ export function mount(el, bridge, opts = {}) {
 
   // ------------------------------------------------------------ camera
 
-  /** Frame racks (ids, or all when null) from a preset direction. */
-  function frame(name, ids, animate) {
-    view = VIEWS[name] ? name : 'iso';
-    freeCam = false;
+  /** Frame racks (ids, or all when null) from a preset direction, or from `along` (a direction from the target to
+   *  the camera) to re-centre without changing the angle. */
+  function frame(name, ids, animate, along) {
+    if (!along) { view = VIEWS[name] ? name : 'iso'; freeCam = false; }
     pendingFrame = (el.clientWidth && el.clientHeight) ? null : { ids };
-    const dir = new THREE.Vector3(...VIEWS[view]).normalize();
+    const dir = along ? along.clone().normalize() : new THREE.Vector3(...VIEWS[view]).normalize();
     const box = new THREE.Box3();
     for (const rb of rackBoxes) if (!ids || ids.includes(rb.id)) box.union(rb.box);
     if (box.isEmpty()) for (const rb of rackBoxes) box.union(rb.box);
@@ -861,6 +861,13 @@ export function mount(el, bridge, opts = {}) {
     setXray(on) { xray = !!on; applyXray(); requestRender(); },
     setShowCM(on) { showCM = !!on; applyCM(); requestRender(); },
     setView(name) { if (!dead) frame(name, null, true); },
+    /** Bring the racks back to the middle of the view, keeping the angle the user has turned to. */
+    recenter() {
+      if (dead) return;
+      const along = camera.position.clone().sub(controls.target);
+      if (along.lengthSq() < 1e-6) along.set(...VIEWS[view]);
+      frame(view, null, true, along);
+    },
     /** The last preset view, or null once the user has moved the camera freely. */
     get view() { return freeCam ? null : view; },
     /** Renderer memory counts, for leak checks. */

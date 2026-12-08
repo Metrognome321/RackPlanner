@@ -228,6 +228,11 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **UPS sockets (2.6.1):** catalogue UPS units carry `so`/`c19`/`uk` (build_catalog.py, from power-outlet ports);
   `t.bso` → `t.backFace` (`RACK_FACE.make('pdu', …)`, 43 mm strip) drawn along the bottom of the back panel. The
   built-in `ups2` has 4 UK sockets. SRT6KRMXLI is the UK model of the SRT 6 kVA.
+- **Flat patch panels (2.6.2):** `tdep(t)` caps any `patch` draw at `PANEL_DEP` (40 mm, a keystone panel with its
+  jacks); the generic panels' typical depth is that too. `depOf`, `deepOf`, the side view and the 3D snapshot all read
+  depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
+- **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
+  come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
 - **Kit narrower than its rack (2.4.1):** `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a `kit`,
   `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and `baseY(d)`
   lifts it to the middle of its U. `devHTML` draws a black plate with ears and a `.body` `--bwp` wide (its share of

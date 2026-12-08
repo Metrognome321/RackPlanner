@@ -51,6 +51,8 @@ A shared web app for planning a comms rack at PG International and fitting new M
 
 - **2D plugs, strip labels, UPS sockets (v2.6.1).** Flat views draw plugs end-on over their ports (as 3D seen head-on). A patch port's label is written on its label strip, rear jacks show their numbers, and UPS back panels show their sockets (UK model SRT6KRMXLI added). HANDOVER.md has the details.
 
+- **Flat patch panels and 3D re-center (v2.6.2).** Patch panels are planned and drawn as flat keystone panels: `tdep(t)` caps a patch panel's depth at `PANEL_DEP` (40 mm), and every depth read (`depOf`, `deepOf`, side view, 3D snapshot) goes through it, so a panel turned to face into the rack barely sticks out past its rails. The 3D camera bar's Re-center button calls `RP3D.recenter()`, which re-frames the racks along the current camera direction.
+
 ## Gotchas
 
 - **Rolling back:** the README says to copy a history file over `layout.json`, but that lowers the version number. Open browsers poll with `?since=<their version>`, so they get a 204 and keep showing the newer layout until they reload. Their next save also gets a 409, and then they load the rolled-back copy. Tell people to refresh after a rollback.

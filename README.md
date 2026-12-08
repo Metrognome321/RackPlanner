@@ -233,7 +233,7 @@ The buttons above the rack switch the view:
   Drag kit onto the rear view to fit it to the rear rails, for example an ONT on a rear shelf.
 - **Side:** a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
   Striped bars have no depth listed. Click one to select it.
-- **3D:** drag to turn the rack, scroll to zoom in on the spot under the mouse, and use the Angled, Front, Rear, Left and Right buttons.
+- **3D:** drag to turn the rack, scroll to zoom in on the spot under the mouse, and use the Angled, Front, Rear, Left and Right buttons. **Re-center** brings the rack back to the middle of the view without changing the angle.
   **X-ray** makes the cabinet and kit see-through so you can see inside and what's at the back. Click a unit to
   select it. 3D is for looking: move kit and leads in the Front and Rear views. If a computer can't show 3D
   (some remote desktops and older PCs), the app says so and everything else works as normal.
