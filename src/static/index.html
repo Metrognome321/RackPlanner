@@ -1895,6 +1895,11 @@ function legs(P,Q){
   const out=[];let c=[P.x,P.y,P.z];for(const k of o){const i='xyz'.indexOf(k),v=[Q.x,Q.y,Q.z][i];if(c[i]!==v){c=c.slice();c[i]=v;out.push(c)}}
   return out;
 }
+// Where a lead clears its unit's face (2.6.5): a port in the top half goes up over the top edge, one in the bottom
+// half down under the bottom edge, so it never runs across the other ports. A single row goes the way it's heading.
+const EXITC=4;
+function exitY(E,toward){const y0=baseY(E.d),h=frame(E.d).hm,mid=y0+h/2;
+  const up=E.y>mid+0.5?true:E.y<mid-0.5?false:toward>=E.y;return up?y0+h+EXITC:y0-EXITC}
 const plen=pts=>pts.reduce((a,p,i)=>i?a+Math.abs(p[0]-pts[i-1][0])+Math.abs(p[1]-pts[i-1][1])+Math.abs(p[2]-pts[i-1][2]):0,0);
 function leadRoute(l){
   const A=endPt(l.a),B=endPt(l.b);if(!A||!B)return null;
@@ -1907,20 +1912,27 @@ function leadRoute(l){
     if(Array.isArray(l.via)&&(cmOf(r).on||l.via.some(id=>byA[vid(id)]&&byA[vid(id)].pass))){via=l.via.map(vid).filter(id=>byA[id]);hand=true;if(l.via.length&&!via.length){via=null;hand=false}}
     if(!hand)via=A.zone!==B.zone&&passVia(A,B,anc)||autoVia(A,B,r,anc);
     if(via&&via.length){// through snap points: port, a short stub out of it, the points, a stub, port
-      const sa={x:A.x,y:A.y,z:A.zc,stub:1},sb={x:B.x,y:B.y,z:B.zc,stub:1};
-      const seq=[A,sa,...via.map(id=>byA[id]),sb,B];pts=[[A.x,A.y,A.z]];
+      const sa={x:A.x,y:A.y,z:A.zc,stub:1},sb={x:B.x,y:B.y,z:B.zc,stub:1},v0=byA[via[0]],v1=byA[via[via.length-1]];
+      // out of the stub, over or under the unit before heading off (and the same on the way in)
+      const ea={x:A.x,y:exitY(A,v0.y),z:A.zc},eb={x:B.x,y:exitY(B,v1.y),z:B.zc};
+      const seq=[A,sa,ea,...via.map(id=>byA[id]),eb,sb,B];pts=[[A.x,A.y,A.z]];
       for(let i=1;i<seq.length;i++)pts.push(...legs(seq[i-1],seq[i]));
       run=plen(pts);const k=byA[via[0]].kind;
       mode=hand&&via.length===1&&byA[via[0]].pass?`Through ${(byId(byA[via[0]].dev)||{}).label||'the panel'}`:hand?'Set by hand':k==='brush'?'Through the brush panel':k==='hook'?'Through the cable tidy plate':k==='mgr'?'Through the cable manager':`Via the ${byA[via[0]].side==='L'?'left':'right'} ${A.sd!==B.sd?'side, front to back':byA[via[0]].look==='tray'?'cable tray':byA[via[0]].look==='fingers'?'finger duct':'rings'}`;
     }else if(A.sd===B.sd){// the simple route, as before
       const dy=Math.abs(A.y-B.y),z=A.zc;
-      if(dy<=4*MMU){const ym=(A.y+B.y)/2;pts=[[A.x,A.y,A.z],[A.x,ym,z],[B.x,ym,z],[B.x,B.y,B.z]];run=dy+Math.abs(A.x-B.x)+Math.abs(A.z-B.z);mode='Direct'}
-      else{const sl=10,sr=RW(r)-10,sd=(Math.abs(A.x-sl)+Math.abs(B.x-sl))<=(Math.abs(A.x-sr)+Math.abs(B.x-sr))?sl:sr,o=A.y>B.y?-14:14;
-        pts=[[A.x,A.y,A.z],[A.x,A.y+o,z],[sd,A.y+o,z],[sd,B.y-o,z],[B.x,B.y-o,z],[B.x,B.y,B.z]];run=Math.abs(A.x-sd)+Math.abs(B.x-sd)+dy+Math.abs(A.z-B.z);mode=sd===sl?'Via left side':'Via right side'}
+      // straight across at the edge of a face, when both ends leave their faces towards each other (or, on one unit,
+      // the same way); otherwise round by the side, so a lead never crosses the other row of ports
+      const ea=exitY(A,B.y),eb=exitY(B,A.y),same=A.d===B.d,ok=same?(ea>A.y)===(eb>B.y):(ea>A.y)===(B.y>A.y)&&(eb>B.y)===(A.y>B.y);
+      if(dy<=4*MMU&&ok){const ym=same||Math.abs(ea-B.y)<=Math.abs(eb-A.y)?ea:eb;
+        pts=[[A.x,A.y,A.z],[A.x,ym,z],[B.x,ym,z],[B.x,B.y,B.z]];run=plen(pts);mode='Direct'}
+      else{const sl=10,sr=RW(r)-10,sd=(Math.abs(A.x-sl)+Math.abs(B.x-sl))<=(Math.abs(A.x-sr)+Math.abs(B.x-sr))?sl:sr;
+        pts=[[A.x,A.y,A.z],[A.x,ea,z],[sd,ea,z],[sd,eb,z],[B.x,eb,z],[B.x,B.y,B.z]];run=plen(pts);mode=sd===sl?'Via left side':'Via right side'}
       if(via&&!via.length&&hand)mode='Set by hand';
     }else{// front to back without cable management: out to the nearer side inside the rails and through
       const sd=Math.min(A.x,RW(r)-A.x)<=Math.min(B.x,RW(r)-B.x)?(A.x<RW(r)/2?10:RW(r)-10):(B.x<RW(r)/2?10:RW(r)-10),za=A.zc,zb=B.zc;
-      pts=[[A.x,A.y,A.z],[A.x,A.y,za],[sd,A.y,za],[sd,A.y,zb],[sd,B.y,zb],[B.x,B.y,zb],[B.x,B.y,B.z]];run=plen(pts);mode='Front to back'}
+      const ya=exitY(A,B.y),yb=exitY(B,A.y);
+      pts=[[A.x,A.y,A.z],[A.x,A.y,za],[A.x,ya,za],[sd,ya,za],[sd,ya,zb],[sd,yb,zb],[B.x,yb,zb],[B.x,B.y,zb],[B.x,B.y,B.z]];run=plen(pts);mode='Front to back'}
   }
   // a cable in through a brush panel runs on to a device outside the rack: only the part inside is known, and it isn't a stock patch lead
   const direct=!!pts&&pts.length===4&&(mode==='Direct'||!!(via&&!via.length));

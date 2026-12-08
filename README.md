@@ -266,6 +266,8 @@ Each rack has its own **Cabinet cable management** settings under the **Rack** t
 - With it on, new leads route themselves neatly: through a cable manager between the two ports when there is one,
   otherwise out to a side and along it. Leads between the front and the back go through a brush panel if there is
   one, or along a side.
+- A lead from a top-row port leaves over the top of its unit, and one from a bottom-row port under it, so leads
+  never run across the other ports (with cable management on or off).
 - **Re-route a lead:** click it (or press **Show** in the Leads tab) and drag its dots onto other snap points: the
   side rings, the fingers of a cable manager, a brush panel. Dots snap into place and the length updates. Press on
   the lead itself to add a dot; double-click a dot to remove it. **Auto** in the Leads tab puts it back.

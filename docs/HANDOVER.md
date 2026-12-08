@@ -233,6 +233,10 @@ It's a web app for planning an existing comms rack at PG International and fitti
   depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
 - **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
   come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
+- **Leads clear the face (2.6.5):** `exitY()` picks the unit edge a lead leaves by (top-half ports over the top,
+  bottom-half under the bottom, single rows towards the other end). Every `leadRoute` mode goes port -> stub -> that
+  edge before turning sideways, so a lead never runs across the other ports; a Direct lead whose ends leave away from
+  each other goes round by the side instead. Lengths grow by the few mm this adds.
 - **Non-UniFi faces (2.6.4):** build_faces.py takes any catalogue id. Ports of group t `usb`/`mini` get face kind
   `usb`/`mini` (drawn as USB sockets, 3D USB holes, `portGeo` no longer calls them SFP); t `con` is an RJ45. New
   finish `grey` (MSL2024). `bays` items with 'handle' in the type are drawers with a long recessed handle. The 3D label
