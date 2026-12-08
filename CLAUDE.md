@@ -45,6 +45,8 @@ A shared web app for planning a comms rack at PG International and fitting new M
 
 - **Patch panel and PDU faces (v2.5.1).** Patch panels and PDUs without a researched face get one from `makeFace()` → `RACK_FACE.make()` (renderer in `scripts/build_faces.py`; rebuild faces.js after editing it): keystone jacks with label strips (coloured by what the port feeds) and numbers, or the PDU's real sockets, switch and surge light. 2D, 3D and print share it. HANDOVER.md has the details.
 
+- **Brush panel lead ends and 3D bends (v2.5.2).** A brush panel has 24 entry points (`BRUSHN`), so a lead can come in from outside the rack anywhere along it; such leads are "Cable runs" (in-rack length only, not in To order). 3D leads use `leadCurve()` (rounded corners) and `hangCurve()` (direct leads). HANDOVER.md has the details.
+
 ## Gotchas
 
 - **Rolling back:** the README says to copy a history file over `layout.json`, but that lowers the version number. Open browsers poll with `?since=<their version>`, so they get a 204 and keep showing the newer layout until they reload. Their next save also gets a 409, and then they load the rolled-back copy. Tell people to refresh after a rollback.

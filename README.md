@@ -264,6 +264,13 @@ The lead is drawn on the rack and gets an estimated length, rounded up to a stoc
 The **To order** line totals how many of each length you need. Expand "How the length is
 estimated" in the page to see the assumptions.
 
+For a cable that comes into the rack from a device outside it, click anywhere along a **brush panel**
+as one end, then the port it plugs into. The cable is drawn coming out of the brush. Only the part
+inside the rack can be measured, so it's listed as a "Cable run" and left out of the To order line.
+
+In 3D the leads bend in smooth curves, and leads between nearby ports hang in a loop, like real
+patch cables.
+
 ## Port details and settings
 
 Hover over any port, in the front or rear view or in 3D, to see a card with:

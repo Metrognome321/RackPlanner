@@ -174,6 +174,16 @@ It's a web app for planning an existing comms rack at PG International and fitti
   `t.sock` ('uk', 'c13' or 'dc', from the catalogue's `uk` flag and the name), with a `rocker` if the name says
   switched (`t.sw`) and a `led` if it says surge (`t.surge`). The built-in PDUs are UK and switched: 8 sockets (19")
   and 3 (10"). `check_faces.mjs` checks `make()` for every size the app can ask for.
+- **Brush panel lead ends (2.5.2):** a brush panel has `BRUSHN` (24) entry points (`NP.brush`), so a lead end can
+  be `{d: brushId, p: 0..23}`. `portGeo` gives each a slice of the brush strip (the CSS strip, or the face's `brush`
+  element) with `brush: 1`; `face()` draws them as transparent `i.bz` that only take clicks in lead mode or once
+  used, so clicking a brush still selects it. `portInfo` kind is `'brush'`; the picker and card treat them like patch
+  ports (Feeds and a label). `leadRoute` marks such leads `out` (mode "In through the brush panel", no slack added):
+  the leads table, print schedule and toast show the in-rack length as a "Cable run" and leave it out of To order.
+  `drawLeads` draws no plug at a brush end. `snap3d` sends no brush ports to 3D.
+- **3D lead bends (2.5.2):** `leadCurve(pts)` (rack3d.js) joins the route's straight runs with quadratic curves of up
+  to `LEAD_BEND` (40 mm) radius, keeping a short straight run at each plug; direct leads between nearby ports
+  (`direct` from `snap3d`) use `hangCurve`, one cubic S-curve or sagging loop. The route maths are unchanged.
 - **Kit narrower than its rack (2.4.1):** `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a `kit`,
   `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and `baseY(d)`
   lifts it to the middle of its U. `devHTML` draws a black plate with ears and a `.body` `--bwp` wide (its share of

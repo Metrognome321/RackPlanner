@@ -70,6 +70,66 @@ function paintGlow() {
 // Small seeded random so bristles and the like look the same on every rebuild.
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
+/**
+ * A lead's path through its route points (mm) with each corner rounded: straight runs joined by curves of up to
+ * LEAD_BEND mm radius (a patch cable bends gently, it doesn't kink). A curve takes at most half of each run it
+ * shares with another corner, and keeps the first and last few mm straight so the plugs stay square to the port.
+ */
+const LEAD_BEND = 40, PLUG_STRAIGHT = 14;
+function leadCurve(pts) {
+  // drop points the route runs straight through or doubles back at (a fold would crease the tube)
+  const q = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const u = pts[i].clone().sub(q[q.length - 1]), v = pts[i + 1].clone().sub(pts[i]);
+    if (u.lengthSq() < 1e-6 || v.lengthSq() < 1e-6 || Math.abs(u.normalize().dot(v.normalize())) > 0.999) continue;
+    q.push(pts[i]);
+  }
+  q.push(pts[pts.length - 1]); pts = q;
+  const path = new THREE.CurvePath();
+  if (pts.length === 2) { path.add(new THREE.LineCurve3(pts[0], pts[1])); return path; }
+  const n = pts.length, len = i => pts[i].distanceTo(pts[i + 1]);
+  // how much of run i (from pts[i] to pts[i+1]) the curve at each end may use
+  const room = i => {
+    const L = len(i), ends = (i === 0 ? 1 : 0) + (i === n - 2 ? 1 : 0), corners = 2 - ends;
+    return Math.max(0, (L - ends * Math.min(PLUG_STRAIGHT, L * 0.35)) / Math.max(1, corners));
+  };
+  let at = pts[0].clone();
+  for (let i = 1; i < n - 1; i++) {
+    const p = pts[i], a = pts[i - 1], b = pts[i + 1];
+    const da = a.clone().sub(p), db = b.clone().sub(p), la = da.length(), lb = db.length();
+    da.normalize(); db.normalize();
+    const turn = Math.acos(Math.min(1, Math.max(-1, -da.dot(db))));   // 0 = straight on
+    // the distance back from the corner where the curve starts, for a bend of LEAD_BEND radius
+    let t = turn < 0.02 ? 0 : LEAD_BEND * Math.tan(turn / 2);
+    t = Math.min(t, room(i - 1), room(i), la, lb);
+    if (t < 0.5) { path.add(new THREE.LineCurve3(at, p.clone())); at = p.clone(); continue; }
+    const s = p.clone().addScaledVector(da, t), e = p.clone().addScaledVector(db, t);
+    if (at.distanceTo(s) > 0.01) path.add(new THREE.LineCurve3(at, s));
+    path.add(new THREE.QuadraticBezierCurve3(s, p.clone(), e));
+    at = e;
+  }
+  if (at.distanceTo(pts[n - 1]) > 0.01) path.add(new THREE.LineCurve3(at, pts[n - 1].clone()));
+  return path;
+}
+
+/**
+ * A lead straight between two nearby ports: out of each plug, then one smooth S-curve (or a hanging loop when the
+ * ports are level) between them, as a real patch cable hangs. `out` is the first route point after a, which says
+ * which way the plug faces.
+ */
+function hangCurve(a, b, out) {
+  const dir = new THREE.Vector3(0, 0, Math.sign(out.z - a.z) || 1);
+  const gap = a.distanceTo(b), k = Math.max(18, gap * 0.3), plug = Math.min(PLUG_STRAIGHT, gap * 0.2);
+  const a1 = a.clone().addScaledVector(dir, plug), b1 = b.clone().addScaledVector(dir, plug);
+  // level ports: the loop sags a little below them
+  const sag = Math.abs(a.y - b.y) < 1 ? new THREE.Vector3(0, -Math.max(20, gap * 0.25), 0) : new THREE.Vector3();
+  const path = new THREE.CurvePath();
+  path.add(new THREE.LineCurve3(a, a1));
+  path.add(new THREE.CubicBezierCurve3(a1, a1.clone().addScaledVector(dir, k).add(sag), b1.clone().addScaledVector(dir, k).add(sag), b1));
+  path.add(new THREE.LineCurve3(b1, b));
+  return path;
+}
+
 /** Ports to draw when the unit has none listed, so faces don't look bare. */
 function defaultPorts(d, w, h) {
   let n = d === 'patch' ? 24 : d === 'switch' ? (w > 300 ? 24 : 8) : d === 'fibre' ? 12 : (d === 'mx' || d === 'net') ? Math.min(8, Math.floor(w / 30)) : 0;
@@ -592,7 +652,7 @@ export function mount(el, bridge, opts = {}) {
     }
     for (const u of snap.units || []) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
 
-    // Leads: tubes along a low-tension Catmull-Rom curve, so corners are rounded but tight.
+    // Leads: tubes along the route with every corner rounded like a real cable (see leadCurve).
     const leadMats = new Map();
     for (const l of snap.leads || []) {
       const e = byId.get(l?.rack); if (!e) continue;
@@ -603,8 +663,8 @@ export function mount(el, bridge, opts = {}) {
         if (!pts.length || pts[pts.length - 1].distanceTo(v) > 0.5) pts.push(v);
       }
       if (pts.length < 2) continue;
-      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.15);
-      const segs = Math.round(Math.min(600, Math.max(12, curve.getLength() / 5)));
+      const curve = l.direct && pts.length >= 2 ? hangCurve(pts[0], pts[pts.length - 1], pts[1]) : leadCurve(pts);
+      const segs = Math.round(Math.min(800, Math.max(16, curve.getLength() / 3)));
       const col = /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#3ad1ff';
       if (!leadMats.has(col)) leadMats.set(col, bm(std(col, 0.05, 0.32)));
       e.g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 3, 8, false), leadMats.get(col)));

@@ -135,6 +135,12 @@ label.f[hidden]{display:none}
 .fsvg svg{display:block;width:100%;height:100%}
 .pa i.fp{position:absolute;background:transparent;border-radius:1px;cursor:pointer}
 .pa i.fp:hover,.pa i.fp.hot{outline:2px solid var(--acc);outline-offset:1px}
+/* a brush panel's entry points: only live while planning a lead, or where a cable already comes in */
+.f-brush .labs{pointer-events:none}
+.pa i.bz{position:absolute;background:transparent;pointer-events:none;cursor:crosshair}
+body.leadmode .pa i.bz,.pa i.bz.ld,.pa i.bz.hot{pointer-events:auto}
+body.leadmode .pa i.bz{background:rgba(58,209,255,.10)}
+.pa i.bz.ld{background:rgba(58,209,255,.18)}
 .dev.faced .face{background:linear-gradient(#26282c,#18191c)}
 .pset{display:grid;gap:8px}
 .pset2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1138,11 +1144,17 @@ function makeFace(id,t){
 for(const k in T)makeFace(k,T[k]);
 // built-in and catalogue kit; everything else in T is the layout's own equipment
 const BUILTIN=new Set(Object.keys(T));
-const NP={patch:t=>t.ports,switch:()=>52,mx:()=>10,net:t=>t.ports};
+// A brush panel has BRUSHN entry points along its strip, so a lead can come in from outside the rack anywhere along it
+const BRUSHN=24,isBrush=t=>!!t&&t.draw==='brush';
+const NP={patch:t=>t.ports,switch:()=>52,mx:()=>10,net:t=>t.ports,brush:()=>BRUSHN};
 const nports=t=>NP[t.draw]?NP[t.draw](t):0;
 // port rectangle in mm: x from the left rail, y0/y1 measured up from the bottom of the unit
 function portGeo(d,p){
   const t=T[d.type];
+  if(isBrush(t)){if(!(p>=0&&p<BRUSHN))return null;// an entry point: a slice of the brush strip (as the CSS or the face draws it)
+    const f=frame(d);let x0=f.fw*.1,x1=f.fw*.9,y0=f.hm*.32,y1=f.hm*.68;
+    const e=t.face&&t.face.els.find(e=>e.k==='brush');if(e){const b=faceBox(d);x0=b.x0+e.x*b.s;x1=x0+e.w*b.s;y0=b.y0+e.y*b.s;y1=y0+e.h*b.s}
+    const w=(x1-x0)/BRUSHN;return {x:x0+p*w,w,y0,y1,brush:1}}
   if(t.face){const b=faceBox(d),r=t.fports[p];if(!r)return null;// from the drawn front panel
     return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind!=='rj',rear:!!r.rear}}
   if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?68:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
@@ -1151,7 +1163,7 @@ function portGeo(d,p){
   if(t.draw==='net')return geoOf(d).map[p]||null;
   return null;
 }
-function portName(d,p){const t=T[d.type];if(t.draw==='net'){const m=geoOf(d).map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
+function portName(d,p){const t=T[d.type];if(isBrush(t))return `${d.label} (through the brush, point ${p+1})`;if(t.draw==='net'){const m=geoOf(d).map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
 let uid=0;const nid=()=>'d'+Date.now().toString(36)+(uid++).toString(36);
 
 // Per-port data: t/note (what a patch port feeds, its label) and the port's settings: name, VLAN (untagged),
@@ -1182,10 +1194,11 @@ function portInfo(d,p){
   else if(t.draw==='switch'){kind=p<48?'rj':'sfp';cap=p<48?'1 GbE PoE+ (30 W)':'1G SFP'}
   else if(t.draw==='mx'){kind=p<8?'rj':'sfp';cap=p<8?'1 GbE':'1G SFP'}
   else if(t.draw==='patch'){kind='patch';cap='Patch panel port'}
+  else if(isBrush(t)){kind='brush';cap='Cable in from outside the rack, through the brush'}
   // no capability listed: say what the catalogue does know (copper or SFP, and PoE if the model gives it)
-  if(t.custom&&t.draw!=='net'&&kind!=='patch')cap='';// own kit drawn in a switch or MX style: the style says nothing about speed or PoE
+  if(t.custom&&t.draw!=='net'&&kind!=='patch'&&kind!=='brush')cap='';// own kit drawn in a switch or MX style: the style says nothing about speed or PoE
   cap=cap.replace(/^\d+\s*x\s+/i,'').replace(/,\s*ports?\s+[\d\s,–-]+$/i,'');
-  if(!cap&&kind!=='patch')cap=kind==='sfp'?(grp&&/sfp/i.test(grp)?grp:'SFP'):(t.poeN?'RJ45 PoE':'RJ45');
+  if(!cap&&kind!=='patch'&&kind!=='brush')cap=kind==='sfp'?(grp&&/sfp/i.test(grp)?grp:'SFP'):(t.poeN?'RJ45 PoE':'RJ45');
   let poe=typeof poeF==='boolean'?poeF:kind==='rj'&&/poe/i.test(cap)&&!/poe\S*\s*\(?in\b|powered by poe/i.test(cap);
   // your own equipment: we don't know if its copper ports give PoE (null), unless the group is called PoE
   if(t.custom&&kind==='rj'&&typeof poeF!=='boolean')poe=/poe/i.test(grp)?true:null;
@@ -1194,7 +1207,7 @@ function portInfo(d,p){
   if(sp.length)max=sp.sort((a,b)=>SPEEDS.indexOf(b)-SPEEDS.indexOf(a))[0];
   else if(/qsfp28/i.test(cap))max='100G';else if(/sfp28/i.test(cap))max='25G';else if(/sfp\+/i.test(cap))max='10G';
   if(!max)max=kind==='sfp'?'10G':'1G';
-  const speeds=kind==='patch'?[]:SPEEDS.slice(kind==='sfp'?2:0,SPEEDS.indexOf(max)+1);
+  const speeds=kind==='patch'||kind==='brush'?[]:SPEEDS.slice(kind==='sfp'?2:0,SPEEDS.indexOf(max)+1);
   return {grp,cap,kind,poe,speeds};
 }
 function normalize(o){
@@ -1593,8 +1606,8 @@ function face(d){
     s=`<div class="fsvg" style="left:${(b.x0/b.fw*100).toFixed(2)}%;width:${(b.sp.fw*b.s/b.fw*100).toFixed(2)}%;bottom:${(b.y0/b.hm*100).toFixed(2)}%;height:${(b.sp.fh*b.s/b.hm*100).toFixed(2)}%">${svg}</div>`;
     for(let p=0;p<n;p++){const g=portGeo(d,p);if(!g)continue;
       // a patch port says what it feeds (its label strip shows the colour)
-      const v=t.draw==='patch'&&(d.ports||{})[p],tip=t.draw!=='patch'?'':v&&PT[v.t]?`: ${PT[v.t].n}${v.note?' · '+v.note:''}`:': unused';
-      s+=`<i data-p="${p}" class="fp${used.includes(p)?' ld':''}${hot===p?' hot':''}" style="left:${(g.x/b.fw*100).toFixed(2)}%;width:${(g.w/b.fw*100).toFixed(2)}%;bottom:${(g.y0/b.hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/b.hm*100).toFixed(2)}%" title="${esc(portName(d,p)+tip)}"></i>`}
+      const fe=t.draw==='patch'||isBrush(t),v=fe&&(d.ports||{})[p],tip=!fe?'':v&&PT[v.t]?`: ${PT[v.t].n}${v.note?' · '+v.note:''}`:isBrush(t)?'':': unused';
+      s+=`<i data-p="${p}" class="fp${isBrush(t)?' bz':''}${used.includes(p)?' ld':''}${hot===p?' hot':''}" style="left:${(g.x/b.fw*100).toFixed(2)}%;width:${(g.w/b.fw*100).toFixed(2)}%;bottom:${(g.y0/b.hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/b.hm*100).toFixed(2)}%" title="${esc(portName(d,p)+tip)}"></i>`}
     return '<div class="pa">'+s+'</div>';
   }
   if(NP[t.draw]){
@@ -1603,11 +1616,12 @@ function face(d){
     for(let p=0;p<n;p++){
       const g=portGeo(d,p);if(!g)continue;const pos=`left:${(g.x/FWd*100).toFixed(2)}%;width:${(g.w/FWd*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%`;
       const hot=(pick&&pick.id===d.id&&pick.p===p)||(leadMode&&leadMode.a&&leadMode.a.d===d.id&&leadMode.a.p===p)?' hot':'',ld=linked.has(p)?' ld':'';
+      if(isBrush(t)){s+=`<i data-p="${p}" class="bz${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`;continue}
       if(t.draw==='patch'){const v=ports[p];
         s+=v&&PT[v.t]?`<i data-p="${p}" class="pp on${hot}${ld}" style="${pos};--c:${PT[v.t].c}" title="${esc(portName(d,p))}: ${esc(PT[v.t].n)}${v.note?' · '+esc(v.note):''}"></i>`:`<i data-p="${p}" class="pp${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}: unused"></i>`;
       }else{const sfp=(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)||(t.draw==='net'&&g.sfp);s+=`<i data-p="${p}" class="${sfp?'sf':'sp'}${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`}
     }
-    if(t.draw!=='patch'){const lk=t.draw==='net'?geoOf(d).lk:null;s+=`<i class="lk" style="left:${t.draw==='mx'?57:lk!=null?(lk/FWd*100).toFixed(2):30}%;top:calc(50% - 2.5px)"></i>`}
+    if(t.draw!=='patch'&&!isBrush(t)){const lk=t.draw==='net'?geoOf(d).lk:null;s+=`<i class="lk" style="left:${t.draw==='mx'?57:lk!=null?(lk/FWd*100).toFixed(2):30}%;top:calc(50% - 2.5px)"></i>`}
     return '<div class="pa">'+s+'</div>';
   }
   if(t.draw==='mgr'){return '<div class="mg">'+'<em></em>'.repeat(14)+'</div>'}
@@ -1784,8 +1798,11 @@ function leadRoute(l){
       const sd=Math.min(A.x,RW(r)-A.x)<=Math.min(B.x,RW(r)-B.x)?(A.x<RW(r)/2?10:RW(r)-10):(B.x<RW(r)/2?10:RW(r)-10),za=A.f==='r'?A.z+STUB:-STUB,zb=B.f==='r'?B.z+STUB:-STUB;
       pts=[[A.x,A.y,A.z],[A.x,A.y,za],[sd,A.y,za],[sd,A.y,zb],[sd,B.y,zb],[B.x,B.y,zb],[B.x,B.y,B.z]];run=plen(pts);mode='Front to back'}
   }
-  const est=(run+ALLOW)*1.05/1000,size=SIZES.find(x=>x>=est)||Math.ceil(est);
-  return {A,B,pts,mode,est,size,via,hand};
+  // a cable in through a brush panel runs on to a device outside the rack: only the part inside is known, and it isn't a stock patch lead
+  const direct=!!pts&&pts.length===4&&(mode==='Direct'||!!(via&&!via.length));
+  const out=isBrush(T[A.d.type])||isBrush(T[B.d.type]);if(out&&!hand)mode='In through the brush panel';
+  const est=(run+(out?0:ALLOW))*1.05/1000,size=SIZES.find(x=>x>=est)||Math.ceil(est);
+  return {A,B,pts,mode,est,size,via,hand,out,direct};
 }
 const leadNo=l=>'L'+String(l.n||0).padStart(3,'0');
 const leadColour=l=>{for(const e of [l.a,l.b]){const d=byId(e.d);const v=d&&d.ports&&d.ports[e.p];if(v&&PT[v.t])return PT[v.t].c}return '#e6e6e1'};
@@ -1831,7 +1848,7 @@ function drawLeads(root=$('#racks'),o={}){
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
       const vA=q.A.f===F,vB=q.B.f===F;if(!vA&&!vB)return;
       // the simple direct route keeps its 4 points (level ports hang in a loop); other routes drop repeated points
-      const c=leadColour(l),raw=q.pts.map(P),direct=raw.length===4&&(q.mode==='Direct'||(q.via&&!q.via.length)),
+      const c=leadColour(l),raw=q.pts.map(P),direct=raw.length===4&&q.direct,
         pts=direct?raw:raw.filter((p,i)=>!i||Math.abs(p[0]-raw[i-1][0])>.5||Math.abs(p[1]-raw[i-1][1])>.5),n=pts.length;
       if(n<2)return;
       const far=!(vA&&vB),on=!o.print&&selL===l.id;
@@ -1844,6 +1861,7 @@ function drawLeads(root=$('#racks'),o={}){
         if(E.f===F&&(E.d.on||bodyOf(E.d))){const el=sl.querySelector(`.dev[data-id="${CSS.escape(E.d.id)}"] i[data-p="${E.p}"]`);
           if(el){const a=el.getBoundingClientRect(),b=sl.getBoundingClientRect(),kx=b.width?w/b.width:1,ky=b.height?h/b.height:1;
             if(a.width){x=(a.left+a.width/2-b.left)*kx;y0=(a.top-b.top)*ky;y1=(a.bottom-b.top)*ky;pw=a.width*kx}}}
+        if(E.g.brush)return {x,y0,y1,pw,ey:(y0+y1)/2,dir,br:1};// out of the bristles: no plug
         return {x,y0,y1,pw,ey:(dir>0?y1:y0)+dir*bl,dir}};
       const A=end(q.A,da),B=end(q.B,db);
       let path;
@@ -1863,7 +1881,7 @@ function drawLeads(root=$('#racks'),o={}){
         +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".32" stroke-width="${(cw*.3).toFixed(1)}"/>`
         +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(8,cw*2.2).toFixed(1)}"/>`:'')+'</g>';
       // plug and boot at each end on this side of the rack
-      for(const [E,vis] of [[A,vA],[B,vB]]){if(!vis)continue;
+      for(const [E,vis] of [[A,vA],[B,vB]]){if(!vis||E.br)continue;
         const edge=E.dir>0?E.y1:E.y0,bw=Math.max(E.pw*.95,cw+2),tw=cw*1.25,ex=E.ey;
         s+=`<path d="M${(E.x-bw/2).toFixed(1)} ${edge.toFixed(1)}L${(E.x+bw/2).toFixed(1)} ${edge.toFixed(1)}L${(E.x+tw/2).toFixed(1)} ${ex.toFixed(1)}L${(E.x-tw/2).toFixed(1)} ${ex.toFixed(1)}Z" fill="${shade(c,-.12)}" stroke="${shade(c,-.6)}" stroke-width=".8" stroke-linejoin="round"/>`;
         for(const f of [.35,.65]){const y=edge+(ex-edge)*f,hw=(bw+(tw-bw)*f)/2-.8;s+=`<path d="M${(E.x-hw).toFixed(1)} ${y.toFixed(1)}H${(E.x+hw).toFixed(1)}" stroke="${shade(c,-.45)}" stroke-width=".8"/>`}
@@ -1923,7 +1941,7 @@ window.addEventListener('pointerup',()=>{
   if(!lhDrag)return;const d=lhDrag;lhDrag=null;
   if(!d.moved||!d.hot){lhUndo(d);return}
   const v=d.via.slice();v[d.idx]=d.hot;d.l.via=v.filter((x,i,a)=>x&&a.indexOf(x)===i);render();
-  const q=leadRoute(d.l);if(q)toast(`Re-routed: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`);
+  const q=leadRoute(d.l);if(q)toast(q.out?`Re-routed: about ${fmtM(q.est)} inside the rack`:`Re-routed: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`);
 });
 document.addEventListener('dblclick',e=>{if(e.target.closest('circle[data-lh],path.lhit'))e.stopPropagation()},true);
 document.addEventListener('click',e=>{if(selL&&!e.target.closest('svg.leads,#leads,#ip-leads'))leadPick(null)});
@@ -1934,24 +1952,27 @@ function renderLeads(){
   const ls=(S.leads||[]).filter(l=>byId(l.a.d)&&byId(l.b.d));S.leads=ls;badge('#bd-leads',ls.length);
   if(!ls.length){$('#leads').innerHTML='<p class="note" style="margin:0">No leads planned yet. Press "Plan a lead", then click the two ports, for example PP-01 port 1 and then MS150-1 port 1. Both units need to be in a rack.</p>';$('#shop').innerHTML='';return}
   const shop={};
-  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),a=byId(l.a.d),b=byId(l.b.d);if(q)shop[q.size]=(shop[q.size]||0)+1;
-    return `<tr><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(portName(a,l.a.p))}</td><td class="w">${esc(portName(b,l.b.p))}</td><td>${q?(q.via!=null?`<button class="lroute" data-lsel="${esc(l.id)}" title="Show it in the rack with its route dots">${esc(q.mode)}</button>`:esc(q.mode))+(q.hand?` <button class="lauto" data-lauto="${esc(l.id)}" title="Let it route itself again">Auto</button>`:''):'Not in a rack'}</td><td class="n">${q?fmtM(q.est):'–'}</td><td class="n"><b>${q?fmtSize(q.size):'–'}</b></td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td></tr>`}).join('')}</tbody></table>`;
+  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),a=byId(l.a.d),b=byId(l.b.d);if(q&&!q.out)shop[q.size]=(shop[q.size]||0)+1;
+    return `<tr><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(portName(a,l.a.p))}</td><td class="w">${esc(portName(b,l.b.p))}</td><td>${q?(q.via!=null?`<button class="lroute" data-lsel="${esc(l.id)}" title="Show it in the rack with its route dots">${esc(q.mode)}</button>`:esc(q.mode))+(q.hand?` <button class="lauto" data-lauto="${esc(l.id)}" title="Let it route itself again">Auto</button>`:''):'Not in a rack'}</td><td class="n">${q?fmtM(q.est)+(q.out?' in rack':''):'–'}</td><td class="n"><b>${q?q.out?'Cable run':fmtSize(q.size):'–'}</b></td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td></tr>`}).join('')}</tbody></table>`;
   const sizes=Object.keys(shop).map(Number).sort((x,y)=>x-y);
   $('#shop').innerHTML=sizes.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+sizes.map(z=>`<span><b>${shop[z]}</b> × ${fmtSize(z)}</span>`).join(''):'';
 }
 function createLead(a,b){
   if(a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return}
+  // many cables can come through the same bristles: a brush point already in use moves to the nearest free one
+  for(const e of [a,b]){const bd=byId(e.d);if(!bd||!isBrush(T[bd.type])||!leadAt(e.d,e.p))continue;
+    let best=null;for(let k=0;k<BRUSHN;k++)if(!leadAt(e.d,k)&&!(a.d===b.d&&(k===a.p||k===b.p))&&(best==null||Math.abs(k-e.p)<Math.abs(best-e.p)))best=k;if(best!=null)e.p=best}
   snap();const same=e=>l=>!((l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p));
   const before=S.leads.length+(S.unkLeads||[]).length;S.leads=S.leads.filter(same(a)).filter(same(b));
   if(S.unkLeads)S.unkLeads=S.unkLeads.filter(same(a)).filter(same(b));const replaced=before-S.leads.length-(S.unkLeads||[]).length;
   // numbers stay unique across every lead, including ones to kit this copy doesn't know
   const l={id:nid(),n:Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0))+1,a,b};S.leads.push(l);render();
-  const q=leadRoute(l);toast((q?`Lead planned: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`:'Lead planned. Put both units in a rack to get a length.')+(replaced?` (replaced ${replaced} old lead${replaced>1?'s':''})`:''));
+  const q=leadRoute(l);toast((q&&q.out?`Cable planned: about ${fmtM(q.est)} inside the rack, plus the run to the device outside`:q?`Lead planned: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`:'Lead planned. Put both units in a rack to get a length.')+(replaced?` (replaced ${replaced} old lead${replaced>1?'s':''})`:''));
 }
 function setLeadMode(m){
   if(m&&(vmode==='s'||vmode==='3')){vmode='f';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}}
   leadMode=m;document.body.classList.toggle('leadmode',!!m);$('#leadbar').hidden=!m;
-  if(m)$('#leadmsg').textContent=m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end.`:'Click the first port: on a patch panel, switch, firewall or any device with ports.';
+  if(m)$('#leadmsg').textContent=m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end.`:'Click the first port: on a patch panel, switch, firewall or any device with ports, or a brush panel for a cable from outside the rack.';
   renderRack();
 }
 /* ---- views: 'f' front, 'r' rear (as seen from behind), 's' side (depth), '3' 3D; remembered in this browser ---- */
@@ -1969,13 +1990,14 @@ function snap3d(){
   const rs=showAll?S.racks:[R()],units=[],leads=[],trays=[];
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
-      for(let p=0;p<nports(t);p++){const g=portGeo(d,p);if(g)ports.push({i:p,x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
+      // (a brush panel's entry points aren't drawn in 3D: its leads still come out of the brush)
+      for(let p=0;p<(isBrush(t)?0:nports(t));p++){const g=portGeo(d,p);if(g)ports.push({i:p,x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
       const bd=bodyOf(d);
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:t.dep||null,onShelf:!!d.on,sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
-    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice())})});
+    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice()),direct:q.direct})});
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
       if(k!=='none')trays.push({rack:r.id,side:sd,kind:k,x:sx[sd]-20,w:40,y0:0,y1:top,z:15,d:60});
@@ -2120,7 +2142,9 @@ function renderCounts(){
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${pn} PoE ports${pw?`, ${pw} W`:''}</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,swp-total)} <small>on ${sws.length} switch${sws.length===1?'':'es'}</small></dd></div>`+'';
 }
 function paint(){syncShelves();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPals();renderBuild();renderTopo()}
-function render(){paint();save()}
+// A brush entry point only holds data (what it feeds, its label) while a cable comes in there
+function tidyBrush(){for(const d of S.devices){if(!isBrush(T[d.type])||!d.ports)continue;for(const k of Object.keys(d.ports))if(!leadAt(d.id,+k))delete d.ports[k]}}
+function render(){tidyBrush();paint();save()}
 function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads()}
 
 /* ---- the library: brand and type dropdowns plus a search, so a few hundred models stay easy to find ---- */
@@ -2327,12 +2351,12 @@ $('#b-addkey').onclick=()=>{
 
 /* ---- port picker ---- */
 function refreshPicker(){
-  const d=byId(pick.id);if(!d)return;const v=(d.ports||{})[pick.p],isPP=T[d.type].draw==='patch';
+  const d=byId(pick.id);if(!d)return;const v=(d.ports||{})[pick.p],isPP=T[d.type].draw==='patch'||isBrush(T[d.type]);
   $('#pick-h').textContent=portName(d,pick.p);
   $('#pick-key').hidden=!isPP;
   const l=leadAt(d.id,pick.p);
   if(l){const o=otherEnd(l,d.id,pick.p),od=byId(o.d),q=leadRoute(l);
-    $('#pick-lead').innerHTML=`<div class="note" style="margin:0">Lead to <b style="color:var(--ink)">${esc(portName(od,o.p))}</b>${q?` · about ${fmtM(q.est)}, use <b style="color:var(--ink)">${fmtSize(q.size)}</b>`:''}</div><div class="tools"><button data-pl="start">Re-plan from here</button><button data-pl="rm" class="danger">Remove lead</button></div>`}
+    $('#pick-lead').innerHTML=`<div class="note" style="margin:0">Lead to <b style="color:var(--ink)">${esc(portName(od,o.p))}</b>${q?q.out?` · about ${fmtM(q.est)} in the rack (cable run)`:` · about ${fmtM(q.est)}, use <b style="color:var(--ink)">${fmtSize(q.size)}</b>`:''}</div><div class="tools"><button data-pl="start">Re-plan from here</button><button data-pl="rm" class="danger">Remove lead</button></div>`}
   else $('#pick-lead').innerHTML='<div class="tools"><button data-pl="start">Plan a lead from this port</button></div>';
   $('#pick-sw').innerHTML=S.key.map(k=>`<button data-t="${esc(k.id)}" style="--c:${k.c}" aria-pressed="${!!(v&&v.t===k.id)}"><span></span>${esc(k.n)}</button>`).join('');
   $('#pick-note').disabled=!(v&&PT[v.t]);
@@ -2403,9 +2427,9 @@ function portFeeds(d,p){
   return v&&PT[v.t]?{t:v.t,note:v.note||'',via:portShort(od,o.p)}:null;
 }
 function portCard(d,p){
-  const inf=portInfo(d,p),v=(d.ports||{})[p]||{},isPP=inf.kind==='patch',rows=[],warn=[];
+  const inf=portInfo(d,p),v=(d.ports||{})[p]||{},isPP=inf.kind==='patch'||inf.kind==='brush',rows=[],warn=[];
   const l=leadAt(d.id,p),fd=portFeeds(d,p);
-  if(l){const o=otherEnd(l,d.id,p),od=byId(o.d),q=leadRoute(l);rows.push(['Lead',`${leadNo(l)} to ${esc(od?portShort(od,o.p):'?')}${q?` · ${fmtSize(q.size)} (${esc(q.mode)})`:''}`])}
+  if(l){const o=otherEnd(l,d.id,p),od=byId(o.d),q=leadRoute(l);rows.push(['Lead',`${leadNo(l)} to ${esc(od?portShort(od,o.p):'?')}${q?` · ${q.out?`about ${fmtM(q.est)} in the rack`:fmtSize(q.size)} (${esc(q.mode)})`:''}`])}
   else rows.push(['Lead','None yet']);
   if(fd)rows.push(['Feeds',`${esc(PT[fd.t].n)}${fd.note?' · '+esc(fd.note):''}${fd.via?` <span style="color:var(--mute)">via ${esc(fd.via)}</span>`:''}${PT[fd.t].poe?' · needs PoE':''}`]);
   const set=[];
@@ -2420,7 +2444,7 @@ function portCard(d,p){
   if(!set.length&&!(isPP&&fd))rows.push(['Set-up','<span class="todo">Not set up yet</span>']);
   // PoE checks: a device that needs PoE on a port that can't give it, or has it turned off
   if(fd&&PT[fd.t].poe&&!isPP){if(inf.poe===false)warn.push("Feeds a PoE device, but this port can't give PoE");else if(v.poe==='off')warn.push('Feeds a PoE device, but PoE is off on this port')}
-  if(isPP&&fd&&PT[fd.t].poe&&l){const o=otherEnd(l,d.id,p),od=byId(o.d);if(od&&T[od.type].draw!=='patch'){const oi=portInfo(od,o.p),ov=(od.ports||{})[o.p]||{};
+  if(isPP&&fd&&PT[fd.t].poe&&l){const o=otherEnd(l,d.id,p),od=byId(o.d);if(od&&T[od.type].draw!=='patch'&&!isBrush(T[od.type])){const oi=portInfo(od,o.p),ov=(od.ports||{})[o.p]||{};
     if(oi.poe===false)warn.push(`Needs PoE, but ${portShort(od,o.p)} can't give it`);else if(ov.poe==='off')warn.push(`Needs PoE, but PoE is off on ${portShort(od,o.p)}`)}}
   return `<b>${esc(portName(d,p))}</b><div class="cap">${esc(inf.cap||(inf.kind==='sfp'?'SFP':'Port'))}</div><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>${warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}`;
 }
@@ -2440,7 +2464,7 @@ let hov3=null;
 window.RP3D_hover=h=>{hov3=h&&h.unit?h:null;const d=hov3&&byId(hov3.unit);if(d&&hov3.port!=null)showCard(d,hov3.port,hov3.x,hov3.y);else hideCard()};
 // port settings: each change is one undo step (snap on focus, like the label)
 function fillPortSet(){
-  const d=pick&&byId(pick.id);if(!d)return;const v=(d.ports||{})[pick.p]||{},inf=portInfo(d,pick.p),isPP=inf.kind==='patch';
+  const d=pick&&byId(pick.id);if(!d)return;const v=(d.ports||{})[pick.p]||{},inf=portInfo(d,pick.p),isPP=inf.kind==='patch'||inf.kind==='brush';
   $('#pick-cap').textContent=inf.cap+(inf.grp&&!inf.cap.includes(inf.grp)?` · ${inf.grp}`:'');
   $('#ps-name').value=v.name||'';
   $('#ps-net').hidden=isPP;$('#ps-desc-l').hidden=isPP;
@@ -2788,7 +2812,7 @@ const byRackPos=(a,b)=>{const x=rackOrder(a),y=rackOrder(b);return x[0]-y[0]||x[
 // Every lead with its ends in reading order: the patch panel end first, otherwise the unit higher up.
 function schedule(){
   return (S.leads||[]).map(l=>{let A=l.a,B=l.b;const da=byId(A.d),db=byId(B.d);if(!da||!db)return null;
-    const pa=T[da.type].draw==='patch',pb=T[db.type].draw==='patch';
+    const pa=T[da.type].draw==='patch'||isBrush(T[da.type]),pb=T[db.type].draw==='patch'||isBrush(T[db.type]);
     if((pb&&!pa)||(pa===pb&&byRackPos(db,da)<0)||(da===db&&B.p<A.p))[A,B]=[B,A];
     return {l,A,B,da:byId(A.d),db:byId(B.d)}}).filter(Boolean)
     .sort((x,y)=>byRackPos(x.da,y.da)||x.A.p-y.A.p);
@@ -2813,8 +2837,8 @@ function buildPrint(o){
     }
     const sc=o.sched||o.labels?schedule():[];
     if(o.sched){const shop={};
-      const rows=sc.map(x=>{const q=leadRoute(x.l);if(q)shop[q.size]=(shop[q.size]||0)+1;
-        return `<tr><td><b>${leadNo(x.l)}</b></td><td><span class="dot" style="--c:${leadColour(x.l)}"></span>${esc(portShort(x.da,x.A.p))}</td><td>${esc(portShort(x.db,x.B.p))}</td><td>${esc(leadFeeds(x.l))}</td><td>${q?q.mode:'Not in a rack'}</td><td class="n">${q?fmtSize(q.size):'–'}</td><td class="tick"></td></tr>`}).join('');
+      const rows=sc.map(x=>{const q=leadRoute(x.l);if(q&&!q.out)shop[q.size]=(shop[q.size]||0)+1;
+        return `<tr><td><b>${leadNo(x.l)}</b></td><td><span class="dot" style="--c:${leadColour(x.l)}"></span>${esc(portShort(x.da,x.A.p))}</td><td>${esc(portShort(x.db,x.B.p))}</td><td>${esc(leadFeeds(x.l))}</td><td>${q?q.mode:'Not in a rack'}</td><td class="n">${q?q.out?'Cable run':fmtSize(q.size):'–'}</td><td class="tick"></td></tr>`}).join('');
       const sizes=Object.keys(shop).map(Number).sort((a,b)=>a-b);
       h+=`<section class="psec">${printHead('Patch lead schedule')}`+(sc.length?`<table class="ptab"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Feeds</th><th>Route</th><th class="n">Lead</th><th>Done</th></tr></thead><tbody>${rows}</tbody></table>`
         +(sizes.length?`<p class="pnote"><b>To order:</b> ${sizes.map(z=>`${shop[z]} × ${fmtSize(z)}`).join(', ')}</p>`:''):'<p>No leads planned yet.</p>')+'</section>';
