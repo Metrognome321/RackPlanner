@@ -33,6 +33,10 @@ Python is only for working on the code.
 |---|
 | ![A 10-inch rack with a 12-port keystone patch panel, a UniFi Cloud Gateway and a switched 3-way UK PDU](docs/screenshots/ten-inch.png) |
 
+| Front: a switch a hole lower, a tidy plate, the MX85's real ports, an ONT on the floor | Rear: patch panel backs taking leads, one routed through the brush panel |
+|---|---|
+| ![Front view with a patch panel on the rear rails facing in, a switch one hole down, a cable tidy plate, an MX85, an own device with USB and console ports and an ONT on the rack floor](docs/screenshots/both-sides.png) | ![Rear view showing the backs of two patch panels with leads plugged into their rear jacks](docs/screenshots/back-panels.png) |
+
 ## Run it
 
 1. Download `RackPlanner.exe` from the
@@ -98,6 +102,13 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
   10-inch mount or is narrow enough (222 mm or less) to sit on a 10-inch shelf.
 - Hover over a model to see its part number and notes, such as "rack kit sold separately" or an end-of-sale date.
 - Sizes and ports come from the makers' datasheets (December 2026). Check the important ones before you order.
+- **Added in 2.6:** Meraki MX84, D-Link DGS-3100-24, Cisco SF300-24P, Cisco Catalyst 2960-S (24 and 48 port, with
+  the USB, mini-USB console, RJ45 console and management ports, and the rear stack ports), the APC Smart-UPS SRT
+  6000 VA (SRT6KRMXLT, with its network card on the back; it takes one APCRBC140 battery inside) and its SRT192RMBP
+  battery pack, and cable tidy plates from StarTech, Rittal, Lowell, Penn Elcom, FS, ATEN, Delock and Cable
+  Matters. The built-in Meraki MX85 now has all its real ports: USB, management, two SFP and two RJ45 WAN ports
+  (WAN 4 gives PoE+), as well as the eight LAN and two LAN SFP ports it had. Port order follows the real units;
+  the exact positions are estimated from the datasheets, so lead lengths are close rather than exact.
 - Ubiquiti makes no 10-inch rack kit. The 10-inch brush panels, PDUs (3 and 4 UK sockets) and shelves are
   general UK makes. Small UniFi switches that fit a 10-inch rack (on a shelf or third-party ears) include the
   USW-Lite-8-PoE, USW-Lite-16-PoE, the USW-Ultra range and the Flex 2.5G 8.
@@ -133,6 +144,10 @@ Some kit can go in more than one way. Select it and pick under **Mounted** in th
   as many U as its height needs.
 - **On a shelf.**
 
+**Rack holes.** A rack has three holes to each U. Kit snaps to whole U when you drag it, but **Up a hole** and
+**Down a hole** in the Unit tab (or Shift and the arrow keys) move it one hole at a time, for example to leave a
+one-hole gap between two switches. The Unit tab then says "U6 +1 hole".
+
 When you drop kit in a rack it takes the mount that suits the rack. Desktop kit (or kit that only fits that rack on a
 third-party bracket) asks first: **Put it on a shelf** adds a 1U shelf where you dropped it (or uses a shelf with
 room), and **No, use rack ears** fits it on custom rack ears.
@@ -151,6 +166,10 @@ shelf; if something's in the way there, the message says what.
 - Kit on a shelf has ports, so you can plan patch leads to it, and it shows in the Topology tab.
 - Move the shelf and its kit moves with it. Delete it, or move it to the tray, and its kit goes to the tray.
 - Ports are drawn on the front, even when the real ones are on the back.
+
+**On the rack floor.** Drag desktop kit (an ONT, for example) onto the thin **Floor** strip under U1. It stands on
+the cabinet floor, facing the door of the view you dropped it in (change it under **Faces** in the Unit tab), and
+takes U1 upward on that side. **Take off the floor** in the Unit tab puts it back in the tray.
 
 ## Build type, photo and your own equipment
 
@@ -177,18 +196,22 @@ Kit deeper than the usable depth is marked **Too deep** in the rack, and shelf k
 its shelf is marked **Overhangs**. The Unit tab shows each model's depth, and the Topology tab's Suggestions
 list anything that doesn't fit. Allow another 30 to 50 mm behind kit for cables.
 
-- **Build type** (under the **Rack** tab on the right): "Taking over an existing rack" or "New build".
-  Reset layout goes back to the estimated existing rack for a takeover, or to an empty rack
-  with the new kit in the tray for a new build. It keeps the first rack's size and width.
-- **Photo of the existing rack** (takeover builds only): upload one to keep it next to the plan.
+- **Build type** (under the **Rack** tab on the right): "Taking over an existing rack", "New build" or
+  "Documenting an existing rack". Reset layout goes back to the estimated existing rack for a takeover, to an
+  empty rack with the new kit in the tray for a new build, or to an empty rack when documenting. It keeps the
+  first rack's size and width. When documenting, new units you add are marked **Keep** rather than **New**, so
+  the plan records what's already there.
+- **Photo of the existing rack** (takeover and documenting builds): upload one to keep it next to the plan.
   The page shrinks it to 2000 px and re-encodes it as JPEG, which drops phone location data.
   It's stored as `data/photo.jpg` and everyone sees it.
 - **Add your own equipment** (at the bottom of the library on the left): give it a name, pick what it looks like
   (switch, router or firewall, patch panel, server, UPS and so on) and its height. It's saved
   with the layout, so the whole team gets it. Remove it from the list once no unit uses it.
 - **Set the ports yourself:** pick "Network device (set the ports)" and list the ports in groups,
-  left to right, e.g. 2 × WAN and 4 × LAN (RJ45 or SFP, up to 96 ports, 8 groups). A preview shows
-  the front. Ports are named after their group ("Kerio-1 WAN 1"), take patch leads, and a device
+  e.g. 2 × WAN and 4 × LAN (up to 96 ports, 8 groups). Each group has a port type (RJ45, SFP, USB-A, Console
+  (RJ45) or Console (mini-USB)) and a place: front right (the usual), front left, rear left or rear right (left
+  and right as you look at that side). A preview shows the front, and the back when anything's on it. Ports are
+  named after their group ("Kerio-1 WAN 1"), take patch leads (or console and USB cables), and a device
   with a WAN group sits in the router/firewall row of the topology; without one it's a switch.
 - **Edit** your own equipment at any time to rename it or change its height or ports. Leads stay on
   the same named port when you add ports. If you take away ports that have leads, the page lists
@@ -199,19 +222,29 @@ list anything that doesn't fit. Allow another 30 to 50 mm behind kit for cables.
 The buttons above the rack switch the view:
 
 - **Front:** where you build the rack, as before.
-- **Rear:** the rack as you'd see it standing behind it. Kit fitted to the front shows as faded, striped blocks.
+- **Rear:** the rack as you'd see it standing behind it. Kit fitted to the front shows as faded, striped blocks,
+  or as its back panel if it has ports there.
   Drag kit onto the rear view to fit it to the rear rails, for example an ONT on a rear shelf.
 - **Side:** a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
   Striped bars have no depth listed. Click one to select it.
-- **3D:** drag to turn the rack, scroll to zoom, and use the Angled, Front, Rear, Left and Right buttons.
+- **3D:** drag to turn the rack, scroll to zoom in on the spot under the mouse, and use the Angled, Front, Rear, Left and Right buttons.
   **X-ray** makes the cabinet and kit see-through so you can see inside and what's at the back. Click a unit to
   select it. 3D is for looking: move kit and leads in the Front and Rear views. If a computer can't show 3D
   (some remote desktops and older PCs), the app says so and everything else works as normal.
 
-**Front and rear kit sharing a U.** A unit at the front and one at the back can share the same U when their depths,
-plus 25 mm for cables and air, fit in the rack's usable depth. Kit with no depth listed counts as full depth, so
-nothing can go behind it. If a drop is refused, the message says which unit is in the way and why. You can also
-move a unit between the front and rear rails under **Fitted to** in the Unit tab.
+**Front and rear are separate.** The front and rear rails are planned on their own: a unit at the front never
+stops you putting one at the back in the same U. If the two together are deeper than the rack's usable depth
+(plus 25 mm for cables and air), both are marked **Clash** in the Unit tab, with the sums. Choose the rails under
+**Fitted to** in the Unit tab.
+
+**Facing into the rack.** **Fitted to** also offers "facing into the rack", for example patch panels on the rear
+rails with their ports facing the switches at the front. Kit is drawn in the view its ports face, so those patch
+panels show in the Front view, behind the front kit. Where front kit covers them, tick **Look past near kit**
+above the rack to fade the front kit and reach them.
+
+**Backs of kit.** In the Rear view, kit facing the other way shows its back panel: a patch panel's rear jacks, and
+the back ports of kit that has them (stack ports, a UPS's network card, your own devices' rear ports). Click
+them like any port to plan a lead to that side.
 
 ## Cable management
 
@@ -263,6 +296,16 @@ Press **Plan a lead**, click a patch panel port, then a switch or MX port (or an
 The lead is drawn on the rack and gets an estimated length, rounded up to a stock size.
 The **To order** line totals how many of each length you need. Expand "How the length is
 estimated" in the page to see the assumptions.
+
+**Through to the other side.** A lead between the front and the back of the rack (or into kit that faces into
+the rack) goes through the brush panel or cable tidy plate that makes the shortest route, whether cable
+management is on or off. Only if there's none does it go round the side. To pick the spot yourself: click the
+first port, then a point on a brush panel (or a hook on a tidy plate), then the port on the other side; switch to
+the Rear view in between if you need to. Patch panels take leads on both sides: the rear jacks are in the Rear
+view.
+
+**Cable tidy plates** are solid plates with cable hooks or D-rings (19" 1U and 2U, 10" 1U, plus real models in
+the library). Leads hang on them like a cable manager and can pass through them to the back.
 
 For a cable that comes into the rack from a device outside it, click anywhere along a **brush panel**
 as one end, then the port it plugs into. The cable is drawn coming out of the brush. Only the part

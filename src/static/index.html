@@ -84,6 +84,7 @@ label.f[hidden]{display:none}
 .rack{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail)}
 .rail{position:relative;background:linear-gradient(90deg,#1c1d20,#2d2e32 55%,#1a1b1d)}
 .rail span{position:absolute;left:0;right:0;height:var(--u);display:flex;align-items:center;justify-content:center;font:500 13px "IBM Plex Sans Condensed";color:#8d8d88}
+.floorz{position:absolute;left:0;right:0;top:100%;height:13px;border-top:2px solid #2c3a46;font:500 8px/12px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#4d6170;text-align:center;pointer-events:none}
 .slots{position:relative;background:repeating-linear-gradient(#121316 0 calc(var(--u) - 1px),#1f2024 calc(var(--u) - 1px) var(--u))}
 .dev{position:absolute;left:0;right:0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .tray .dev,.ghost .dev{position:relative}
@@ -172,6 +173,8 @@ body.leadmode .pa i.bz{background:rgba(58,209,255,.10)}
 .f-blank .face{background:linear-gradient(#2a2b2f,#1e1f22)}
 .f-vent .face{background:repeating-linear-gradient(90deg,#2d2e32 0 7px,#0c0c0e 7px 10px)}
 .f-brush .face::before{content:"";position:absolute;left:10%;right:10%;top:32%;bottom:32%;background:repeating-linear-gradient(90deg,#050505 0 1px,#26272a 1px 2px);border-radius:3px}
+.hk{display:flex;justify-content:space-around;align-items:center;width:100%;height:100%;padding:0 6%}
+.hk em{width:min(9%,calc(var(--u) * .95));height:72%;max-height:calc(var(--u) * .8);border:3px solid #5a5e66;border-radius:40% 40% 46% 46%;border-top-color:transparent;box-shadow:inset 0 -1px 0 #0008,0 1px 0 #0006}
 .mg{display:flex;gap:5px;justify-content:space-between;width:100%;height:100%;padding:3px 0}
 .mg em{flex:1;max-width:20px;background:#08080a;border-radius:2px;box-shadow:inset 1px 0 0 #3a3b3f}
 .f-mgr .face{padding-left:8px}
@@ -221,7 +224,8 @@ body.leadmode .pa i.bz{background:rgba(58,209,255,.10)}
 .mine-list span{flex:1;min-width:0}
 .mine-list .acts{display:flex;gap:4px;flex:none}
 .kgs{display:grid;gap:6px}
-.kgr{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 7em 44px;gap:8px;align-items:center}
+.kgr{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 44px;gap:6px 8px;align-items:center;padding-bottom:6px;border-bottom:1px solid #ffffff10}
+.kgr [data-f=n]{grid-area:1/1}.kgr [data-f=c]{grid-area:1/2}.kgr [data-gdel]{grid-area:1/3}.kgr [data-f=t]{grid-area:2/1}.kgr [data-f=at]{grid-area:2/2/3/4}
 .kgr input,.kgr select{width:100%}
 
 .kprev{margin-top:10px;min-height:0}
@@ -265,6 +269,9 @@ body.shared .loc{display:none}
 .pa i.pp.on{background:var(--c);box-shadow:inset 0 -3px 0 #0006}
 .pa i.sp{background:#0c0c0d;box-shadow:inset 0 0 0 1px #7a7b80;cursor:pointer}
 .pa i.sf{background:#0c0c0d;box-shadow:inset 0 0 0 1px #9a9ba0,inset 0 3px 0 #2a2b2e;cursor:pointer}
+.pa i.us{background:#0c0c0d;box-shadow:inset 0 0 0 1px #8a8b90,inset 0 -40% 0 #2f63c9;cursor:pointer;border-radius:1px}
+.pa i.mu{background:#0c0c0d;box-shadow:inset 0 0 0 1px #8a8b90;cursor:pointer;border-radius:2px 2px 4px 4px}
+.pa i.cn{background:#1d2a3a;box-shadow:inset 0 0 0 1px #6fa8dc;cursor:pointer}
 .pa i.lk{width:5px;height:5px;border-radius:50%;background:#58e06a;box-shadow:0 0 6px #58e06a}
 .pa i[data-p]:hover{outline:2px solid #fff;outline-offset:1px;z-index:1}
 .pa i.hot{outline:2px solid var(--sel);outline-offset:1px;z-index:1}
@@ -273,6 +280,7 @@ body.leadmode .pa i[data-p]{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{filter:brightness(1.5)}}
 @media(prefers-reduced-motion:reduce){body.leadmode .pa i[data-p]{animation:none}}
 .dev.behind{pointer-events:none;opacity:.42;z-index:0}
+.dev.behind.back{opacity:.8}.dev.behind.back .pa i[data-p]{pointer-events:auto}.dev.behind.back .face{background:#11171d}
 .dev.behind .face{background:repeating-linear-gradient(135deg,#1b2530 0 6px,#121a22 6px 12px);box-shadow:inset 0 0 0 1px #3ad1ff33}
 .dev.behind .lab{background:none;color:#9fb6c6;font-weight:500}
 .sslots{position:relative;background:repeating-linear-gradient(#060b10 0 calc(var(--u) - 1px),#101a24 calc(var(--u) - 1px) var(--u))}
@@ -453,7 +461,7 @@ button.lroute:hover{color:var(--acc)}
 .lib .note{font-size:12px}
 .lib .ownf{grid-template-columns:1fr 1fr}
 .lib .ownf label:first-child,.lib .ownf label:nth-child(2){grid-column:1/-1}
-.lib .kgr{grid-template-columns:minmax(0,1fr) 3.6em 5.4em 36px}
+.lib .kgr{grid-template-columns:minmax(0,1fr) 3.6em 36px}
 .lib .mine-list div{font-size:13px}
 /* canvas: the lit aisle */
 .plan{display:block;min-width:0;padding:24px 20px 40px;background:radial-gradient(circle,#7fdcff14 1px,transparent 1.3px) 0 0/22px 22px,radial-gradient(ellipse 70% 60% at 50% 35%,#13628a 0%,#0a3349 34%,#06121b 70%,#04080c 100%)}
@@ -517,6 +525,7 @@ svg.leads .cb{filter:drop-shadow(0 0 3px #3ad1ff55)}
 .insp #ed-label{font:600 20px "IBM Plex Sans Condensed",sans-serif;min-height:46px;color:var(--ink)}
 .insp .ed>.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line)}
 .insp .ed>.tools.t1{grid-template-columns:1fr}
+.insp .ed>.tools button.w2{grid-column:span 2;border-top:1px solid var(--line)}.insp .ed>.tools button.w2+button.w2{border-left:1px solid var(--line)}.insp .ed>.tools button.w2:not(.w2+.w2){border-left:0}
 .insp .ed>.tools button{border:0;border-left:1px solid var(--line);min-height:38px;font-size:13px;background:var(--bg)}
 .insp .ed>.tools button:first-child{border-left:0}
 .insp .ed>.tools button:hover{background:#111c27}
@@ -726,7 +735,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <div class="vtop"><div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
       <div class="vbar" id="vmode" role="group" aria-label="View"><button data-v="f" title="Front view: build the rack here">Front</button><button data-v="r" title="Rear view, as seen from behind the rack">Rear</button><button data-v="s" title="Side view: how deep each unit is">Side</button><button data-v="3" title="3D view: drag to turn it, scroll to zoom">3D</button></div>
       <div class="vbar" id="v3cam" role="group" aria-label="3D camera" hidden><button data-cam="iso">Angled</button><button data-cam="front">Front</button><button data-cam="rear">Rear</button><button data-cam="left">Left</button><button data-cam="right">Right</button></div>
-      <label class="vtog" title="Show the cabinet's cable management and cable routes"><input type="checkbox" id="v-cm">Cable management</label>
+      <label class="vtog" title="Show the cabinet's cable management and cable routes"><input type="checkbox" id="v-cm">Cable management</label><label class="vtog" id="v-pk-l" hidden title="Fade the kit on the near rails so you can reach kit on the far rails that faces into the rack"><input type="checkbox" id="v-pk">Look past near kit</label>
       <label class="vtog" id="v-xr-l" hidden title="See-through cabinet and kit"><input type="checkbox" id="v-xr">X-ray</label>
       <div class="vbar" id="vbar" role="group" aria-label="Zoom"><button data-z="out" aria-label="Zoom out" title="Zoom out">−</button><span id="zv" aria-live="polite">100%</span><button data-z="in" aria-label="Zoom in" title="Zoom in">+</button><button data-z="1" title="Actual size (100%)">Actual</button><button data-z="fit" title="Fit the rack to the screen">Fit</button></div></div>
     <div class="racks" id="racks"></div>
@@ -786,7 +795,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
             <div class="tools"><button id="b-tidy" title="Route every lead in this rack neatly through the cable management again">Tidy all leads</button></div>
             <p class="note" style="margin:0" id="cm-note"></p>
           </fieldset>
-          <label class="f" style="margin-top:12px">Build type<select id="r-build"><option value="takeover">Taking over an existing rack</option><option value="new">New build</option></select></label>
+          <label class="f" style="margin-top:12px">Build type<select id="r-build"><option value="takeover">Taking over an existing rack</option><option value="new">New build</option><option value="existing">Documenting an existing rack</option></select></label>
           <div class="tools" style="margin-top:12px">
             <button id="b-clear">Take out removals</button>
             <button id="b-reset">Reset layout</button>
@@ -862,7 +871,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <h2 id="pd-h">New plan</h2>
   <p class="note" id="pd-msg" hidden></p>
   <label class="f" id="pd-nl">Name<input id="pd-name" maxlength="60" autocomplete="off"></label>
-  <label class="f" id="pd-fl" style="margin-top:10px">Start from<select id="pd-from"><option value="new">An empty rack (new build)</option><option value="takeover">An existing rack to take over</option></select></label>
+  <label class="f" id="pd-fl" style="margin-top:10px">Start from<select id="pd-from"><option value="new">An empty rack (new build)</option><option value="takeover">An existing rack to take over</option><option value="existing">An empty rack to record what's already there</option></select></label>
   <fieldset class="rkf" id="pd-rk"><legend>The first rack</legend>
     <label class="f">Rack name<input id="pdr-name" maxlength="30" autocomplete="off"></label>
     <label class="f">Height (U)<input id="pdr-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
@@ -928,7 +937,11 @@ const T={
   vent:{name:'Vented panel',h:1,draw:'vent',pre:'Vent '},
   blank1:{name:'Blanking panel 1U',h:1,draw:'blank',pre:'Blank '},
   blank2:{name:'Blanking panel 2U',h:2,draw:'blank',pre:'Blank '},
-  mx85:{name:'Meraki MX85',h:1,draw:'mx',pre:'MX85-',meraki:1,sku:'MX85-HW'},
+  // MX85 (2.6: its real ports). Ports 0-9 are still LAN 5-12 and the two LAN SFPs, as before, so saved leads stay put;
+  // USB, MGMT and the four WAN ports follow, and sit at the left of the face.
+  mx85:{name:'Meraki MX85',h:1,draw:'net',pre:'MX85-',meraki:1,sku:'MX85-HW',role:'router',groups:[{id:'g0',n:'LAN',c:8,t:'rj',o:4,cap:'1 GbE (LAN 5-12)'},{id:'g1',n:'LAN',c:2,t:'sfp',o:12,cap:'1G SFP (LAN 13-14)'},
+    {id:'g2',n:'USB',c:1,t:'usb',at:'fl',cap:'USB 3.0 (cellular modem)'},{id:'g3',n:'MGMT',c:1,t:'rj',at:'fl',cap:'1 GbE management'},{id:'g4',n:'WAN',c:2,t:'sfp',at:'fl',cap:'1G SFP (WAN 1-2)'},
+    {id:'g5',n:'WAN',c:2,t:'rj',at:'fl',o:2,cap:'1 GbE (WAN 3-4)',pc:[[1,1,'1 GbE (WAN 3)',0],[2,2,'1 GbE PoE+ 30 W (WAN 4)',1]]}]},
   ms150:{name:'Meraki MS150-48LP-4G',h:1,draw:'switch',pre:'MS150-',meraki:1,sku:'MS150-48LP-4G-HW',poe:370,poeN:48,stack:1},
   fibre:{name:'Fibre panel',h:1,draw:'fibre',pre:'Fibre '},
   shelf:{name:'Shelf 1U',h:1,draw:'shelf',pre:'Shelf '},
@@ -942,14 +955,18 @@ const T={
   mgr10:{name:'10" cable manager 1U',h:1,draw:'mgr',pre:'CM-',w:10},
   pdu10:{name:'10" PDU 1U',h:1,draw:'pdu',pre:'PDU ',w:10,so:3,sock:'uk',sw:1},
   shelf10:{name:'10" shelf 1U',h:1,draw:'shelf',pre:'Shelf ',w:10},
-  blank10:{name:'10" blanking panel 1U',h:1,draw:'blank',pre:'Blank ',w:10}
+  blank10:{name:'10" blanking panel 1U',h:1,draw:'blank',pre:'Blank ',w:10},
+  // cable tidy plates: a solid plate with cable hooks (D-rings); cables hang on them or pass through to the back
+  hook1:{name:'Cable tidy plate 1U (5 hooks)',h:1,draw:'hook',pre:'Tidy ',hooks:5},
+  hook2:{name:'Cable tidy plate 2U (5 hooks)',h:2,draw:'hook',pre:'Tidy ',hooks:5},
+  hook10:{name:'10" cable tidy plate 1U (3 hooks)',h:1,draw:'hook',pre:'Tidy ',w:10,hooks:3}
 };
 // brand and type of the built-in kit, for the library filters
-{const C={patch24:'patch-panel',patch48:'patch-panel',patch12:'patch-panel',fibre:'patch-panel',cablemgr:'cable-manager',cablemgr2:'cable-manager',mgr10:'cable-manager',
+{const C={patch24:'patch-panel',patch48:'patch-panel',patch12:'patch-panel',fibre:'patch-panel',cablemgr:'cable-manager',cablemgr2:'cable-manager',mgr10:'cable-manager',hook1:'cable-manager',hook2:'cable-manager',hook10:'cable-manager',
   brush:'brush-panel',vent:'blanking',blank1:'blanking',blank2:'blanking',blank10:'blanking',shelf:'shelf',shelf10:'shelf',pdu:'pdu',pdu10:'pdu',ups2:'ups',
   server1:'server',server2:'server',sw10:'switch',mx85:'firewall',ms150:'switch'};
   // typical depths in mm, so the side view and front/rear sharing work for the generic kit too
-  const D={patch24:120,patch48:120,patch12:110,fibre:250,cablemgr:90,cablemgr2:90,mgr10:70,brush:40,vent:25,blank1:20,blank2:20,blank10:20,
+  const D={patch24:120,patch48:120,patch12:110,fibre:250,cablemgr:90,cablemgr2:90,mgr10:70,hook1:95,hook2:100,hook10:80,brush:40,vent:25,blank1:20,blank2:20,blank10:20,
     shelf:350,shelf10:150,pdu:60,pdu10:50,ups2:600,server1:650,server2:700,sw10:130};
   for(const k in C)Object.assign(T[k],{b:T[k].meraki?'meraki':'general',cat:C[k]},D[k]?{dep:D[k]}:{})}
 // What a custom unit can look like. h fixes the height where the drawing (and port geometry) needs it.
@@ -974,8 +991,12 @@ let libVer=0;// bumped when the list of kit changes, so the library redraws
 // Looks that only come in one width (the drawing is laid out for it).
 const ONLY={switch:19,mx:19,patch24:19,patch48:19,patch12:10};
 const kitPre=n=>{const w=String(n).trim().split(/\s+/)[0]||'Unit';return w.slice(0,12)+'-'};
-// Port groups on a "network device": [{id,n:'WAN',c:2,t:'rj'|'sfp'}], left to right, at most MAXP ports in all.
+// Port groups on a "network device": [{id,n:'WAN',c:2,t,at}], at most MAXP ports in all. t is the port type
+// (PTYPES), at where the group sits: front or rear ('f'|'r'), left or right ('l'|'r'), as seen looking at that side.
 const MAXP=96,MAXG=8;
+const PTYPES={rj:'RJ45',sfp:'SFP',usb:'USB-A',con:'Console (RJ45)',mini:'Console (mini-USB)'},PLACES={fr:'Front, right',fl:'Front, left',rr:'Rear, right',rl:'Rear, left'};
+// drawing class per port type (rj/sfp use the old sp/sf), and the drawn size of the small ones as a share of a jack
+const KCLS={usb:'us',mini:'mu',con:'cn'},KSIZE={usb:[.9,.42],mini:[.55,.3]};
 function cleanGroups(a){
   let left=MAXP;const out=[],seen=new Set();
   for(const g of (Array.isArray(a)?a:[]).slice(0,MAXG)){
@@ -983,7 +1004,7 @@ function cleanGroups(a){
     const c=Math.min(left,Math.max(0,parseInt(g.c,10)||0));if(!c)continue;
     let id=typeof g.id==='string'&&/^g[0-9a-z]{1,12}$/.test(g.id)&&!seen.has(g.id)?g.id:null;
     for(let i=0;!id;i++)if(!seen.has('g'+i))id='g'+i;
-    seen.add(id);left-=c;out.push({id,n:String(g.n||'').trim().slice(0,12),c,t:g.t==='sfp'?'sfp':'rj'});
+    seen.add(id);left-=c;const o={id,n:String(g.n||'').trim().slice(0,12),c,t:PTYPES[g.t]?g.t:'rj'};if(PLACES[g.at]&&g.at!=='fr')o.at=g.at;out.push(o);
   }
   return out;
 }
@@ -997,21 +1018,31 @@ function cleanKit(a){
 }
 // Where each port of a network device sits, in mm (same frame as portGeo). Ports are right-aligned like a
 // firewall's, in as few rows as fit (up to 2 per U), numbered down each column like a switch.
+// Groups placed on the back panel (at 'r…') are laid out the same way as seen from behind, then mirrored into the
+// front frame and marked back: 1. Groups at '…l' start from the left (after the name on the front), the rest are
+// right-aligned as before. Ports keep group order, so port numbers don't depend on where a group sits.
 function netLayout(groups,h,fw=WMM,x0){
-  const HM=h*MMU,X0=x0!=null?x0:fw<WMM?40:150,X1=fw-10,GAP=7,room=X1-X0,gaps=GAP*Math.max(0,groups.length-1);
-  const width=(r,pt)=>groups.reduce((a,g)=>a+Math.ceil(g.c/r)*pt,0)+gaps;
-  let rows=1;while(rows<2*h&&width(rows,rows>1?10.4:13)>room)rows++;
-  let pitch=rows>1?10.4:13;const w0=width(rows,pitch);
-  if(w0>room)pitch*=(room-gaps)/(w0-gaps);
-  const gp=2.7;let ph=rows===1?Math.min(22,HM*.5):13;
-  if(rows*ph+(rows-1)*gp>HM*.9)ph=(HM*.9-(rows-1)*gp)/rows;
-  const block=rows*ph+(rows-1)*gp,top=(HM+block)/2,map=[];
-  let x=X1-width(rows,pitch);const start=x;
-  groups.forEach(g=>{
-    for(let i=0;i<g.c;i++){const col=Math.floor(i/rows),row=i%rows,y1=top-row*(ph+gp);
-      map.push({x:x+col*pitch,w:pitch*(g.t==='sfp'?.86:.83),y0:y1-ph,y1,gid:g.id,i,sfp:g.t==='sfp',name:g.n})}
-    x+=Math.ceil(g.c/rows)*pitch+GAP});
-  return {map,lk:Math.max(0,start-12)};
+  const at=g=>g.at||'fr',HM=h*MMU,byG={};let lk=null;
+  for(const side of ['f','r']){const gs=groups.filter(g=>at(g)[0]===side);if(!gs.length)continue;
+    const XL=side==='r'?10:x0!=null?x0:fw<WMM?40:150,X1=fw-10,GAP=7,room=X1-XL,gaps=GAP*Math.max(0,gs.length-1)+(gs.some(g=>at(g)[1]==='l')&&gs.some(g=>at(g)[1]!=='l')?GAP:0);
+    const width=(r,pt,list=gs)=>list.reduce((a,g)=>a+Math.ceil(g.c/r)*pt,0);
+    let rows=1;while(rows<2*h&&width(rows,rows>1?10.4:13)+gaps>room)rows++;
+    let pitch=rows>1?10.4:13;const w0=width(rows,pitch)+gaps;
+    if(w0>room)pitch*=(room-gaps)/(w0-gaps);
+    const gp=2.7;let ph=rows===1?Math.min(22,HM*.5):13;
+    if(rows*ph+(rows-1)*gp>HM*.9)ph=(HM*.9-(rows-1)*gp)/rows;
+    const block=rows*ph+(rows-1)*gp,top=(HM+block)/2;
+    const place=(list,x)=>{list.forEach(g=>{const ks=KSIZE[g.t];byG[g.id]=[];
+      for(let i=0;i<g.c;i++){const col=Math.floor(i/rows),row=i%rows,y1=top-row*(ph+gp),cx=x+col*pitch;
+        let w=pitch*(g.t==='sfp'?.86:.83),y0=y1-ph,yy1=y1;if(ks){const pw=w;w=pw*ks[0];const hh=ph*ks[1]*1.9;y0=(y0+y1)/2-hh/2;yy1=y0+hh}
+        const px=cx+(pitch*(g.t==='sfp'?.86:.83)-w)/2;
+        byG[g.id].push({x:side==='r'?fw-px-w:px,w,y0,y1:yy1,gid:g.id,i,sfp:g.t==='sfp',kind:g.t,name:g.n,...(g.o?{o:g.o}:{}),...(side==='r'?{back:1}:{})})}
+      x+=Math.ceil(g.c/rows)*pitch+GAP});return x};
+    const Lg=gs.filter(g=>at(g)[1]==='l'),Rg=gs.filter(g=>at(g)[1]!=='l');
+    place(Lg,XL);const start=X1-(width(rows,pitch,Rg)+GAP*Math.max(0,Rg.length-1));place(Rg,start);
+    if(side==='f')lk=Math.max(0,(Lg.length?XL:start)-12)}
+  const map=groups.flatMap(g=>byG[g.id]||[]);
+  return {map,lk:lk==null?fw-10:lk};
 }
 // Put the layout's custom kit into the catalogue T, replacing any from a previous layout.
 function registerKit(kit){
@@ -1054,7 +1085,7 @@ const mountsOf=t=>t.mounts||[{std:t.w===10?10:19,h:t.h,how:'ears'}];
 const PLATE=2.5,shelfU=t=>Math.max(1,Math.ceil((PLATE+t.shelf.h)/MMU));
 // the bottom of a unit in mm: kit on a shelf sits on the plate
 // kit drawn at its own size sits in the middle of its mount's plate, so its bottom is a little above the U's
-const baseY=d=>(d.u-1)*MMU+(d.on?PLATE:0)+(b=>b?(b.hm-b.h)/2:0)(bodyOf(d));
+const plateOf=d=>d.on&&!isFloor(d)?PLATE:0;const baseY=d=>(d.u-1)*MMU+plateOf(d)+(b=>b?(b.hm-b.h)/2:0)(bodyOf(d));
 // Custom rack ears (d.fit 'c'): desktop kit fitted into the rack on a black plate, as many U as its height needs.
 const custM=(t,std)=>({std:std===10?10:19,h:Math.max(1,Math.ceil(t.shelf.h/MMU)),how:'custom'});
 // only kit that fits between the rails can go in on ears (the same inner widths as a shelf)
@@ -1097,11 +1128,11 @@ function geoOf(d){
 const XO=(d,r)=>MT(d).std===10&&RW(r)===WMM?(WMM-W10)/2:0;
 // kit with no 10-inch mount doesn't go in a 10-inch rack (kit on a shelf is checked against the shelf instead)
 const tooWide=(type,r,fit)=>fit==='c'?!!(r&&T[type]&&!custFits(T[type],r.std)):!!(r&&r.std===10&&T[type]&&fit!=='s'&&!mountsOf(T[type]).some(m=>m.std===10));
-{const g=netLayout(T.sw10.groups,1,W10);Object.assign(T.sw10,{ports:g.map.length,map:g.map,lk:g.lk})}
+for(const k of ['sw10','mx85']){const g=netLayout(T[k].groups,1,FW(T[k]));Object.assign(T[k],{ports:g.map.length,map:g.map,lk:g.lk})}
 // The equipment catalogue (catalog.js): UniFi, Meraki, Cisco and general kit. Its ids never change, so saved plans keep
 // working. Each model lists how it can be mounted (mounts) and, for desktop kit, its front size to sit on a shelf (shelf).
 const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.RACK_CATALOG:null;
-{const DRAWS=new Set(['net','patch','fibre','brush','mgr','shelf','blank','vent','pdu','ups','server']),str=(v,n)=>v==null?'':String(v).slice(0,n);
+{const DRAWS=new Set(['net','patch','fibre','brush','mgr','hook','shelf','blank','vent','pdu','ups','server']),str=(v,n)=>v==null?'':String(v).slice(0,n);
   for(const it of CAT?CAT.items:[]){
     if(!it||!/^(ui|mr|cs|gn)-[a-z0-9-]{1,48}$/.test(it.id)||T[it.id]||!DRAWS.has(it.draw))continue;
     const ms=(Array.isArray(it.mounts)?it.mounts:[]).filter(m=>m&&(m.std===10||m.std===19)&&Number.isInteger(m.h)&&m.h>=1&&m.h<=10)
@@ -1113,6 +1144,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
       note:str(it.note,160),eol:str(it.eol,60),old:!!it.old,dep:+it.dep>=10&&+it.dep<=1500?Math.round(+it.dep):0,h:ms.length?ms[0].h:Math.max(1,Math.ceil(sh.h/MMU))};
     if(ms.length&&ms.every(m=>m.std===10))t.w=10;
     if(it.meraki)t.meraki=1;
+    if(t.draw==='hook'&&+it.hooks>=1&&+it.hooks<=12)t.hooks=+it.hooks;
     if(t.draw==='net'){const g=cleanGroups(it.groups);if(!g.length)continue;
       // keep each group's capabilities: cap (text), pc (per-port [from,to,text,poe?]) and poe (every port gives PoE)
       g.forEach(x=>{const o=(it.groups||[]).find(y=>y&&y.id===x.id);if(!o)return;if(typeof o.cap==='string')x.cap=o.cap.slice(0,80);
@@ -1146,24 +1178,28 @@ for(const k in T)makeFace(k,T[k]);
 const BUILTIN=new Set(Object.keys(T));
 // A brush panel has BRUSHN entry points along its strip, so a lead can come in from outside the rack anywhere along it
 const BRUSHN=24,isBrush=t=>!!t&&t.draw==='brush';
+const REARP=1000,pk=p=>p>=REARP?p-REARP:p;// a patch panel's rear-side jack i is port REARP+i (it shares jack i's settings)
+// a unit's back panel ports: a patch panel's rear-side jacks, and ports its researched face puts on the back
+function backPorts(d){const t=T[d.type];if(t.draw==='patch')return Array.from({length:t.ports||0},(_,i)=>REARP+i);if(t.draw==='net'&&!t.face)return geoOf(d).map.map((m,i)=>m.back?i:-1).filter(i=>i>=0);return t.fports?Object.values(t.fports).filter(r=>r.rear).map(r=>r.i):[]}
 const NP={patch:t=>t.ports,switch:()=>52,mx:()=>10,net:t=>t.ports,brush:()=>BRUSHN};
 const nports=t=>NP[t.draw]?NP[t.draw](t):0;
 // port rectangle in mm: x from the left rail, y0/y1 measured up from the bottom of the unit
 function portGeo(d,p){
   const t=T[d.type];
+  if(p>=REARP){if(t.draw!=='patch'||p-REARP>=(t.ports||0))return null;const g=portGeo(d,p-REARP);return g&&{...g,back:1}}
   if(isBrush(t)){if(!(p>=0&&p<BRUSHN))return null;// an entry point: a slice of the brush strip (as the CSS or the face draws it)
     const f=frame(d);let x0=f.fw*.1,x1=f.fw*.9,y0=f.hm*.32,y1=f.hm*.68;
     const e=t.face&&t.face.els.find(e=>e.k==='brush');if(e){const b=faceBox(d);x0=b.x0+e.x*b.s;x1=x0+e.w*b.s;y0=b.y0+e.y*b.s;y1=y0+e.h*b.s}
     const w=(x1-x0)/BRUSHN;return {x:x0+p*w,w,y0,y1,brush:1}}
   if(t.face){const b=faceBox(d),r=t.fports[p];if(!r)return null;// from the drawn front panel
-    return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind!=='rj',rear:!!r.rear}}
+    return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind!=='rj',rear:!!r.rear,back:r.rear?1:0}}
   if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?68:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
   if(t.draw==='switch'){if(p<48){const c=Math.floor(p/2),top=p%2===0;return {x:150+c*10.4,w:8.6,y0:MMU*(top?.53:.17),y1:MMU*(top?.83:.47)}}return {x:404+(p-48)*10.6,w:9,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='mx'){if(p<8)return {x:280+p*13,w:11,y0:MMU*.25,y1:MMU*.75};return {x:392+(p-8)*14,w:12,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='net')return geoOf(d).map[p]||null;
   return null;
 }
-function portName(d,p){const t=T[d.type];if(isBrush(t))return `${d.label} (through the brush, point ${p+1})`;if(t.draw==='net'){const m=geoOf(d).map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
+function portName(d,p){const t=T[d.type];if(p>=REARP)return `${d.label} port ${p-REARP+1} (rear)`;if(isBrush(t))return `${d.label} (through the brush, point ${p+1})`;if(t.draw==='net'){const m=geoOf(d).map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1+(m.o||0)}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
 let uid=0;const nid=()=>'d'+Date.now().toString(36)+(uid++).toString(36);
 
 // Per-port data: t/note (what a patch port feeds, its label) and the port's settings: name, VLAN (untagged),
@@ -1188,6 +1224,7 @@ function cleanPorts(p,n=96){
 // What a port can do, from the catalogue: its group, capability text, whether it can give PoE, and the speeds it runs at.
 function portInfo(d,p){
   const t=T[d.type];let grp='',cap='',kind='rj';
+  if(p>=REARP)return {grp:'',cap:'Patch panel port, rear side',kind:'patch',poe:false,speeds:[]};
   if(t.draw==='net'){const m=geoOf(d).map[p];const g=m&&(t.groups||[]).find(x=>x.id===m.gid);
     if(g){grp=g.n||'';kind=g.t;cap=g.cap||'';const pc=(g.pc||[]).find(r=>m.i+1>=r[0]&&m.i+1<=r[1]);if(pc)cap=pc[2];
       if(kind==='rj'&&(pc&&pc.length>3||'poe' in g))var poeF=pc&&pc.length>3?!!pc[3]:!!g.poe}}
@@ -1198,7 +1235,7 @@ function portInfo(d,p){
   // no capability listed: say what the catalogue does know (copper or SFP, and PoE if the model gives it)
   if(t.custom&&t.draw!=='net'&&kind!=='patch'&&kind!=='brush')cap='';// own kit drawn in a switch or MX style: the style says nothing about speed or PoE
   cap=cap.replace(/^\d+\s*x\s+/i,'').replace(/,\s*ports?\s+[\d\s,–-]+$/i,'');
-  if(!cap&&kind!=='patch'&&kind!=='brush')cap=kind==='sfp'?(grp&&/sfp/i.test(grp)?grp:'SFP'):(t.poeN?'RJ45 PoE':'RJ45');
+  if(!cap&&KCLS[kind])cap=PTYPES[kind];if(!cap&&kind!=='patch'&&kind!=='brush')cap=kind==='sfp'?(grp&&/sfp/i.test(grp)?grp:'SFP'):(t.poeN?'RJ45 PoE':'RJ45');
   let poe=typeof poeF==='boolean'?poeF:kind==='rj'&&/poe/i.test(cap)&&!/poe\S*\s*\(?in\b|powered by poe/i.test(cap);
   // your own equipment: we don't know if its copper ports give PoE (null), unless the group is called PoE
   if(t.custom&&kind==='rj'&&typeof poeF!=='boolean')poe=/poe/i.test(grp)?true:null;
@@ -1207,7 +1244,7 @@ function portInfo(d,p){
   if(sp.length)max=sp.sort((a,b)=>SPEEDS.indexOf(b)-SPEEDS.indexOf(a))[0];
   else if(/qsfp28/i.test(cap))max='100G';else if(/sfp28/i.test(cap))max='25G';else if(/sfp\+/i.test(cap))max='10G';
   if(!max)max=kind==='sfp'?'10G':'1G';
-  const speeds=kind==='patch'||kind==='brush'?[]:SPEEDS.slice(kind==='sfp'?2:0,SPEEDS.indexOf(max)+1);
+  const speeds=kind==='patch'||kind==='brush'||KCLS[kind]?[]:SPEEDS.slice(kind==='sfp'?2:0,SPEEDS.indexOf(max)+1);
   return {grp,cap,kind,poe,speeds};
 }
 function normalize(o){
@@ -1216,19 +1253,20 @@ function normalize(o){
   if(Array.isArray(o.unk)||Array.isArray(o.unkLeads))o={...o,devices:[...o.devices,...(Array.isArray(o.unk)?o.unk:[])],leads:[...(Array.isArray(o.leads)?o.leads:[]),...(Array.isArray(o.unkLeads)?o.unkLeads:[])]};
   const kit=cleanKit(o.kit);registerKit(kit);
   const topo=cleanTopo(o.topo),notes=typeof o.notes==='string'?o.notes.slice(0,4000):'';
-  const build=o.build==='new'?'new':'takeover',photo=typeof o.photo==='string'&&/^[0-9a-z]{1,24}$/.test(o.photo)?o.photo:null;
+  const build=BUILDS.includes(o.build)?o.build:'takeover',photo=typeof o.photo==='string'&&/^[0-9a-z]{1,24}$/.test(o.photo)?o.photo:null;
   const key=Array.isArray(o.key)&&o.key.length?o.key.filter(k=>k&&k.id).map(k=>({id:String(k.id),n:String(k.n||'Device').slice(0,30),c:HEX.test(k.c)?k.c:'#888888',poe:!!k.poe})):DEFAULT_KEY.map(k=>({...k}));
   let racks=Array.isArray(o.racks)&&o.racks.length?o.racks.filter(r=>r&&r.id).map(r=>{const std=r.std===10?10:19;const dep=clampDep(r.dep,std),use=parseInt(r.use,10),cm=cleanCM(r.cm),o={id:String(r.id),name:String(r.name||'Rack').slice(0,30),size:clampSize(r.size),std,mm:clampMM(r.mm,std),dep,use:use>=80&&use<=dep?use:0};if(cm)o.cm=cm;return o}):[];
   if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42),std:19,mm:600,dep:600,use:0}];
   const rk=Object.fromEntries(racks.map(r=>[r.id,r]));
   const devices=o.devices.filter(d=>d&&T[d.type]).map(d=>{
-    const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:Number.isInteger(d.u)?d.u:null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports,nports(t)||48)};
+    const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:typeof d.u==='number'&&d.u>=1&&d.u<=99?hole3(d.u):null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports,nports(t)||48)};
     // how it's mounted (kept only if the model has that option), and the shelf it sits on
     if((d.fit===10||d.fit===19)&&mountsOf(t).some(m=>m.std===d.fit))x.fit=d.fit;else if((d.fit==='s'||d.fit==='c')&&t.shelf)x.fit=d.fit;
     if(d.face==='r')x.face='r';// fitted to the rear rails
+    if(d.inw)x.inw=1;// turned round to face into the rack
     if(typeof d.on==='string'&&t.shelf){x.on=d.on.slice(0,40);x.x=Number.isFinite(d.x)?Math.max(0,Math.round(d.x)):0;x.fit='s';x.rack=rk[d.rack]?d.rack:null;if(!x.rack)x.u=null;return x}
     if(x.u!=null){const r=rk[d.rack]||racks[0],m=pickMount(t,r,x.fit);
-      if(m&&x.fit!=='s'&&x.u>=1&&x.u+m.h-1<=r.size){x.rack=r.id;if(t.mounts||x.fit)x.fit=fitOf(m)}else x.u=null}
+      if(m&&x.fit!=='s'&&x.u>=1&&x.u+m.h-1<=r.size+.01){x.rack=r.id;if(t.mounts||x.fit)x.fit=fitOf(m)}else x.u=null}
     return x;
   });
   // Units whose equipment this copy doesn't know (a newer catalogue, or catalog.js didn't load) are kept as they
@@ -1236,7 +1274,8 @@ function normalize(o){
   const unk=o.devices.filter(d=>d&&typeof d==='object'&&d.id!=null&&!T[d.type]).slice(0,500),uids=new Set(unk.map(d=>String(d.id)));
   const ids=new Set(devices.map(d=>d.id));
   const np=Object.fromEntries(devices.map(d=>[d.id,nports(T[d.type])]));
-  const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&e.p>=0&&e.p<np[String(e.d)];
+  const isPP=Object.fromEntries(devices.map(d=>[d.id,T[d.type].draw==='patch']));
+  const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&(e.p>=0&&e.p<np[String(e.d)]||isPP[String(e.d)]&&e.p>=REARP&&e.p<REARP+np[String(e.d)]);
   const rawLeads=Array.isArray(o.leads)?o.leads:[];
   const unkLeads=rawLeads.filter(l=>l&&l.a&&l.b&&(uids.has(String(l.a.d))||uids.has(String(l.b.d)))&&(uids.has(String(l.a.d))||okEnd(l.a))&&(uids.has(String(l.b.d))||okEnd(l.b))).slice(0,2000);
   const leads=rawLeads.filter(l=>l&&okEnd(l.a)&&okEnd(l.b)).map(l=>{const o={id:String(l.id||nid()),n:Number.isInteger(l.n)&&l.n>0&&l.n<100000?l.n:0,a:{d:String(l.a.d),p:l.a.p},b:{d:String(l.b.d),p:l.b.p}};
@@ -1264,10 +1303,11 @@ function cleanTopo(t){
   if(Array.isArray(t.extra))o.extra=t.extra.filter(x=>x&&/^x[a-z0-9]{1,20}$/.test(x.id)).map(x=>({id:x.id,label:String(x.label||'Box').slice(0,40)||'Box'})).slice(0,60);
   return o;
 }
+const BUILDS=['takeover','new','existing'];
 function initial(build,rk){
   rk=Object.assign({name:'Comms rack',size:42,std:19,mm:600,dep:600,use:0},rk||{});
   // top to bottom from the top U, estimated from a photo of the existing rack; null = empty U
-  const rows=build==='new'?[]:rk.std===10?[['patch12','PP-01'],['mgr10','CM-01'],['patch12','PP-02'],null,['sw10','SW-1'],['shelf10','Shelf 1'],['pdu10','PDU 1']]
+  const rows=build!=='takeover'&&build!=null?[]:rk.std===10?[['patch12','PP-01'],['mgr10','CM-01'],['patch12','PP-02'],null,['sw10','SW-1'],['shelf10','Shelf 1'],['pdu10','PDU 1']]
     :[['vent','Top vent','remove'],['brush','Brush 1','remove'],
     ['patch24','PP-01'],['patch24','PP-02'],['cablemgr2','CM-01'],
     ['patch24','PP-03'],['patch24','PP-04'],['cablemgr2','CM-02'],
@@ -1285,9 +1325,9 @@ function initial(build,rk){
     top-=h;
   }
   const pp=l=>devices.find(d=>d.label===l)||{};
-  if(build!=='new'){pp('PP-01').ports={0:{t:'switch',note:''}};pp('PP-02').ports={4:{t:'ap',note:''},9:{t:'phone',note:''}}}
-  if(rk.std===19)[['mx85','MX85-1'],['mx85','MX85-2'],['ms150','MS150-1'],['ms150','MS150-2']].forEach(([type,label])=>devices.push({id:nid(),type,label,u:null,rack:null,status:'new',ports:{}}));
-  return {racks:[{id:'r1',...rk}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],kit:[],build:build==='new'?'new':'takeover',photo:null,topo:TOPO0(),notes:'',sel:null};
+  if(!rows.length){}else{pp('PP-01').ports={0:{t:'switch',note:''}};pp('PP-02').ports={4:{t:'ap',note:''},9:{t:'phone',note:''}}}
+  if(rk.std===19&&build!=='existing')[['mx85','MX85-1'],['mx85','MX85-2'],['ms150','MS150-1'],['ms150','MS150-2']].forEach(([type,label])=>devices.push({id:nid(),type,label,u:null,rack:null,status:'new',ports:{}}));
+  return {racks:[{id:'r1',...rk}],devices,key:DEFAULT_KEY.map(k=>({...k})),leads:[],kit:[],build:BUILDS.includes(build)?build:'takeover',photo:null,topo:TOPO0(),notes:'',sel:null};
 }
 
 let S=null;
@@ -1304,15 +1344,24 @@ function rebuildPT(){PT=Object.fromEntries(S.key.map(k=>[k.id,{n:k.n,c:k.c,k:ink
 const byId=id=>S.devices.find(d=>d.id===id);
 // space taken: rack U for a rack unit; for kit on a shelf, the U above the shelf it reaches into
 const H=d=>MT(d).h;
+// positions go by rack hole: 3 holes to the U, so d.u may be a whole U plus 1/3 or 2/3. Do [u1, u1+h1) and [u2, u2+h2) overlap?
+const ovl=(u1,h1,u2,h2)=>u1<u2+h2-.01&&u2<u1+h1-.01;
+const hole3=u=>Math.round(u*3)/3,holesOf=u=>Math.round((u-Math.floor(u+.001))*3);
+const uName=u=>{const w=Math.floor(u+.001),k=holesOf(u);return 'U'+w+(k?` +${k} hole${k>1?'s':''}`:'')};
+// kit standing on the rack floor: d.on = 'F:'+rack id
+// the whole U a unit touches (a unit a hole up reaches into the next U)
+const cellsOf=d=>{const a=[];for(let c=Math.floor(d.u+.01);c<d.u+H(d)-.01;c++)a.push(c);return a};
+const hooksOf=d=>T[d.type].hooks||(MT(d).std===10?3:5);
+const isFloor=d=>typeof d.on==='string'&&d.on.startsWith('F:');
 // Is there room for h U at u in rack rid? ignore: a unit id or a list of them (the unit being moved, a shelf's kit).
 // face: 'f' (front rails) or 'r' (rear rails); unset means the moving unit's own face, or the front.
 function fits(rid,u,h,ignore,type,fit,face){
-  const r=rackOf(rid);if(!r||!(u>=1)||u+h-1>r.size)return false;
+  const r=rackOf(rid);if(!r||!(u>=1)||u+h-1>r.size+.01)return false;
   const ig=new Set([].concat(ignore||[])),mv=byId([].concat(ignore||[])[0]);
   const ty=type||(mv||{}).type;if(ty&&tooWide(ty,r,fit))return false;
-  if((S.unk||[]).some(d=>d.rack===rid&&Number.isInteger(d.u)&&d.u>=u&&d.u<=u+h-1))return false;// kit this copy doesn't know keeps its U
+  if((S.unk||[]).some(d=>d.rack===rid&&Number.isInteger(d.u)&&ovl(d.u,1,u,h)))return false;// kit this copy doesn't know keeps its U
   const fc=face||(mv?faceOf(mv):'f');
-  return !S.devices.some(d=>!ig.has(d.id)&&d.rack===rid&&d.u!=null&&d.u<=u+h-1&&u<=d.u+H(d)-1&&(!ty||clash(r,ty,fc,d)));
+  return !S.devices.some(d=>!ig.has(d.id)&&d.rack===rid&&d.u!=null&&ovl(d.u,H(d),u,h)&&(!ty||clash(r,ty,fc,d)));
 }
 /* ---- front and rear: kit can go on the rear rails too. A front and a rear unit share a U only if their depths, plus
    25 mm for cables and air, fit in the usable depth. Kit of unknown depth counts as full depth (nothing behind it). ---- */
@@ -1321,21 +1370,30 @@ const depOf=type=>(T[type]&&T[type].dep)||0;
 const GAPZ=25;
 const share=(r,da,db)=>!!(da&&db&&da+db+GAPZ<=useOf(r));
 // does unit b get in the way of kit of type ty fitted to face fc?
-function clash(r,ty,fc,b){return faceOf(b)===fc||!share(r,depOf(ty),depOf(b.type))}
+// front and rear kit never block each other (2.6); kit on the same rails does
+function clash(r,ty,fc,b){return faceOf(b)===fc}
+// which way a unit's face (its ports) points: 'f' towards the front door, 'r' towards the rear. d.inw turns kit round to face into the rack.
+const lookOf=d=>{if(d.on&&!isFloor(d)){const s=byId(d.on);if(s)return lookOf(s)}const f=faceOf(d);return d.inw?(f==='r'?'f':'r'):f};
+// kit on the other rails in the same U that it runs into: a warning, not a block. null if fine (or a depth isn't known).
+function clashOf(d){const r=d.u!=null&&rackOf(d.rack);if(!r||d.on&&!isFloor(d)||d.inw)return null;// kit turned to face in sits outside its railsconst da=depOf(d.type);if(!da)return null;
+  const b=S.devices.find(x=>x!==d&&x.rack===d.rack&&x.u!=null&&!(x.on&&!isFloor(x))&&faceOf(x)!==faceOf(d)&&!x.inw&&depOf(x.type)&&ovl(x.u,H(x),d.u,H(d))&&!share(r,da,depOf(x.type)));
+  return b?{by:b,msg:`${b.label} on the ${faceOf(b)==='r'?'rear':'front'} rails is ${depOf(b.type)} mm deep and this is ${da} mm: together they need ${da+depOf(b.type)+GAPZ} mm, and ${r.name} has about ${useOf(r)} mm`}:null}
 /* ---- shelves: desktop kit sits on a shelf unit (d.on = the shelf, d.x = mm from the shelf's left edge) ---- */
 // usable width on a shelf and its inset in the drawing, in the rack's mm frame
 const shelfIW=s=>MT(s).std===10?222:440,shelfIn=s=>MT(s).std===10?7:5;
 const isShelf=d=>!!d&&T[d.type].draw==='shelf'&&!d.on;
 const shelfItems=id=>S.devices.filter(d=>d.on===id);
 // x offset of a unit's face inside its rack: 10-inch mounts are centred on ears in a 19-inch rack; shelf kit sits along its shelf
-const ox=(d,r)=>{if(d.on){const s=byId(d.on);if(s)return XO(s,r)+shelfIn(s)+(d.x||0)}const b=bodyOf(d);return XO(d,r)+(b?(b.sw-b.w)/2:0)};
+const ox=(d,r)=>{if(d.on){if(isFloor(d))return FLOORIN+(d.x||0);const s=byId(d.on);if(s)return XO(s,r)+shelfIn(s)+(d.x||0)}const b=bodyOf(d);return XO(d,r)+(b?(b.sw-b.w)/2:0)};
 function toTray(d){d.u=null;d.rack=null;d.on=null}
 // Shelf kit follows its shelf. If the shelf has gone (deleted, in the tray, another rack too small) the kit goes to the tray.
 function syncShelves(){
   const unk=new Set((S.unk||[]).map(d=>String(d.id)));
-  S.devices.forEach(d=>{if(!d.on||(!byId(d.on)&&unk.has(d.on)))return;const s=byId(d.on),r=s&&rackOf(s.rack);
+  S.devices.forEach(d=>{if(!d.on||(!byId(d.on)&&unk.has(d.on)))return;
+    if(isFloor(d)){const r=rackOf(d.on.slice(2));if(!r||!T[d.type].shelf||H(d)>r.size){toTray(d);return}d.rack=r.id;d.u=1;return}
+    const s=byId(d.on),r=s&&rackOf(s.rack);
     if(!s||!r||s.u==null||!isShelf(s)||!T[d.type].shelf){toTray(d);return}
-    d.rack=s.rack;d.u=s.u;if(d.u+H(d)-1>r.size)toTray(d)});
+    d.rack=s.rack;d.u=s.u;if(d.u+H(d)-1>r.size+.01)toTray(d)});
 }
 // Can unit d go at u in rack rid, mounted as fit? A shelf brings its kit along, so the space above it must be free too.
 function canPlace(d,rid,u,fit,face=faceOf(d)){
@@ -1343,13 +1401,28 @@ function canPlace(d,rid,u,fit,face=faceOf(d)){
   if(m.shelf||!fits(rid,u,m.h,ign,d.type,fit,face))return false;
   return its.every(i=>fits(rid,u,H(i),ign,i.type,'s',face));// its kit starts in the shelf's own U
 }
+// Kit on the rack floor stands between the rails (FLOORIN mm in from the left rail), facing the front or rear door.
+const FLOORIN=5,floorIW=r=>RW(r)-2*FLOORIN,floorItems=(rid,face)=>S.devices.filter(d=>d.on==='F:'+rid&&faceOf(d)===face);
+// the free spot nearest x0 (mm) of width w between the items in sib (sorted by x), in a space IW wide; null if none
+function gapSpot(sib,IW,w,x0){let a=0,best=null;const gaps=[];
+  sib.forEach(d=>{gaps.push([a,d.x]);a=Math.max(a,d.x+T[d.type].shelf.w)});gaps.push([a,IW]);
+  for(const [g0,g1] of gaps){if(g1-g0<w)continue;const x=Math.max(g0,Math.min(g1-w,x0));if(best==null||Math.abs(x-x0)<Math.abs(best-x0))best=x}
+  return best}
+function floorSpot(r,ty,x0,skip,face){
+  const t=T[ty],w=t.shelf.w,IW=floorIW(r);if(w>IW)return {why:'floorwide'};
+  const sib=floorItems(r.id,face).filter(d=>d.id!==skip).sort((a,b)=>a.x-b.x),need=shelfU(t);
+  if(need>r.size||!fits(r.id,1,need,[skip,...sib.map(d=>d.id)],ty,'s',face)){
+    const by=S.devices.find(d=>d.id!==skip&&d.rack===r.id&&d.u!=null&&!isFloor(d)&&faceOf(d)===face&&ovl(d.u,H(d),1,need));
+    return {why:'floorabove',by:by?by.label:'',mm:t.shelf.h}}
+  const x=gapSpot(sib,IW,w,x0);return x==null?{why:'floorfull'}:{x:Math.round(x)};
+}
 // Where kit of type ty can sit on shelf s, as near x0 (mm from the shelf's left) as there's room. skip: the unit being moved.
 function shelfSpot(s,ty,x0,skip){
   const t=T[ty],w=t.shelf.w,IW=shelfIW(s);if(w>IW)return {why:'shelfwide'};
   const sib=shelfItems(s.id).filter(d=>d.id!==skip).sort((a,b)=>a.x-b.x),ign=[skip,s.id,...sib.map(d=>d.id)],need=shelfU(t);
   // taller than the shelf: it also needs the U above the shelf
   if(!fits(s.rack,s.u,need,ign,ty,'s',faceOf(s))){const r=rackOf(s.rack);
-    const by=S.devices.find(d=>!ign.includes(d.id)&&d.rack===s.rack&&d.u!=null&&d.u<=s.u+need-1&&s.u<=d.u+H(d)-1);
+    const by=S.devices.find(d=>!ign.includes(d.id)&&d.rack===s.rack&&d.u!=null&&ovl(d.u,H(d),s.u,need));
     return {why:'above',by:by?by.label:(r&&s.u+need-1>r.size?'the top of the rack':''),mm:t.shelf.h}}
   let a=0,best=null;const gaps=[];
   sib.forEach(d=>{gaps.push([a,d.x]);a=Math.max(a,d.x+T[d.type].shelf.w)});gaps.push([a,IW]);
@@ -1373,14 +1446,21 @@ function deepOf(d){
 function settle(o){
   const by=Object.fromEntries(o.devices.map(d=>[d.id,d])),rk=Object.fromEntries(o.racks.map(r=>[r.id,r])),occ={};
   // what each rack's U are taken by: face and depth, so front and rear kit can share a U when both fit
-  const free=(rid,u,h,face='f',dep=0)=>!(occ[rid]||[]).some(c=>c.u0<=u+h-1&&u<=c.u1&&(c.face===face||!share(rk[rid],dep,c.dep)));
-  const take=(rid,u,h,face='f',dep=0)=>(occ[rid]=occ[rid]||[]).push({u0:u,u1:u+h-1,face,dep});
+  const free=(rid,u,h,face='f',dep=0)=>!(occ[rid]||[]).some(c=>ovl(c.u0,c.h,u,h)&&c.face===face);
+  const take=(rid,u,h,face='f',dep=0)=>(occ[rid]=occ[rid]||[]).push({u0:u,h,face,dep});
   const unkIds=new Set((o.unk||[]).map(d=>String(d.id)));
   (o.unk||[]).forEach(d=>{if(rk[d.rack]&&Number.isInteger(d.u))take(d.rack,d.u,1)});
   const placed=o.devices.filter(d=>!d.on&&d.u!=null).sort((a,b)=>b.u-a.u);
   for(const d of placed){const f=d.face==='r'?'r':'f',dp=depOf(d.type);if(free(d.rack,d.u,H(d),f,dp))take(d.rack,d.u,H(d),f,dp);else toTray(d)}
   const groups={};
-  for(const d of o.devices){if(!d.on)continue;const s=by[d.on];
+  // kit on a rack floor: packed left to right per rack and facing; it takes U1 upward on its face
+  const fl={};
+  for(const d of o.devices){if(!isFloor(d))continue;const r=rk[d.on.slice(2)];if(!r||!T[d.type].shelf){toTray(d);continue}const k=r.id+'|'+(d.face==='r'?'r':'f');(fl[k]=fl[k]||[]).push(d)}
+  for(const [k,its] of Object.entries(fl)){const [rid,f]=k.split('|'),r=rk[rid],IW=floorIW(r);let x=0;its.sort((a,b)=>a.x-b.x);
+    for(const d of its){const w=T[d.type].shelf.w;d.x=Math.round(Math.max(x,Math.min(d.x||0,IW-w)));d.fit='s';
+      if(d.x+w>IW+.5||H(d)>r.size||!free(rid,1,H(d),f)){toTray(d);continue}d.rack=rid;d.u=1;x=d.x+w}
+    const ok=its.filter(d=>d.u!=null);if(ok.length)take(rid,1,Math.max(...ok.map(H)),f)}
+  for(const d of o.devices){if(!d.on||isFloor(d))continue;const s=by[d.on];
     if(!s&&unkIds.has(d.on))continue;// its shelf is kit this copy doesn't know: leave it be
     if(!s||s.u==null||s.on||T[s.type].draw!=='shelf'||!T[d.type].shelf){toTray(d);continue}
     (groups[s.id]=groups[s.id]||[]).push(d)}
@@ -1604,7 +1684,7 @@ function face(d){
     const hot=pick&&pick.id===d.id?pick.p:leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
     const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff,tags:patchTags(d)});
     s=`<div class="fsvg" style="left:${(b.x0/b.fw*100).toFixed(2)}%;width:${(b.sp.fw*b.s/b.fw*100).toFixed(2)}%;bottom:${(b.y0/b.hm*100).toFixed(2)}%;height:${(b.sp.fh*b.s/b.hm*100).toFixed(2)}%">${svg}</div>`;
-    for(let p=0;p<n;p++){const g=portGeo(d,p);if(!g)continue;
+    for(let p=0;p<n;p++){const g=portGeo(d,p);if(!g||g.back)continue;// back panel ports show in the view from behind
       // a patch port says what it feeds (its label strip shows the colour)
       const fe=t.draw==='patch'||isBrush(t),v=fe&&(d.ports||{})[p],tip=!fe?'':v&&PT[v.t]?`: ${PT[v.t].n}${v.note?' · '+v.note:''}`:isBrush(t)?'':': unused';
       s+=`<i data-p="${p}" class="fp${isBrush(t)?' bz':''}${used.includes(p)?' ld':''}${hot===p?' hot':''}" style="left:${(g.x/b.fw*100).toFixed(2)}%;width:${(g.w/b.fw*100).toFixed(2)}%;bottom:${(g.y0/b.hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/b.hm*100).toFixed(2)}%" title="${esc(portName(d,p)+tip)}"></i>`}
@@ -1619,12 +1699,14 @@ function face(d){
       if(isBrush(t)){s+=`<i data-p="${p}" class="bz${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`;continue}
       if(t.draw==='patch'){const v=ports[p];
         s+=v&&PT[v.t]?`<i data-p="${p}" class="pp on${hot}${ld}" style="${pos};--c:${PT[v.t].c}" title="${esc(portName(d,p))}: ${esc(PT[v.t].n)}${v.note?' · '+esc(v.note):''}"></i>`:`<i data-p="${p}" class="pp${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}: unused"></i>`;
-      }else{const sfp=(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)||(t.draw==='net'&&g.sfp);s+=`<i data-p="${p}" class="${sfp?'sf':'sp'}${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`}
+      }else{if(g.back&&t.draw==='net')continue;// on the back panel: drawn in the view from behind
+        const sfp=(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)||(t.draw==='net'&&g.sfp);s+=`<i data-p="${p}" class="${KCLS[g.kind]||(sfp?'sf':'sp')}${hot}${ld}" style="${pos}" title="${esc(portName(d,p))}"></i>`}
     }
     if(t.draw!=='patch'&&!isBrush(t)){const lk=t.draw==='net'?geoOf(d).lk:null;s+=`<i class="lk" style="left:${t.draw==='mx'?57:lk!=null?(lk/FWd*100).toFixed(2):30}%;top:calc(50% - 2.5px)"></i>`}
-    return '<div class="pa">'+s+'</div>';
+    return (t.cat==='ups'&&t.draw==='net'?'<span class="lcd"></span><span class="led"></span>':'')+'<div class="pa">'+s+'</div>';
   }
   if(t.draw==='mgr'){return '<div class="mg">'+'<em></em>'.repeat(14)+'</div>'}
+  if(t.draw==='hook'){const n=hooksOf(d);return '<div class="hk">'+'<em></em>'.repeat(n)+'</div>'}
   if(t.draw==='fibre'){return '<div class="fb">'+'<i></i>'.repeat(12)+'</div>'}
   if(t.draw==='pdu'){return '<div class="so">'+'<i></i>'.repeat(t.so||8)+'</div>'}
   if(t.draw==='ups'){return '<span class="lcd"></span><span class="led"></span>'}
@@ -1667,10 +1749,18 @@ function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
 function devHTML(d,rk,o={}){
   const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),rear=o.face==='r',lws=(lw?`--lw:${lw};`:'')+(t.face?(L=>`--lx:${(L.l/frame(d).fw*100).toFixed(1)}%;--ly:${(L.y*100).toFixed(1)}%;`+(L.f<1?`--lf:${L.f.toFixed(2)};`:''))(faceLab(d)):'');
   if(o.behind){// kit on the other side of the rack: a faded block you can't pick up from this view
-    const side=faceOf(d)==='r'?'rear':'front',sh=m.shelf&&t.shelf;
-    const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
+    const side=(isFloor(d)?'floor, facing the ':'')+(faceOf(d)==='r'?'rear':'front')+(d.inw?', facing in':''),sh=m.shelf&&t.shelf;
+    const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${(rk.size-(d.u-1)-plateOf(d)/MMU).toFixed(3)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
       :`top:calc(var(--u) * ${rk.size-(d.u+h-1)});height:calc(var(--u) * ${h})`;
     const wd=!sh&&m.std===10&&RW(rk)===WMM?' w10 ear':'';
+    // seen from behind: its back panel's ports (a patch panel's rear jacks, a UPS's outlets...) can take leads
+    const bp=o.back?backPorts(d):[];
+    if(bp.length){const fw=frame(d).fw,hm=frame(d).hm,linked=new Set((S.leads||[]).flatMap(l=>[l.a,l.b]).filter(x=>x.d===d.id).map(x=>x.p));
+      const hotP=leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
+      const ps=bp.map(p=>{const g=portGeo(d,p);if(!g)return '';const v=(d.ports||{})[pk(p)],pp=t.draw==='patch';
+        const pos=`left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/hm*100).toFixed(2)}%`;
+        return `<i data-p="${p}" class="${pp?'pp':KCLS[g.kind]||(g.sfp?'sf':'sp')}${pp&&v&&PT[v.t]?' on':''}${linked.has(p)?' ld':''}${hotP===p?' hot':''}" style="${pos}${pp&&v&&PT[v.t]?`;--c:${PT[v.t].c}`:''}" title="${esc(portName(d,p))}"></i>`}).join('');
+      return `<div class="dev behind back${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (back, ${side})"><div class="face"><div class="pa">${ps}</div></div></div>`}
     return `<div class="dev behind${wd}" style="${pos}" aria-hidden="true" title="${esc(d.label)} · ${esc(t.name)} (at the ${side})"><div class="face"><span class="labs"><span class="lab">${esc(d.label)} · ${side}</span></span></div></div>`;
   }
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
@@ -1678,7 +1768,7 @@ function devHTML(d,rk,o={}){
   const aria=`aria-label="${esc(d.label)}, ${esc(t.name)}${d.on?', on a shelf':''}${faceOf(d)==='r'?', at the rear':''}, ${STATUS[d.status]}"`;
   if(m.shelf){// desktop kit, drawn at its real size: sitting on its shelf in a rack, or on its own in the tray
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
-    const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
+    const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-plateOf(d)/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
     const xc=t.face?' faced'+(lw&&parseFloat(lw)*sh.w/100<labNeed(d)+50/LPX?' tight':''):'';
     const labs=`<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span>`;
     return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}${labs}</div></div>`;
@@ -1705,11 +1795,14 @@ function rackHTML(r,face=viewFace()){
   if(vmode==='s'&&!rackHTML.print)return sideHTML(r);
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
   // kit on the other face is drawn first, faded; then this face's rack units; shelf kit last so it sits on its shelf
-  const inR=S.devices.filter(d=>d.rack===r.id&&d.u!=null),mine=inR.filter(d=>faceOf(d)===face);
-  const devs=inR.filter(d=>faceOf(d)!==face).map(d=>devHTML(d,r,{behind:1,face})).join('')
+    // kit facing this way: that on the far rails (turned to face in) first, so the near rails' kit sits in front of it.
+  // 'Look past near kit' (peek) fades the near kit instead, so the far kit can be clicked.
+  const inR=S.devices.filter(d=>d.rack===r.id&&d.u!=null),far=d=>faceOf(d)!==face&&!isFloor(d);
+  const pkk=!rackHTML.print&&peek&&inR.some(d=>lookOf(d)===face&&far(d)),mine=inR.filter(d=>lookOf(d)===face&&!(pkk&&!far(d))).sort((a,b)=>far(b)-far(a));
+  const devs=inR.filter(d=>lookOf(d)!==face||pkk&&!far(d)).map(d=>devHTML(d,r,{behind:1,face,back:lookOf(d)!==face})).join('')
     +mine.filter(d=>!d.on).map(d=>devHTML(d,r,{face})).join('')+mine.filter(d=>d.on).map(d=>devHTML(d,r,{face})).join('')+leadSVG(r);
   const {ri,rpu}=rackDims(r);
-  return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--ri:${ri.toFixed(4)};--rpu:${rpu.toFixed(4)}"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · ${face==='r'?'rear view':'front view'}</span><span>${r.size}U · ${r.std}" · ${r.mm} × ${r.dep} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" data-face="${face}" style="height:calc(var(--u) * ${r.size})">${devs}</div><div class="rail">${nums}</div></div></div>`;
+  return `<div class="rackwrap${r.id===R().id?' cur':''}${r.std===10?' r10':''}" style="--ri:${ri.toFixed(4)};--rpu:${rpu.toFixed(4)}"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · ${face==='r'?'rear view':'front view'}</span><span>${r.size}U · ${r.std}" · ${r.mm} × ${r.dep} mm</span></button><div class="rack"><div class="rail">${nums}</div><div class="slots" data-rack="${esc(r.id)}" data-face="${face}" style="height:calc(var(--u) * ${r.size})">${devs}<div class="floorz" aria-hidden="true"><span>Floor</span></div></div><div class="rail">${nums}</div></div></div>`;
 }
 // Side view: a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
 function sideHTML(r){
@@ -1717,7 +1810,7 @@ function sideHTML(r){
   let nums='';for(let i=0;i<r.size;i++)nums+=`<span style="top:calc(var(--u) * ${i})">${r.size-i}</span>`;
   const inR=S.devices.filter(d=>d.rack===r.id&&d.u!=null).sort((a,b)=>!!a.on-!!b.on);
   const bars=inR.map(d=>{const t=T[d.type],f=faceOf(d),m=MT(d),dp=t.dep||0,dd=dp||use,z0=f==='r'?use-dd:0;
-    const top=m.shelf?`calc(var(--u) * ${(r.size-(d.u-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${r.size-(d.u+m.h-1)})`,hh=m.shelf?`calc(var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${m.h})`;
+    const top=m.shelf?`calc(var(--u) * ${(r.size-(d.u-1)-plateOf(d)/MMU).toFixed(3)} - var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${r.size-(d.u+m.h-1)})`,hh=m.shelf?`calc(var(--u) * ${(t.shelf.h/MMU).toFixed(3)})`:`calc(var(--u) * ${m.h})`;
     const dq=deepOf(d),cls=`sdev ${d.status}${dp?'':' unk'}${dq&&dq.hard?' over':''}${f==='r'?' rear':''}${S.sel===d.id?' sel':''}`;
     return `<button class="${cls}" data-sid="${esc(d.id)}" style="top:${top};height:${hh};left:${pc(Math.max(0,z0))};width:${(Math.min(dd,use)/tot*100).toFixed(2)}%" title="${esc(d.label)} · ${esc(t.name)} · ${dp?dp+' mm deep':'depth not known'} · ${f==='r'?'rear':'front'}"><span>${esc(d.label)}</span></button>`}).join('');
   return `<div class="rackwrap side${r.id===R().id?' cur':''}" style="--ri:${(tot/MMU).toFixed(4)}"><button class="rackhead" data-cur="${esc(r.id)}"><span>${esc(r.name)} · side view (front on the left)</span><span>${r.size}U · ${use} mm usable of ${r.dep} mm</span></button>
@@ -1728,8 +1821,12 @@ function sideHTML(r){
 /* ---- lead routes, in 3D. Every point is in its rack's mm: x across the front frame from the left rail, y up from the
    bottom of U1, z back from the front rails (0 at the front faces, useOf(r) at the rear faces). ---- */
 function endPt(e){const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;
-  const f=faceOf(d),x0=ox(d,r),fw=frame(d).fw;
-  return {d,r,g,f,p:e.p,ri:S.racks.indexOf(r),x:f==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z:f==='r'?useOf(r):0,port:1}}
+  // f: the rails it's fixed to (the port plane z), lk: the way its face points (x is mirrored for kit facing the
+  // rear, and the cable leaves the port that way: zc). sd: the side of the rack the cable starts on.
+  // A port on the unit's back panel (g.back) sits a unit's depth behind its face and points the other way.
+  const f=faceOf(d),L=lookOf(d),x0=ox(d,r),fw=frame(d).fw,use=useOf(r),zf=f==='r'?use:0,dep=depOf(d.type)||(T[d.type].draw==='patch'?120:250);
+  const dir=g.back?(L==='r'?'f':'r'):L,z=g.back?zf+(L==='r'?-dep:dep):zf,zc=z+(dir==='r'?STUB:-STUB);
+  return {d,r,g,f,lk:dir,sd:f+L+(g.back?'b':''),zone:zc<0?'F':zc>use?'B':'I',p:e.p,ri:S.racks.indexOf(r),x:L==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z,zc,port:1}}
 // Snap points a lead can be routed through: side rings/fingers/tray (front) and rear bars, when the rack's cable
 // management is on; and the fingers of any cable manager, and brush panels (to pass from front to back).
 const SIDEX=r=>({L:-24,R:RW(r)+24}),STUB=14;
@@ -1739,10 +1836,14 @@ function anchors(r){
     for(let u=1;u<=r.size;u++){const y=(u-.5)*MMU;
       if(k!=='none')out.push({id:`${r.id}:${sd}${u}f`,x:sx[sd],y,z:40,f:'f',kind:'side',side:sd,look:k});
       if(cm.rear)out.push({id:`${r.id}:${sd}${u}r`,x:sx[sd],y,z:use-40,f:'r',kind:'side',side:sd,look:'bar'})}}
-  S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null||d.on)return;const t=T[d.type];if(t.draw!=='mgr'&&t.draw!=='brush')return;
-    const f=faceOf(d),fw=frame(d).fw,x0=XO(d,r),n=Math.max(4,Math.round(fw/40)),y=(d.u-1)*MMU+H(d)*MMU/2;
+  // brush panels (one point per entry point) and cable tidy plates (one per hook) also let cables pass between the
+  // front and the back of the rack (pass: 1), with cable management on or off
+  S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null||d.on)return;const t=T[d.type];if(t.draw!=='mgr'&&t.draw!=='brush'&&t.draw!=='hook')return;
+    const f=faceOf(d),fw=frame(d).fw,x0=XO(d,r),y=(d.u-1)*MMU+H(d)*MMU/2;
+    if(t.draw==='brush'){for(let i=0;i<BRUSHN;i++){const p=endPt({d:d.id,p:i});if(p)out.push({id:`${d.id}:b${i}`,x:p.x,y:p.y,z:f==='r'?use:0,f,kind:'brush',pass:1,dev:d.id})}return}
+    const n=t.draw==='hook'?hooksOf(d):Math.max(4,Math.round(fw/40));
     for(let i=0;i<n;i++){const x=x0+(i+.5)*fw/n;
-      out.push(t.draw==='mgr'?{id:`${d.id}:m${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'mgr'}:{id:`${d.id}:b${i}`,x,y,z:f==='r'?use:0,f,kind:'brush'})}});
+      out.push(t.draw==='mgr'?{id:`${d.id}:m${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'mgr'}:{id:`${d.id}:h${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'hook',pass:1,dev:d.id})}});
   return out;
 }
 // A neat route through the snap points (anchor ids), or null for the simple route. Only when cable management is on.
@@ -1753,7 +1854,7 @@ function autoVia(A,B,r,anc){
   const sides=f=>['L','R'].filter(sd=>anc.some(a=>a.kind==='side'&&a.side===sd&&a.f===f));
   const pick=(f)=>{const ss=sides(f);if(ss.length<2)return ss[0];const sx=SIDEX(r);return Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L)<=Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R)?'L':'R'};
   const dy=Math.abs(A.y-B.y);
-  if(A.f===B.f){const f=A.f;
+  if(A.sd===B.sd){const f=A.f;
     if(dy<MMU*1.5)return [];// next to each other: straight across
     const lo=Math.min(A.y,B.y)-MMU,hi=Math.max(A.y,B.y)+MMU;
     const ys=[...new Set(anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y>=lo&&a.y<=hi).map(a=>a.y))].sort((a,b)=>Math.abs(a-A.y)-Math.abs(b-A.y));
@@ -1761,15 +1862,23 @@ function autoVia(A,B,r,anc){
     const sd=pick(f);if(sd){const a1=side(sd,f,A.y),b1=side(sd,f,B.y);return a1===b1?[a1.id]:[a1.id,b1.id]}
     return null;
   }
-  // front to back: through a brush panel if there is one, else along a side, front bars to rear bars
-  const br=near(anc.filter(a=>a.kind==='brush'),A.x,(A.y+B.y)/2);if(br)return [br.a.id];
+  // front to back with no brush panel or tidy plate (leadRoute tries those first): along a side, front bars to rear bars
   const sd=['L','R'].find(x=>sides('f').includes(x)&&sides('r').includes(x));
   if(sd){const a1=side(sd,A.f,A.y),b1=side(sd,B.f,B.y);return [a1.id,b1.id]}
   return null;
 }
+// The brush panel or tidy plate that makes the shortest route between ends on different sides of the rack.
+function passVia(A,B,anc){
+  // zones: F in front of the front rails, I between the rails, B behind the rear rails. A panel on the front rails
+  // joins F and I, one on the rear rails joins I and B; F to B can use either.
+  const zs=A.zone+B.zone,plane=/F/.test(zs)&&/B/.test(zs)?null:/F/.test(zs)?'f':'r';
+  const best=anc.filter(a=>a.pass&&(!plane||a.f===plane)&&(byId(a.dev)||{}).status!=='remove').reduce((b,a)=>{const c=Math.abs(A.x-a.x)+Math.abs(A.y-a.y)+Math.abs(B.x-a.x)+Math.abs(B.y-a.y);return !b||c<b.c?{a,c}:b},null);
+  return best?[best.a.id]:null;
+}
 // Corner points between two route points so cables run square: out of a port, along, then into the next point.
 function legs(P,Q){
-  const o=Q.kind==='side'?'xzy':P.kind==='side'?'yzx':P.kind==='brush'?'zxy':Q.kind==='brush'?'yxz':P.stub?'yxz':'xyz';
+  const pz=k=>k==='brush'||k==='hook';
+  const o=Q.kind==='side'?'xzy':P.kind==='side'?'yzx':pz(P.kind)?'zxy':pz(Q.kind)?'yxz':P.stub?'yxz':'xyz';
   const out=[];let c=[P.x,P.y,P.z];for(const k of o){const i='xyz'.indexOf(k),v=[Q.x,Q.y,Q.z][i];if(c[i]!==v){c=c.slice();c[i]=v;out.push(c)}}
   return out;
 }
@@ -1780,22 +1889,24 @@ function leadRoute(l){
   if(A.r!==B.r){run=(A.r.size*MMU-A.y)+(B.r.size*MMU-B.y)+Math.abs(A.ri-B.ri)*600+Math.min(A.x,RW(A.r)-A.x)+Math.min(B.x,RW(B.r)-B.x)+300+(A.f==='r'?useOf(A.r):0)+(B.f==='r'?useOf(B.r):0);mode='Between racks'}
   else{
     const r=A.r,anc=anchors(r),byA=Object.fromEntries(anc.map(a=>[a.id,a]));
-    if(Array.isArray(l.via)&&cmOf(r).on){via=l.via.filter(id=>byA[id]);hand=true;if(l.via.length&&!via.length){via=null;hand=false}}
-    if(!hand)via=autoVia(A,B,r,anc);
+    // a cable manager that's now a tidy plate (2.6) keeps its hand routes: its points were :mN, now :hN
+    const vid=id=>byA[id]?id:id.replace(/:m(\d+)$/,':h$1');
+    if(Array.isArray(l.via)&&(cmOf(r).on||l.via.some(id=>byA[vid(id)]&&byA[vid(id)].pass))){via=l.via.map(vid).filter(id=>byA[id]);hand=true;if(l.via.length&&!via.length){via=null;hand=false}}
+    if(!hand)via=A.zone!==B.zone&&passVia(A,B,anc)||autoVia(A,B,r,anc);
     if(via&&via.length){// through snap points: port, a short stub out of it, the points, a stub, port
-      const sa={x:A.x,y:A.y,z:A.f==='r'?A.z+STUB:A.z-STUB,stub:1},sb={x:B.x,y:B.y,z:B.f==='r'?B.z+STUB:B.z-STUB,stub:1};
+      const sa={x:A.x,y:A.y,z:A.zc,stub:1},sb={x:B.x,y:B.y,z:B.zc,stub:1};
       const seq=[A,sa,...via.map(id=>byA[id]),sb,B];pts=[[A.x,A.y,A.z]];
       for(let i=1;i<seq.length;i++)pts.push(...legs(seq[i-1],seq[i]));
       run=plen(pts);const k=byA[via[0]].kind;
-      mode=hand?'Set by hand':k==='brush'?'Through the brush panel':k==='mgr'?'Through the cable manager':`Via the ${byA[via[0]].side==='L'?'left':'right'} ${A.f!==B.f?'side, front to back':byA[via[0]].look==='tray'?'cable tray':byA[via[0]].look==='fingers'?'finger duct':'rings'}`;
-    }else if(A.f===B.f){// the simple route, as before
-      const dy=Math.abs(A.y-B.y),z=A.f==='r'?A.z+STUB:-STUB;
-      if(dy<=4*MMU){const ym=(A.y+B.y)/2;pts=[[A.x,A.y,A.z],[A.x,ym,z],[B.x,ym,z],[B.x,B.y,B.z]];run=dy+Math.abs(A.x-B.x);mode='Direct'}
+      mode=hand&&via.length===1&&byA[via[0]].pass?`Through ${(byId(byA[via[0]].dev)||{}).label||'the panel'}`:hand?'Set by hand':k==='brush'?'Through the brush panel':k==='hook'?'Through the cable tidy plate':k==='mgr'?'Through the cable manager':`Via the ${byA[via[0]].side==='L'?'left':'right'} ${A.sd!==B.sd?'side, front to back':byA[via[0]].look==='tray'?'cable tray':byA[via[0]].look==='fingers'?'finger duct':'rings'}`;
+    }else if(A.sd===B.sd){// the simple route, as before
+      const dy=Math.abs(A.y-B.y),z=A.zc;
+      if(dy<=4*MMU){const ym=(A.y+B.y)/2;pts=[[A.x,A.y,A.z],[A.x,ym,z],[B.x,ym,z],[B.x,B.y,B.z]];run=dy+Math.abs(A.x-B.x)+Math.abs(A.z-B.z);mode='Direct'}
       else{const sl=10,sr=RW(r)-10,sd=(Math.abs(A.x-sl)+Math.abs(B.x-sl))<=(Math.abs(A.x-sr)+Math.abs(B.x-sr))?sl:sr,o=A.y>B.y?-14:14;
-        pts=[[A.x,A.y,A.z],[A.x,A.y+o,z],[sd,A.y+o,z],[sd,B.y-o,z],[B.x,B.y-o,z],[B.x,B.y,B.z]];run=Math.abs(A.x-sd)+Math.abs(B.x-sd)+dy;mode=sd===sl?'Via left side':'Via right side'}
+        pts=[[A.x,A.y,A.z],[A.x,A.y+o,z],[sd,A.y+o,z],[sd,B.y-o,z],[B.x,B.y-o,z],[B.x,B.y,B.z]];run=Math.abs(A.x-sd)+Math.abs(B.x-sd)+dy+Math.abs(A.z-B.z);mode=sd===sl?'Via left side':'Via right side'}
       if(via&&!via.length&&hand)mode='Set by hand';
     }else{// front to back without cable management: out to the nearer side inside the rails and through
-      const sd=Math.min(A.x,RW(r)-A.x)<=Math.min(B.x,RW(r)-B.x)?(A.x<RW(r)/2?10:RW(r)-10):(B.x<RW(r)/2?10:RW(r)-10),za=A.f==='r'?A.z+STUB:-STUB,zb=B.f==='r'?B.z+STUB:-STUB;
+      const sd=Math.min(A.x,RW(r)-A.x)<=Math.min(B.x,RW(r)-B.x)?(A.x<RW(r)/2?10:RW(r)-10):(B.x<RW(r)/2?10:RW(r)-10),za=A.zc,zb=B.zc;
       pts=[[A.x,A.y,A.z],[A.x,A.y,za],[sd,A.y,za],[sd,A.y,zb],[sd,B.y,zb],[B.x,B.y,zb],[B.x,B.y,B.z]];run=plen(pts);mode='Front to back'}
   }
   // a cable in through a brush panel runs on to a device outside the rack: only the part inside is known, and it isn't a stock patch lead
@@ -1805,7 +1916,7 @@ function leadRoute(l){
   return {A,B,pts,mode,est,size,via,hand,out,direct};
 }
 const leadNo=l=>'L'+String(l.n||0).padStart(3,'0');
-const leadColour=l=>{for(const e of [l.a,l.b]){const d=byId(e.d);const v=d&&d.ports&&d.ports[e.p];if(v&&PT[v.t])return PT[v.t].c}return '#e6e6e1'};
+const leadColour=l=>{for(const e of [l.a,l.b]){const d=byId(e.d);const v=d&&d.ports&&d.ports[pk(e.p)];if(v&&PT[v.t])return PT[v.t].c}return '#e6e6e1'};
 const fmtM=m=>m<1?Math.round(m*1000)+' mm':m.toFixed(2)+' m';
 const fmtSize=m=>m<1?(m*100).toFixed(0)+' cm':m+' m';
 function leadSVG(r){
@@ -1846,7 +1957,7 @@ function drawLeads(root=$('#racks'),o={}){
     // route dots and cable hit areas only where a route can be changed: this rack's cable management on, not printing or planning a lead
     const live=!o.print&&showCM&&cm.on&&!leadMode;
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
-      const vA=q.A.f===F,vB=q.B.f===F;if(!vA&&!vB)return;
+      const vA=q.A.lk===F,vB=q.B.lk===F;if(!vA&&!vB)return;
       // the simple direct route keeps its 4 points (level ports hang in a loop); other routes drop repeated points
       const c=leadColour(l),raw=q.pts.map(P),direct=raw.length===4&&q.direct,
         pts=direct?raw:raw.filter((p,i)=>!i||Math.abs(p[0]-raw[i-1][0])>.5||Math.abs(p[1]-raw[i-1][1])>.5),n=pts.length;
@@ -1858,7 +1969,7 @@ function drawLeads(root=$('#racks'),o={}){
       if(!da)da=Math.sign(pts[n-1][1]-pts[0][1])||1;if(!db)db=-da;
       const end=(E,dir)=>{const g=E.g;let x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
         // kit drawn at its own shape (on ears or a shelf) isn't drawn to the rack's scale: take the port where it's drawn
-        if(E.f===F&&(E.d.on||bodyOf(E.d))){const el=sl.querySelector(`.dev[data-id="${CSS.escape(E.d.id)}"] i[data-p="${E.p}"]`);
+        if(E.lk===F&&(E.d.on||bodyOf(E.d))){const el=sl.querySelector(`.dev[data-id="${CSS.escape(E.d.id)}"] i[data-p="${E.p}"]`);
           if(el){const a=el.getBoundingClientRect(),b=sl.getBoundingClientRect(),kx=b.width?w/b.width:1,ky=b.height?h/b.height:1;
             if(a.width){x=(a.left+a.width/2-b.left)*kx;y0=(a.top-b.top)*ky;y1=(a.bottom-b.top)*ky;pw=a.width*kx}}}
         if(E.g.brush)return {x,y0,y1,pw,ey:(y0+y1)/2,dir,br:1};// out of the bristles: no plug
@@ -1892,11 +2003,11 @@ function drawLeads(root=$('#racks'),o={}){
       }
       // the selected lead's route dots, to drag onto other snap points
       if(on&&live&&q.via){const byA=Object.fromEntries(anc.map(a=>[a.id,a]));
-        q.via.forEach((id,k)=>{const a=byA[id];if(!a||(a.f!==F&&a.kind!=='brush'))return;const [x,y]=P([a.x,a.y]);
+        q.via.forEach((id,k)=>{const a=byA[id];if(!a||(a.f!==F&&!a.pass))return;const [x,y]=P([a.x,a.y]);
           dots+=`<circle class="lh" data-lh="${k}" data-l="${esc(l.id)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(6,u*.22).toFixed(1)}"/>`})}
     });
     // while a route dot is being dragged: every snap point it can go to
-    if(!o.print&&lhDrag&&lhDrag.rack===r.id)anc.forEach(a=>{if(a.f!==F&&a.kind!=='brush')return;const [x,y]=P([a.x,a.y]);dots=`<circle class="anc${lhDrag.hot===a.id?' hot':''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(3,u*.1).toFixed(1)}"/>`+dots});
+    if(!o.print&&lhDrag&&lhDrag.rack===r.id)anc.forEach(a=>{if(a.f!==F&&!a.pass)return;const [x,y]=P([a.x,a.y]);dots=`<circle class="anc${lhDrag.hot===a.id?' hot':''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(3,u*.1).toFixed(1)}"/>`+dots});
     sv.setAttribute('viewBox',`0 0 ${w} ${h}`);
     sv.innerHTML=`<defs><filter id="ldsh-${esc(r.id)}" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><g class="cm">${cmS}</g>${s}${dots}`;
   }
@@ -1929,7 +2040,7 @@ document.addEventListener('pointerdown',e=>{
 window.addEventListener('pointermove',e=>{
   if(!lhDrag)return;const {sv,face}=lhDrag,r=rackOf(lhDrag.rack),rc=sv.getBoundingClientRect(),sx=rc.width/RW(r),sy=rc.height/(r.size*MMU);
   let best=null,bd=40;
-  for(const a of anchors(r)){if(a.f!==face&&a.kind!=='brush')continue;const x=rc.left+lxpx(sv.parentElement,r,face,a.x),y=rc.top+(r.size*MMU-a.y)*sy,dd=Math.hypot(e.clientX-x,e.clientY-y);if(dd<bd){bd=dd;best=a}}
+  for(const a of anchors(r)){if(a.f!==face&&!a.pass)continue;const x=rc.left+lxpx(sv.parentElement,r,face,a.x),y=rc.top+(r.size*MMU-a.y)*sy,dd=Math.hypot(e.clientX-x,e.clientY-y);if(dd<bd){bd=dd;best=a}}
   if(!lhDrag.moved){lhDrag.moved=true;drawLeads()}// show the snap points once it really moves
   const id=best?best.id:null;if(id===lhDrag.hot)return;lhDrag.hot=id;
   const v=lhDrag.via.slice();v[lhDrag.idx]=id;lhDrag.l.via=v.filter(Boolean);drawLeads();
@@ -1957,7 +2068,7 @@ function renderLeads(){
   const sizes=Object.keys(shop).map(Number).sort((x,y)=>x-y);
   $('#shop').innerHTML=sizes.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+sizes.map(z=>`<span><b>${shop[z]}</b> × ${fmtSize(z)}</span>`).join(''):'';
 }
-function createLead(a,b){
+function createLead(a,b,via){
   if(a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return}
   // many cables can come through the same bristles: a brush point already in use moves to the nearest free one
   for(const e of [a,b]){const bd=byId(e.d);if(!bd||!isBrush(T[bd.type])||!leadAt(e.d,e.p))continue;
@@ -1966,17 +2077,18 @@ function createLead(a,b){
   const before=S.leads.length+(S.unkLeads||[]).length;S.leads=S.leads.filter(same(a)).filter(same(b));
   if(S.unkLeads)S.unkLeads=S.unkLeads.filter(same(a)).filter(same(b));const replaced=before-S.leads.length-(S.unkLeads||[]).length;
   // numbers stay unique across every lead, including ones to kit this copy doesn't know
-  const l={id:nid(),n:Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0))+1,a,b};S.leads.push(l);render();
+  const l={id:nid(),n:Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0))+1,a,b};
+  if(via)l.via=[via.h!=null?`${via.d}:h${via.h}`:`${via.d}:b${via.p}`];S.leads.push(l);render();
   const q=leadRoute(l);toast((q&&q.out?`Cable planned: about ${fmtM(q.est)} inside the rack, plus the run to the device outside`:q?`Lead planned: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`:'Lead planned. Put both units in a rack to get a length.')+(replaced?` (replaced ${replaced} old lead${replaced>1?'s':''})`:''));
 }
 function setLeadMode(m){
   if(m&&(vmode==='s'||vmode==='3')){vmode='f';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}}
   leadMode=m;document.body.classList.toggle('leadmode',!!m);$('#leadbar').hidden=!m;
-  if(m)$('#leadmsg').textContent=m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end.`:'Click the first port: on a patch panel, switch, firewall or any device with ports, or a brush panel for a cable from outside the rack.';
+  if(m)$('#leadmsg').textContent=m.via?`From ${portName(byId(m.a.d),m.a.p)} through ${byId(m.via.d).label}. Now click the port on the other side, or ${byId(m.via.d).label} again to end it there.`:m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end, or a brush panel or tidy plate to go through it.`:'Click the first port: on a patch panel, switch, firewall or any device with ports, or a brush panel for a cable from outside the rack.';
   renderRack();
 }
 /* ---- views: 'f' front, 'r' rear (as seen from behind), 's' side (depth), '3' 3D; remembered in this browser ---- */
-const VK='pgi-rack-planner-view',CMK='pgi-rack-planner-showcm';let vmode='f',showCM=true,xray=false,selL=null;
+const VK='pgi-rack-planner-view',CMK='pgi-rack-planner-showcm';let vmode='f',showCM=true,xray=false,selL=null,peek=false;
 try{const v=localStorage.getItem(VK);if(['f','r','s','3'].includes(v))vmode=v;showCM=localStorage.getItem(CMK)!=='0'}catch(e){}
 const viewFace=()=>vmode==='r'?'r':'f';
 // a rack's cable management: off unless turned on; side rings/fingers/tray and rear bars
@@ -1991,11 +2103,11 @@ function snap3d(){
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
       // (a brush panel's entry points aren't drawn in 3D: its leads still come out of the brush)
-      for(let p=0;p<(isBrush(t)?0:nports(t));p++){const g=portGeo(d,p);if(g)ports.push({i:p,x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
+      for(let p=0;p<(isBrush(t)?0:nports(t));p++){const g=portGeo(d,p);if(g&&!g.back)ports.push({i:p,x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
       const bd=bodyOf(d);
-      units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
+      units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
-        d:t.dep||null,onShelf:!!d.on,sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
+        d:t.dep||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice()),direct:q.direct})});
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
@@ -2061,7 +2173,7 @@ function renderRack(){
   ['cm-left','cm-right','cm-rear','b-tidy'].forEach(id=>$('#'+id).disabled=!cm.on);
   $('#cm-note').textContent=cm.on?`Leads route through the side ${cm.left===cm.right?cm.left:cm.left+' / '+cm.right}${cm.rear?' and the rear bars':''} and any cable managers. Drag a lead's dots to re-route it.`:'Off: leads take simple routes, as before.';
   document.querySelectorAll('#vmode [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===vmode)));
-  $('#v-cm').checked=showCM;$('#v3cam').hidden=$('#v-xr-l').hidden=vmode!=='3';$('#vbar').hidden=vmode==='3';$('#v-xr').checked=xray;
+  $('#v-cm').checked=showCM;$('#v-pk-l').hidden=!(vmode==='f'||vmode==='r')||!S.devices.some(d=>d.u!=null&&d.inw&&!d.on);$('#v-pk').checked=peek;$('#v3cam').hidden=$('#v-xr-l').hidden=vmode!=='3';$('#vbar').hidden=vmode==='3';$('#v-xr').checked=xray;
 }
 function renderTray(){
   const st=S.devices.filter(d=>d.u==null);
@@ -2071,7 +2183,7 @@ function renderTray(){
 }
 function freeRuns(r){
   const occ=new Array(r.size+1).fill(false);
-  S.devices.forEach(d=>{if(d.rack===r.id&&d.u!=null)for(let k=0;k<H(d);k++)occ[d.u+k]=true});
+  S.devices.forEach(d=>{if(d.rack===r.id&&d.u!=null)cellsOf(d).forEach(c=>occ[c]=true)});
   (S.unk||[]).forEach(d=>{if(d.rack===r.id&&Number.isInteger(d.u))occ[d.u]=true});
   let best=[0,0],run=0,start=0;
   for(let u=1;u<=r.size;u++){if(!occ[u]){if(!run)start=u;run++;if(run>best[0])best=[run,start]}else run=0}
@@ -2080,7 +2192,7 @@ function freeRuns(r){
 function renderStats(){
   const rk=R(),placed=S.devices.filter(d=>d.rack===rk.id&&d.u!=null);
   // U covered by the units that match (kit side by side on a shelf shares its U, so count each U once)
-  const occ=f=>{const a=new Set();placed.filter(f).forEach(d=>{for(let k=0;k<H(d);k++)a.add(d.u+k)});return a.size};
+  const occ=f=>{const a=new Set();placed.filter(f).forEach(d=>cellsOf(d).forEach(c=>a.add(c)));return a.size};
   const used=occ(()=>true),free=rk.size-used,stay=occ(d=>d.status!=='remove');
   const rem=used-stay,may=stay-occ(d=>d.status!=='remove'&&d.status!=='maybe');
   const trayU=S.devices.filter(d=>d.u==null).reduce((a,d)=>a+H(d),0);
@@ -2090,10 +2202,10 @@ function renderStats(){
 }
 function renderEditor(){
   const d=byId(S.sel),ed=$('#ed');
-  if(!d){ed.innerHTML='<p class="note" style="margin:0">Nothing selected. Click a unit in the rack or tray.</p><p class="note" style="margin:6px 0 0">Double-click to rename · arrow keys move 1U · Delete removes</p>';return}
+  if(!d){ed.innerHTML='<p class="note" style="margin:0">Nothing selected. Click a unit in the rack or tray.</p><p class="note" style="margin:6px 0 0">Double-click to rename · arrow keys move 1U (Shift: one hole) · Delete removes</p>';return}
   const t=T[d.type],m=MT(d),h=m.h,isPP=t.draw==='patch',sh=d.on&&byId(d.on);
-  const dr=rackOf(d.rack);const span=h>1?`U${d.u}–U${d.u+h-1}`:`U${d.u}`;
-  const pos=d.u==null||!dr?'In the tray':sh?`${esc(dr.name)} · on ${esc(sh.label||'a shelf')} (U${sh.u}) · uses ${span}`:`${esc(dr.name)} · ${span}`;
+  const dr=rackOf(d.rack);const span=h>1?`${uName(d.u)} to ${uName(d.u+h-1)}`:uName(d.u||0);
+  const pos=d.u==null||!dr?'In the tray':isFloor(d)?`${esc(dr.name)} · on the floor · uses ${span}`:sh?`${esc(dr.name)} · on ${esc(sh.label||'a shelf')} (${uName(sh.u)}) · uses ${span}`:`${esc(dr.name)} · ${span}`;
   const opts=mountOpts(t),mount=opts.length>1?`<label class="f">Mounted<select id="ed-mount">${opts.map(o=>`<option value="${o.v}"${o.v===(m.shelf?'s':m.how==='custom'?'c':String(m.std))?' selected':''}>${esc(o.n)}</option>`).join('')}</select></label>`
     :opts.length===1&&(opts[0].v==='s'||(m.how&&m.how!=='ears'))?`<p class="note" style="margin:0">Mounted: ${esc(opts[0].n)}</p>`:'';
   const dp=deepOf(d),info=[t.sku,t.note,t.eol&&('End of sale: '+t.eol),t.shelf&&t.shelf.est?'Size estimated, measure before ordering':'',t.dep&&!dp?`${t.dep} mm deep`+(dr?`, fits ${dr.name} (about ${useOf(dr)} mm usable)`:''):''].filter(Boolean).join(' · ');
@@ -2102,13 +2214,14 @@ function renderEditor(){
   ${info?`<p class="note" style="margin:0">${esc(info)}</p>`:''}${dp?`<p class="note warn" style="margin:0">${dp.hard?'Too deep':'Overhangs'}: ${esc(dp.msg)}.</p>`:''}
   <label class="f">${isPP?'Panel label (e.g. PP-01 Floor 1 east)':'Label'}<input id="ed-label" value="${esc(d.label)}" maxlength="40"></label>
   <label class="f">Status<select id="ed-status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===d.status?' selected':''}>${v}</option>`).join('')}</select></label>
-  ${!d.on&&!m.shelf?`<label class="f">Fitted to<select id="ed-face"><option value="f"${faceOf(d)==='f'?' selected':''}>Front rails</option><option value="r"${faceOf(d)==='r'?' selected':''}>Rear rails (back of the rack)</option></select></label>`:''}
+  ${(!d.on||isFloor(d))&&(!m.shelf||isFloor(d))?(v=>`<label class="f">${isFloor(d)?'Faces':'Fitted to'}<select id="ed-face">${(isFloor(d)?[['f','The front door'],['r','The rear door']]:[['f','Front rails, facing out'],['fi','Front rails, facing into the rack'],['r','Rear rails, facing out the back'],['ri','Rear rails, facing into the rack']]).map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}</select></label>`)(isFloor(d)?faceOf(d):faceOf(d)+(d.inw?'i':'')):''}
+  ${clashOf(d)?`<p class="note warn" style="margin:0">Clash: ${esc(clashOf(d).msg)}.</p>`:''}
   ${mount}${isS.length?`<p class="note" style="margin:0">On this shelf: ${isS.map(i=>esc(i.label)).join(', ')}. They move with it.</p>`:''}
-  ${sh?`<div class="tools t1"><button data-act="tray">Take off shelf</button><button data-act="del" class="danger">Delete</button></div>`
+  ${sh||isFloor(d)?`<div class="tools t1"><button data-act="tray">${isFloor(d)?'Take off the floor':'Take off shelf'}</button><button data-act="del" class="danger">Delete</button></div>`
   :m.shelf?`<p class="note" style="margin:0">Drag it onto a shelf in the rack.</p><div class="tools t1"><button data-act="del" class="danger">Delete</button></div>`
   :`<div class="two"><label class="f">Rack<select id="ed-rack">${S.racks.map(r=>`<option value="${esc(r.id)}"${r.id===(d.rack||R().id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
-  <label class="f">Place at U (bottom)<input id="ed-u" type="number" min="1" max="60" inputmode="numeric" value="${d.u??''}"></label></div>
-  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="del" class="danger">Delete</button></div>`}`+(isPP?panelView(d):'');
+  <label class="f">Place at U (bottom)<input id="ed-u" type="number" min="1" max="60" inputmode="numeric" value="${d.u==null?'':Math.floor(d.u+.001)}"></label></div>
+  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (a third of a U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (a third of a U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger">Delete</button></div>`}`+(isPP?panelView(d):'');
 }
 // The ways a model can be mounted, as choices for the Unit tab: '19', '10' or 's' (on a shelf).
 function mountOpts(t){
@@ -2235,7 +2348,7 @@ function syncLook(){
   const L=LOOKS[$('#k-look').value];$('#k-h').disabled=!!L.h;if(L.h)$('#k-h').value=L.h;$('#k-gbox').hidden=$('#k-look').value!=='net';renderGroups()}
 function renderGroups(){
   if($('#k-look').value!=='net')return;
-  $('#k-groups').innerHTML=kGroups.map((g,i)=>`<div class="kgr" data-g="${i}"><input data-f="n" maxlength="12" value="${esc(g.n)}" placeholder="Name, e.g. LAN" aria-label="Group ${i+1} name"><input data-f="c" type="number" min="1" max="${MAXP}" inputmode="numeric" value="${esc(g.c)}" aria-label="Group ${i+1} number of ports"><select data-f="t" aria-label="Group ${i+1} port type"><option value="rj"${g.t!=='sfp'?' selected':''}>RJ45</option><option value="sfp"${g.t==='sfp'?' selected':''}>SFP</option></select><button data-gdel aria-label="Remove group ${i+1}" class="x"${kGroups.length<2?' disabled':''}><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`).join('');
+  $('#k-groups').innerHTML=kGroups.map((g,i)=>`<div class="kgr" data-g="${i}"><input data-f="n" maxlength="12" value="${esc(g.n)}" placeholder="Name, e.g. LAN" aria-label="Group ${i+1} name"><input data-f="c" type="number" min="1" max="${MAXP}" inputmode="numeric" value="${esc(g.c)}" aria-label="Group ${i+1} number of ports"><select data-f="t" aria-label="Group ${i+1} port type">${Object.entries(PTYPES).map(([k,v])=>`<option value="${k}"${(g.t||'rj')===k?' selected':''}>${v}</option>`).join('')}</select><select data-f="at" aria-label="Group ${i+1} position">${Object.entries(PLACES).map(([k,v])=>`<option value="${k}"${(g.at||'fr')===k?' selected':''}>${v}</option>`).join('')}</select><button data-gdel aria-label="Remove group ${i+1}" class="x"${kGroups.length<2?' disabled':''}><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`).join('');
   $('#k-gadd').disabled=kGroups.length>=MAXG;renderPreview();
 }
 function renderPreview(){
@@ -2243,8 +2356,10 @@ function renderPreview(){
   $('#k-gsum').textContent=n?`${n} port${n>1?'s':''}${raw>MAXP?` (${MAXP} at most)`:''}`:'Give a group at least 1 port';
   if(!n){$('#k-prev').innerHTML='';return}
   const h=kH(),fw=kW()===10?W10:WMM,L=netLayout(gs,h,fw),HM=h*MMU,name=$('#k-name').value.trim()||'New device';
-  const ports=L.map.map(g=>`<i class="${g.sfp?'sf':'sp'}" style="left:${(g.x/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%" title="${esc(g.name?g.name+' '+(g.i+1):'Port '+(g.i+1))}"></i>`).join('');
-  $('#k-prev').innerHTML=`<div class="dev f-net ported${fw<WMM?' w10':''}" style="height:calc(var(--u) * ${h});cursor:default"><div class="face"><div class="pa">${ports}<i class="lk" style="left:${(L.lk/fw*100).toFixed(2)}%;top:calc(50% - 2.5px)"></i></div><span class="labs"><span class="lab">${esc(name)}</span></span></div></div>`;
+  // the front, and the back (as seen from behind) if any group is on it
+  const ports=back=>L.map.filter(g=>!!g.back===back).map(g=>{const x=back?fw-g.x-g.w:g.x;return `<i class="${KCLS[g.kind]||(g.sfp?'sf':'sp')}" style="left:${(x/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/HM*100).toFixed(2)}%;height:${((g.y1-g.y0)/HM*100).toFixed(2)}%" title="${esc((g.name?g.name+' '+(g.i+1):'Port '+(g.i+1))+' · '+PTYPES[g.kind||'rj'])}"></i>`}).join('');
+  const dv=(back,lab)=>`<div class="dev f-net ported${fw<WMM?' w10':''}" style="height:calc(var(--u) * ${h});cursor:default${back?';margin-top:6px':''}"><div class="face"><div class="pa">${ports(back)}${back?'':`<i class="lk" style="left:${(L.lk/fw*100).toFixed(2)}%;top:calc(50% - 2.5px)"></i>`}</div><span class="labs"><span class="lab">${esc(lab)}</span></span></div></div>`;
+  $('#k-prev').innerHTML=dv(false,name)+(L.map.some(g=>g.back)?dv(true,'Back'):'');
 }
 $('#k-w').addEventListener('change',syncLook);
 $('#k-look').addEventListener('change',syncLook);
@@ -2309,16 +2424,17 @@ $('#k-mine').addEventListener('click',e=>{
 function newDev(type,rid,u){
   const t=T[type],n=S.devices.filter(d=>T[d.type].pre===t.pre).length+1;
   const label=t.pre==='PP-'||t.pre==='CM-'?t.pre+String(n).padStart(2,'0'):t.pre+n;
-  const d={id:nid(),type,label,u,rack:u==null?null:rid,status:'new',ports:{}};
+  const d={id:nid(),type,label,u,rack:u==null?null:rid,status:S.build==='existing'?'keep':'new',ports:{}};
   if(t.mounts&&!t.mounts.length)d.fit='s';// desktop-only kit goes on a shelf
   S.devices.push(d);return d;
 }
 function moveBy(d,delta){
   const r=rackOf(d.rack);if(d.u==null||!r)return;
+  if(isFloor(d)){toast('It stands on the rack floor. Drag it onto a shelf to raise it.');return}
   if(d.on){toast('It moves with its shelf. Move the shelf, or drag it to another shelf.');return}
-  let u=d.u+delta;
-  while(u>=1&&u+H(d)-1<=r.size&&!canPlace(d,r.id,u,d.fit))u+=delta;
-  if(u>=1&&u+H(d)-1<=r.size){snap();d.u=u;render();focusSel()}else toast('No free space in that direction');
+  let u=hole3(d.u+delta);
+  while(u>=1&&u+H(d)-1<=r.size+.01&&!canPlace(d,r.id,u,d.fit))u=hole3(u+delta);
+  if(u>=1&&u+H(d)-1<=r.size+.01){snap();d.u=u;render();focusSel()}else toast('No free space in that direction');
 }
 function focusSel(){const q=cssq(S.sel||'');const el=document.querySelector(`#racks [data-id="${q}"],#tray [data-id="${q}"]`);if(el)el.focus({preventScroll:true})}
 function showTab(n){document.querySelectorAll('.itabs [role=tab]').forEach(b=>{const on=b.id==='it-'+n;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#'+b.getAttribute('aria-controls')).hidden=!on})}
@@ -2351,7 +2467,7 @@ $('#b-addkey').onclick=()=>{
 
 /* ---- port picker ---- */
 function refreshPicker(){
-  const d=byId(pick.id);if(!d)return;const v=(d.ports||{})[pick.p],isPP=T[d.type].draw==='patch'||isBrush(T[d.type]);
+  const d=byId(pick.id);if(!d)return;const v=(d.ports||{})[pk(pick.p)],isPP=T[d.type].draw==='patch'||isBrush(T[d.type]);
   $('#pick-h').textContent=portName(d,pick.p);
   $('#pick-key').hidden=!isPP;
   const l=leadAt(d.id,pick.p);
@@ -2364,7 +2480,7 @@ function refreshPicker(){
 }
 function openPicker(id,p,x,y){
   const d=byId(id);if(!d)return;
-  pick={id,p};const v=(d.ports||{})[p];
+  pick={id,p};const v=(d.ports||{})[pk(p)];
   refreshPicker();$('#pick-note').value=v?v.note||'':'';
   const el=$('#pick');el.hidden=false;
   const w=el.offsetWidth,h=el.offsetHeight;
@@ -2376,7 +2492,7 @@ function openPicker(id,p,x,y){
 function closePicker(){if(!pick)return;pick=null;$('#pick').hidden=true;renderRack();renderTray();renderEditor()}
 function setPort(t){
   const d=byId(pick.id);if(!d)return;snap();d.ports=d.ports||{};
-  if(t)d.ports[pick.p]={...(d.ports[pick.p]||{}),t};else delete d.ports[pick.p];
+  const q=pk(pick.p);if(t)d.ports[q]={...(d.ports[q]||{}),t};else delete d.ports[q];
   refreshPicker();if(!t){$('#pick-note').value='';fillPortSet()}
   repaintPorts();save();
 }
@@ -2399,11 +2515,12 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(zoom==='fit'&&vmode!=='3'&&a
 $('#racks').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(b)select(b.dataset.sid)});
 $('#vmode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===vmode)return;vmode=b.dataset.v;try{localStorage.setItem(VK,vmode)}catch(err){}
   if(vmode!=='3')stop3d();renderRack()});
+$('#v-pk').addEventListener('change',e=>{peek=e.target.checked;renderRack()});
 $('#v-cm').addEventListener('change',e=>{showCM=e.target.checked;try{localStorage.setItem(CMK,showCM?'1':'0')}catch(err){}if(v3)v3.setShowCM(showCM);renderRack()});
 $('#v-xr').addEventListener('change',e=>{xray=e.target.checked;if(v3)v3.setXray(xray)});
 $('#v3cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(b&&v3)v3.setView(b.dataset.cam)});
 $('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d);return d&&d.rack===r.id&&l.via});
-  if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>delete l.via);render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
+  if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>{if(!(l.via&&l.via.length===1&&/:[bh]\d+$/.test(l.via[0])))delete l.via});render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
 ['cm-on','cm-left','cm-right','cm-rear'].forEach(id=>$('#'+id).addEventListener('change',()=>{const r=R();snap();
   r.cm={on:$('#cm-on').checked,left:$('#cm-left').value,right:$('#cm-right').value,rear:$('#cm-rear').checked};render();
   if(id==='cm-on')toast(r.cm.on?`Cable management is on for ${r.name}. New leads route through it; press "Tidy all leads" to re-route the others.`:`Cable management is off for ${r.name}. Leads go back to simple routes.`)}));
@@ -2418,16 +2535,16 @@ $('#leads').addEventListener('click',e=>{
     renderRack();leadPick(l.id)}return}
   const b=e.target.closest('[data-lrm]');if(!b)return;snap();S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render()});
 $('#pick-note').addEventListener('focus',()=>snap());
-$('#pick-note').addEventListener('input',e=>{const d=pick&&byId(pick.id);const v=d&&d.ports&&d.ports[pick.p];if(v){v.note=e.target.value.slice(0,60);renderEditor();renderRack();save()}});
+$('#pick-note').addEventListener('input',e=>{const d=pick&&byId(pick.id);const v=d&&d.ports&&d.ports[pk(pick.p)];if(v){v.note=e.target.value.slice(0,60);renderEditor();renderRack();save()}});
 /* ---- port hover card: what a port is, how it's set up (or that it isn't yet), its lead and what it feeds ---- */
 // What a port feeds: its own key type (patch panel), or the key type at the far end of its lead
 function portFeeds(d,p){
-  const own=(d.ports||{})[p];if(own&&PT[own.t])return {t:own.t,note:own.note||'',via:null};
-  const l=leadAt(d.id,p);if(!l)return null;const o=otherEnd(l,d.id,p),od=byId(o.d),v=od&&(od.ports||{})[o.p];
+  const own=(d.ports||{})[pk(p)];if(own&&PT[own.t])return {t:own.t,note:own.note||'',via:null};
+  const l=leadAt(d.id,p);if(!l)return null;const o=otherEnd(l,d.id,p),od=byId(o.d),v=od&&(od.ports||{})[pk(o.p)];
   return v&&PT[v.t]?{t:v.t,note:v.note||'',via:portShort(od,o.p)}:null;
 }
 function portCard(d,p){
-  const inf=portInfo(d,p),v=(d.ports||{})[p]||{},isPP=inf.kind==='patch'||inf.kind==='brush',rows=[],warn=[];
+  const inf=portInfo(d,p),v=(d.ports||{})[pk(p)]||{},isPP=inf.kind==='patch'||inf.kind==='brush',rows=[],warn=[];
   const l=leadAt(d.id,p),fd=portFeeds(d,p);
   if(l){const o=otherEnd(l,d.id,p),od=byId(o.d),q=leadRoute(l);rows.push(['Lead',`${leadNo(l)} to ${esc(od?portShort(od,o.p):'?')}${q?` · ${q.out?`about ${fmtM(q.est)} in the rack`:fmtSize(q.size)} (${esc(q.mode)})`:''}`])}
   else rows.push(['Lead','None yet']);
@@ -2464,7 +2581,7 @@ let hov3=null;
 window.RP3D_hover=h=>{hov3=h&&h.unit?h:null;const d=hov3&&byId(hov3.unit);if(d&&hov3.port!=null)showCard(d,hov3.port,hov3.x,hov3.y);else hideCard()};
 // port settings: each change is one undo step (snap on focus, like the label)
 function fillPortSet(){
-  const d=pick&&byId(pick.id);if(!d)return;const v=(d.ports||{})[pick.p]||{},inf=portInfo(d,pick.p),isPP=inf.kind==='patch'||inf.kind==='brush';
+  const d=pick&&byId(pick.id);if(!d)return;const v=(d.ports||{})[pk(pick.p)]||{},inf=portInfo(d,pick.p),isPP=inf.kind==='patch'||inf.kind==='brush';
   $('#pick-cap').textContent=inf.cap+(inf.grp&&!inf.cap.includes(inf.grp)?` · ${inf.grp}`:'');
   $('#ps-name').value=v.name||'';
   $('#ps-net').hidden=isPP;$('#ps-desc-l').hidden=isPP;
@@ -2473,9 +2590,9 @@ function fillPortSet(){
   $('#ps-speed').innerHTML='<option value="auto">Auto</option>'+inf.speeds.map(x=>`<option value="${x}">${x}</option>`).join('');$('#ps-speed').value=v.speed&&inf.speeds.includes(v.speed)?v.speed:'auto';
 }
 function setPortField(f,val){
-  const d=pick&&byId(pick.id);if(!d)return;d.ports=d.ports||{};const o={...(d.ports[pick.p]||{})};
+  const d=pick&&byId(pick.id);if(!d)return;d.ports=d.ports||{};const q=pk(pick.p),o={...(d.ports[q]||{})};
   if(val===''||val==null||val==='auto')delete o[f];else o[f]=val;
-  const c=cleanPort(o);if(c)d.ports[pick.p]=c;else delete d.ports[pick.p];
+  const c=cleanPort(o);if(c)d.ports[q]=c;else delete d.ports[q];
   renderRack();renderTray();save();
 }
 ['ps-name','ps-vlan','ps-tag','ps-desc','ps-poe','ps-speed'].forEach(id=>$('#'+id).addEventListener('focus',()=>snap()));
@@ -2496,7 +2613,7 @@ document.addEventListener('pointerdown',e=>{
     const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#pick'))ae.blur();closePicker()}
   const el=e.target.closest('.dev,.pal');if(!el)return;
   const r=el.getBoundingClientRect();
-  drag={el,id:el.dataset.id||null,tpl:el.dataset.tpl||null,x:e.clientX,y:e.clientY,offX:e.clientX-r.left,offY:e.clientY-r.top,moved:false,port:port?Number(port.dataset.p):null};
+  drag={el,nodrag:el.classList.contains('behind'),id:el.dataset.id||null,tpl:el.dataset.tpl||null,x:e.clientX,y:e.clientY,offX:e.clientX-r.left,offY:e.clientY-r.top,moved:false,port:port?Number(port.dataset.p):null};
 });
 function startGhost(){
   const d=drag.id?byId(drag.id):{id:'ghost',type:drag.tpl,label:T[drag.tpl].name,status:'new',u:null,ports:{}};
@@ -2511,20 +2628,20 @@ function startGhost(){
 }
 window.addEventListener('pointermove',e=>{
   if(!drag)return;
-  if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;startGhost();if(!drag)return}
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6||drag.nodrag)return;startGhost();if(!drag)return}
   e.preventDefault();
   drag.g.style.left=(e.clientX-drag.offX)+'px';drag.g.style.top=(e.clientY-drag.offY)+'px';
   const u=U();drag.target=null;let hit=null;
   for(const sl of document.querySelectorAll('#racks .slots')){const sr=sl.getBoundingClientRect();if(e.clientX>sr.left-40&&e.clientX<sr.right+40&&e.clientY>sr.top-u&&e.clientY<sr.bottom+u){hit={sl,sr};break}}
-  const rk=hit&&rackOf(hit.sl.dataset.rack),dv=drag.id?byId(drag.id):null,type=drag.tpl||dv.type,t=T[type],face=hit?hit.sl.dataset.face||'f':'f';
+  const rk=hit&&rackOf(hit.sl.dataset.rack),dv=drag.id?byId(drag.id):null,type=drag.tpl||dv.type,t=T[type],vface=hit?hit.sl.dataset.face||'f':'f',face=dv&&dv.inw&&!dv.on?(vface==='r'?'f':'r'):vface;
   // pointer x in the rack's front-frame mm (the rear view is mirrored)
-  const pmm=hit?(e.clientX-hit.sr.left)/hit.sr.width*(rk?RW(rk):WMM):0,fx=mm=>face==='r'&&rk?RW(rk)-mm:mm;
+  const pmm=hit?(e.clientX-hit.sr.left)/hit.sr.width*(rk?RW(rk):WMM):0,fx=mm=>vface==='r'&&rk?RW(rk)-mm:mm;
   const mark=(st,ok)=>{if(drag.m.parentNode!==hit.sl)hit.sl.appendChild(drag.m);Object.assign(drag.m.style,{left:'',right:'',width:''},st);drag.m.className='drop'+(ok?'':' bad');drag.m.hidden=false};
   // desktop kit over a shelf (or the space just above it) sits on the shelf
   let onShelf=null;
   if(rk&&t.shelf){
     const pu=rk.size-Math.floor((e.clientY-hit.sr.top)/u);
-    const near=S.devices.filter(s=>s.rack===rk.id&&s.u!=null&&isShelf(s)&&faceOf(s)===face&&s.id!==drag.id&&pu>=s.u&&pu<=s.u+Math.max(H(s),shelfU(t)))
+    const near=S.devices.filter(s=>s.rack===rk.id&&s.u!=null&&isShelf(s)&&lookOf(s)===vface&&s.id!==drag.id&&pu>=s.u&&pu<=s.u+Math.max(H(s),shelfU(t)))
       .sort((a,b)=>b.u-a.u);// the shelf just below the pointer
     for(const s of near){
       const top=s.u;
@@ -2532,9 +2649,15 @@ window.addEventListener('pointermove',e=>{
       const x=p.x!=null?p.x:Math.max(0,Math.min(shelfIW(s)-w,px)),hu=t.shelf.h/MMU;
       onShelf=drag.target={rack:rk.id,shelf:s.id,x,ok:p.x!=null,why:p.why,by:p.by,mm:p.mm,w};
       const lx=XO(s,rk)+shelfIn(s)+x;
-      mark({left:((face==='r'?RW(rk)-lx-Math.min(w,shelfIW(s)):lx)/RW(rk)*100).toFixed(2)+'%',width:(Math.min(w,shelfIW(s))/RW(rk)*100).toFixed(2)+'%',top:`calc(var(--u) * ${(rk.size-(top-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)})`,height:`calc(var(--u) * ${hu.toFixed(3)})`},p.x!=null);
+      mark({left:((vface==='r'?RW(rk)-lx-Math.min(w,shelfIW(s)):lx)/RW(rk)*100).toFixed(2)+'%',width:(Math.min(w,shelfIW(s))/RW(rk)*100).toFixed(2)+'%',top:`calc(var(--u) * ${(rk.size-(top-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)})`,height:`calc(var(--u) * ${hu.toFixed(3)})`},p.x!=null);
       if(p.x!=null)break;// otherwise try the next shelf under the pointer
     }
+  }
+  // desktop kit dropped on the floor strip under U1 stands on the rack floor, facing this view's door
+  if(rk&&t.shelf&&!onShelf&&e.clientY>hit.sr.bottom-u*.2){
+    const w=t.shelf.w,px=fx(pmm)-FLOORIN-w/2,p=floorSpot(rk,type,px,drag.id,vface),x=p.x!=null?p.x:Math.max(0,Math.min(floorIW(rk)-w,px)),hu=t.shelf.h/MMU,lx=FLOORIN+x;
+    onShelf=drag.target={rack:rk.id,floor:1,face:vface,x,ok:p.x!=null,why:p.why,by:p.by,mm:p.mm,w};
+    mark({left:((vface==='r'?RW(rk)-lx-Math.min(w,floorIW(rk)):lx)/RW(rk)*100).toFixed(2)+'%',width:(Math.min(w,floorIW(rk))/RW(rk)*100).toFixed(2)+'%',top:`calc(var(--u) * ${rk.size} - var(--u) * ${hu.toFixed(3)})`,height:`calc(var(--u) * ${hu.toFixed(3)})`},p.x!=null);
   }
   if(rk&&!onShelf){
     let m=pickMount(t,rk,dv?dv.fit:undefined),ask='';
@@ -2560,7 +2683,15 @@ function endDrag(e,cancel){
   if(d.g)d.g.remove();if(d.m)d.m.remove();$('#tray').classList.remove('over');
   if(cancel){paint();return}
   if(!d.moved){
-    if(d.id&&d.port!=null&&leadMode){const end={d:d.id,p:d.port};if(!leadMode.a)setLeadMode({a:end});else{const a=leadMode.a;setLeadMode(null);createLead(a,end)}}
+    if(d.id&&d.port!=null&&leadMode){const end={d:d.id,p:d.port},br=isBrush(T[byId(d.id).type]);
+      if(!leadMode.a)setLeadMode({a:end});
+      // port, then a brush panel: the lead goes through it to a port on the other side; the brush again ends it there
+      else if(br&&!leadMode.via&&!isBrush(T[byId(leadMode.a.d).type]))setLeadMode({a:leadMode.a,via:end});
+      else if(br&&leadMode.via&&leadMode.via.d===end.d){const a=leadMode.a;setLeadMode(null);createLead(a,end)}
+      else{const a=leadMode.a,v=leadMode.via;setLeadMode(null);createLead(a,end,v)}}
+    else if(d.id&&leadMode&&leadMode.a&&!leadMode.via&&T[byId(d.id).type].draw==='hook'){// through a cable tidy plate: the hook nearest the click
+      const x=byId(d.id),n=hooksOf(x),rc=d.el.getBoundingClientRect();let i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-rc.left)/rc.width*n)));if(viewFace()==='r')i=n-1-i;
+      setLeadMode({a:leadMode.a,via:{d:x.id,h:i}})}
     else if(d.id&&d.port!=null){S.sel=d.id;openPicker(d.id,d.port,e.clientX,e.clientY)}
     else if(d.id){select(d.id)}
     else{snap();const n=newDev(d.tpl,null,null);S.sel=n.id;render();toast(T[d.tpl].name+' added to the tray')}
@@ -2569,12 +2700,13 @@ function endDrag(e,cancel){
   const tg=d.target;
   if(tg&&tg.ok&&tg.ask){askShelf(d,tg);render();return}
   if(tg&&tg.ok){snap();const x=d.id?byId(d.id):newDev(d.tpl,null,null);
-    if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u;toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
+    if(tg.floor){x.on='F:'+tg.rack;x.x=tg.x;x.fit='s';x.rack=tg.rack;x.u=1;delete x.inw;if(tg.face==='r')x.face='r';else delete x.face;toast(`${x.label} is on the floor of ${rackOf(tg.rack).name}, facing the ${tg.face==='r'?'rear':'front'} door.`)}
+    else if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u;toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
     else{x.on=null;x.u=tg.u;x.rack=tg.rack;if(T[x.type].mounts||x.fit)x.fit=tg.fit;if(tg.face==='r')x.face='r';else delete x.face}
     S.sel=x.id;setCur(tg.rack);const dp=deepOf(x);if(dp)setTimeout(()=>toast(`Careful: ${x.label} is ${dp.msg}.`),50)}
   else if(d.overTray){snap();if(d.id){const x=byId(d.id);toTray(x);S.sel=d.id}else{S.sel=newDev(d.tpl,null,null).id}}
   else if(tg){const t=T[d.tpl||byId(d.id).type],rk=rackOf(tg.rack);
-    toast(tg.why==='nofit'?noFit(d.tpl||byId(d.id).type,rk):tg.why==='shelfwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for that shelf`:tg.why==='shelffull'?'No room left on that shelf':tg.why==='above'?(tg.by?`${tg.by} is in the way above ${byId(tg.shelf).label}: ${t.name} is ${tg.mm} mm tall, so it needs the U above the shelf too`:"Something's in the way above that shelf"):clashMsg(d.tpl||byId(d.id).type,tg))}
+    toast(tg.why==='floorwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for the floor of ${rk.name}`:tg.why==='floorfull'?'No room left on the floor there':tg.why==='floorabove'?(tg.by?`${tg.by} is in the way: ${t.name} is ${tg.mm} mm tall`:`${t.name} is too tall for that space`):tg.why==='nofit'?noFit(d.tpl||byId(d.id).type,rk):tg.why==='shelfwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for that shelf`:tg.why==='shelffull'?'No room left on that shelf':tg.why==='above'?(tg.by?`${tg.by} is in the way above ${byId(tg.shelf).label}: ${t.name} is ${tg.mm} mm tall, so it needs the U above the shelf too`:"Something's in the way above that shelf"):clashMsg(d.tpl||byId(d.id).type,tg))}
   render();
 }
 // Desktop kit dropped into a U: put it on a shelf there (a new one, or a shelf with room), or fit it on custom rack ears.
@@ -2620,9 +2752,11 @@ $('#ed').addEventListener('input',e=>{if(e.target.id==='ed-label'){const d=byId(
 $('#ed').addEventListener('change',e=>{
   if(e.target.id==='ed-status'){const d=byId(S.sel);if(d){snap();d.status=e.target.value;render()}}
   if(e.target.id==='ed-mount'){const d=byId(S.sel),v=e.target.value;if(d)setMount(d,v==='s'||v==='c'?v:+v)}
-  if(e.target.id==='ed-face'){const d=byId(S.sel),f=e.target.value==='r'?'r':'f';if(!d||faceOf(d)===f)return;
-    if(d.u!=null&&!canPlace(d,d.rack,d.u,d.fit,f)){renderEditor();toast(clashMsg(d.type,{rack:d.rack,u:d.u,face:f}));return}
-    snap();if(f==='r')d.face='r';else delete d.face;render();toast(`${d.label} is fitted to the ${f==='r'?'rear':'front'} rails${vmode!==(f==='r'?'r':'f')&&vmode!=='s'&&vmode!=='3'?`. Switch to the ${f==='r'?'Rear':'Front'} view to see it`:''}`)}
+  if(e.target.id==='ed-face'){const d=byId(S.sel),v=e.target.value,f=v[0]==='r'?'r':'f',inw=v.length>1;if(!d||faceOf(d)===f&&!!d.inw===inw)return;
+    if(isFloor(d)){snap();if(f==='r')d.face='r';else delete d.face;render();return}
+    if(d.u!=null&&faceOf(d)!==f&&!canPlace(d,d.rack,d.u,d.fit,f)){renderEditor();toast(clashMsg(d.type,{rack:d.rack,u:d.u,face:f}));return}
+    snap();if(f==='r')d.face='r';else delete d.face;if(inw)d.inw=1;else delete d.inw;render();const L=lookOf(d);
+    toast(`${d.label} is fitted to the ${f==='r'?'rear':'front'} rails${inw?', facing into the rack':''}${vmode!==L&&vmode!=='s'&&vmode!=='3'?`. Its face shows in the ${L==='r'?'Rear':'Front'} view`:''}`)}
 });
 // Change how a unit is mounted. In a rack it stays put if there's room; otherwise it goes to the tray, or onto a shelf.
 function setMount(d,v){
@@ -2646,6 +2780,8 @@ $('#ed').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;const d=byId(S.sel);if(!d)return;const act=a.dataset.act;
   if(act==='up')moveBy(d,1);
   else if(act==='down')moveBy(d,-1);
+  else if(act==='hup')moveBy(d,1/3);
+  else if(act==='hdown')moveBy(d,-1/3);
   else if(act==='tray'){const its=isShelf(d)?shelfItems(d.id):[];snap();toTray(d);render();if(its.length)toast('Moved to the tray.'+shelfNote(its))}
   else if(act==='del')delUnit(d);
   else if(act==='place'){const u=parseInt($('#ed-u').value,10),rid=$('#ed-rack').value,rk=rackOf(rid),m=rk&&pickMount(T[d.type],rk,d.fit);
@@ -2655,10 +2791,8 @@ $('#ed').addEventListener('click',e=>{
 });
 // why a U is taken: say if it's kit on the other face that's too deep to share it
 function clashMsg(type,tg){const r=rackOf(tg.rack);if(!r||tg.u==null)return 'That space is taken';const h=(pickMount(T[type],r)||{h:1}).h;
-  const b=S.devices.find(d=>d.rack===r.id&&d.u!=null&&d.u<=tg.u+h-1&&tg.u<=d.u+H(d)-1&&faceOf(d)!==(tg.face||'f'));
-  if(!b)return 'That space is taken';const da=depOf(type),db=depOf(b.type);
-  return !da||!db?`That U is taken at the ${faceOf(b)==='r'?'rear':'front'} by ${b.label}, and ${!da?T[type].name:b.label} has no depth listed, so they can't share it`
-    :`${b.label} at the ${faceOf(b)==='r'?'rear':'front'} is ${db} mm deep and this is ${da} mm: together they need ${da+db+GAPZ} mm, and ${r.name} has about ${useOf(r)} mm`}
+  const b=S.devices.find(d=>d.rack===r.id&&d.u!=null&&ovl(d.u,H(d),tg.u,h)&&faceOf(d)===(tg.face||'f'));
+  return b?`That space on the ${(tg.face||'f')==='r'?'rear':'front'} rails is taken by ${b.label}`:'That space is taken'}
 function delUnit(d){const its=isShelf(d)?shelfItems(d.id):[];snap();S.devices=S.devices.filter(x=>x!==d);S.sel=null;render();toast('Deleted.'+shelfNote(its)+' Undo brings it back.')}
 // why kit of this type can't go in rack r at all
 function noFit(type,r){const t=T[type];
@@ -2676,15 +2810,15 @@ document.addEventListener('keydown',e=>{
   const dv=e.target.closest('.dev');
   if(dv&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(dv.dataset.id);focusSel();return}
   const d=byId(S.sel);if(!d)return;
-  if(e.key==='ArrowUp'){e.preventDefault();moveBy(d,1)}
-  else if(e.key==='ArrowDown'){e.preventDefault();moveBy(d,-1)}
+  if(e.key==='ArrowUp'){e.preventDefault();moveBy(d,e.shiftKey?1/3:1)}
+  else if(e.key==='ArrowDown'){e.preventDefault();moveBy(d,e.shiftKey?-1/3:-1)}
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();delUnit(d)}
   else if(e.key==='Escape'){select(null)}
 });
 function undo(){const v=hist.pop();if(!v){toast('Nothing to undo');return}const n=normalize(JSON.parse(v));if(!n)return;const sel=S.sel;S=n;S.sel=byId(sel)?sel:null;if(pick){pick=null;$('#pick').hidden=true}rebuildPT();render()}
 $('#b-undo').onclick=undo;
 $('#b-reset').onclick=()=>{snap();const {key,kit,build,photo,topo,notes}=S,r0=S.racks[0];S=initial(build,{name:r0.name,size:r0.size,std:r0.std,mm:r0.mm,dep:r0.dep,use:r0.use});Object.assign(S,{key,kit,build,photo,topo,notes});registerKit(kit);setCur('r1');rebuildPT();render();
-  toast((build==='new'?'Reset to an empty rack with the new kit in the tray':'Reset to the starting layout of the existing rack')+'. Your key and own equipment are kept. Undo to go back.')};
+  toast((build==='new'?'Reset to an empty rack with the new kit in the tray':build==='existing'?'Reset to an empty rack':'Reset to the starting layout of the existing rack')+'. Your key and own equipment are kept. Undo to go back.')};
 function renderBuild(){
   const tk=S.build!=='new';$('#r-build').value=S.build;$('#photo-card').hidden=!tk;
   $('#b-reset').title=tk?'Back to the starting layout of the existing rack':'Back to an empty rack with the new kit in the tray';
@@ -2696,8 +2830,8 @@ function renderBuild(){
   const im=box.querySelector('img');if(im)im.onerror=()=>{box.innerHTML='<div class="ph">The photo is missing. Upload it again.</div>'};
   $('#photo-rm').hidden=!src;$('#photo-up').textContent=src?'Replace photo':'Upload a photo';
 }
-$('#r-build').addEventListener('change',e=>{snap();S.build=e.target.value==='new'?'new':'takeover';render();
-  toast(S.build==='new'?'New build: the photo card is hidden. Reset layout now starts from an empty rack.':'Takeover build: you can add a photo of the existing rack.')});
+$('#r-build').addEventListener('change',e=>{snap();S.build=BUILDS.includes(e.target.value)?e.target.value:'takeover';render();
+  toast(S.build==='new'?'New build: the photo card is hidden. Reset layout now starts from an empty rack.':S.build==='existing'?'Documenting an existing rack: new units you add are marked Keep, and you can add a photo.':'Takeover build: you can add a photo of the existing rack.')});
 // Shrink to at most 2000 px on the long side and re-encode as JPEG, which also drops EXIF and GPS.
 function shrinkPhoto(file){return new Promise((ok,bad)=>{const url=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
@@ -2727,7 +2861,7 @@ $('#r-name').addEventListener('input',e=>{R().name=e.target.value.slice(0,30)||'
 $('#r-size').addEventListener('change',e=>{
   const r=R(),n=clampSize(e.target.value);e.target.value=n;if(n===r.size)return;
   snap();r.size=n;const before=S.devices.filter(d=>d.rack===r.id&&d.u!=null);
-  before.forEach(d=>{if(!d.on&&d.u+H(d)-1>n)toTray(d)});syncShelves();const moved=before.filter(d=>d.u==null).length;
+  before.forEach(d=>{if(!d.on&&d.u+H(d)-1>n+.01)toTray(d)});syncShelves();const moved=before.filter(d=>d.u==null).length;
   render();if(moved)toast(`${moved} unit${moved>1?'s':''} didn't fit and went to the tray`);
 });
 $('#r-std').addEventListener('change',e=>{
@@ -2801,9 +2935,9 @@ $('#b-load').onclick=()=>{
 
 /* ---- printing: rack drawings, lead schedule, panel port map, cable labels ---- */
 // Short port name for labels and tables: PP-01/1, MS150-1/SFP2, Kerio-1/WAN1.
-function portShort(d,p){const t=T[d.type];let s=String(p+1);
+function portShort(d,p){const t=T[d.type];let s=String(p+1);if(p>=REARP)return d.label+'/'+(p-REARP+1)+'R';// a patch panel's rear jack
   if(t.draw==='switch'&&p>=48)s='SFP'+(p-47);else if(t.draw==='mx'&&p>=8)s='SFP'+(p-7);
-  else if(t.draw==='net'){const m=geoOf(d).map[p];if(m&&m.name)s=m.name+(m.i+1)}
+  else if(t.draw==='net'){const m=geoOf(d).map[p];if(m&&m.name)s=m.name.replace(/\s+/g,'')+(m.i+1+(m.o||0))}
   return `${d.label||t.name}/${s}`}
 const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 // top to bottom, rack by rack, with the tray last
@@ -2817,18 +2951,18 @@ function schedule(){
     return {l,A,B,da:byId(A.d),db:byId(B.d)}}).filter(Boolean)
     .sort((x,y)=>byRackPos(x.da,y.da)||x.A.p-y.A.p);
 }
-const leadFeeds=l=>{for(const e of [l.a,l.b]){const d=byId(e.d),v=d&&d.ports&&d.ports[e.p];if(v&&PT[v.t])return PT[v.t].n+(v.note?' · '+v.note:'')}return ''};
+const leadFeeds=l=>{for(const e of [l.a,l.b]){const d=byId(e.d),v=d&&d.ports&&d.ports[pk(e.p)];if(v&&PT[v.t])return PT[v.t].n+(v.note?' · '+v.note:'')}return ''};
 function printHead(title){const who=($('#me').value||'').trim();
   return `<header class="ph1"><h1>${esc(title)}</h1><div>${esc(planName())} · ${esc(new Date().toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}${who?' · printed by '+esc(who):''}</div></header>`}
 function mountNote(d){const m=MT(d);return m.how==='kit'&&m.kit?` · with ${m.kit}`:m.how==='tp'?` · ${m.note||'third-party bracket'}`:m.how==='custom'?' · on custom rack ears':''}
-function unitRows(list){return list.map(d=>{const s=d.on&&byId(d.on);return `<tr><td>${d.u==null?'–':s?`on ${esc(s.label)}`:H(d)>1?`U${d.u}–${d.u+H(d)-1}`:`U${d.u}`}</td><td>${esc(d.label)}</td><td>${esc(T[d.type].name+mountNote(d))}</td><td>${STATUS[d.status]}</td></tr>`}).join('')}
+function unitRows(list){return list.map(d=>{const s=d.on&&byId(d.on);return `<tr><td>${d.u==null?'–':isFloor(d)?'Floor':s?`on ${esc(s.label)}`:H(d)>1?`${uName(d.u)}–${uName(d.u+H(d)-1).slice(1)}`:uName(d.u)}</td><td>${esc(d.label)}</td><td>${esc(T[d.type].name+mountNote(d))}</td><td>${STATUS[d.status]}</td></tr>`}).join('')}
 const UNIT_HEAD='<thead><tr><th>U</th><th>Label</th><th>Equipment</th><th>Status</th></tr></thead>';
 function buildPrint(o){
   const sel=S.sel,sl=showLeads;S.sel=null;showLeads=o.leads;let h='';
   try{
     if(o.rack){
       S.racks.forEach(r=>{const u=Math.max(10,Math.min(60,Math.floor(860/r.size),Math.floor((690-2*32-2-2*28)*MMU/RW(r)))),units=S.devices.filter(d=>d.rack===r.id&&d.u!=null).sort(byRackPos);
-        rackHTML.print=1;LPX=u/MMU;LFS=13;const rearKit=S.devices.some(d=>d.rack===r.id&&d.u!=null&&faceOf(d)==='r');
+        rackHTML.print=1;LPX=u/MMU;LFS=13;const rearKit=S.devices.some(d=>d.rack===r.id&&d.u!=null&&(lookOf(d)==='r'||backPorts(d).some(p=>leadAt(d.id,p))));
         h+=`<section class="psec">${printHead(`${r.name} · ${r.size}U · front view`)}<div class="pr-wrap" style="--u:${u}px">${rackHTML(r,'f')}</div>`
           +(rearKit?`<h2>Rear view</h2><div class="pr-wrap" style="--u:${u}px">${rackHTML(r,'r')}</div>`:'');rackHTML.print=0;h+=''
           +(units.length?`<h2>Units in ${esc(r.name)}, top to bottom</h2><table class="ptab">${UNIT_HEAD}<tbody>${unitRows(units)}</tbody></table>`:'')+'</section>'});
@@ -2845,11 +2979,11 @@ function buildPrint(o){
     }
     if(o.map){const panels=S.devices.filter(d=>T[d.type].draw==='patch').sort(byRackPos);
       h+=`<section class="psec">${printHead('Patch panel port map')}`+(panels.length?panels.map(d=>{const t=T[d.type],r=rackOf(d.rack),rows=[];
-        for(let p=0;p<t.ports;p++){const v=(d.ports||{})[p],m=v&&PT[v.t],l=leadAt(d.id,p);if(!m&&!l&&!o.unused)continue;
-          const oe=l&&otherEnd(l,d.id,p),od=oe&&byId(oe.d);
-          rows.push(`<tr><td>${p+1}</td><td>${m?`<span class="dot" style="--c:${m.c}"></span>${esc(m.n)}`:''}</td><td>${m?esc(v.note||''):''}</td><td>${od?`${esc(portShort(od,oe.p))} <small>${leadNo(l)}</small>`:''}</td></tr>`)}
-        return `<div class="ppan"><h2>${esc(d.label||t.name)} <small>${esc(t.name)} · ${d.u!=null&&r?`${esc(r.name)}, U${d.u}`:'In the tray'}${d.status!=='keep'?' · '+STATUS[d.status]:''}</small></h2>`
-          +(rows.length?`<table class="ptab pmap"><thead><tr><th>Port</th><th>Feeds</th><th>Port label</th><th>Patched to</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="pnote">No ports in use.</p>')+'</div>'}).join(''):'<p>No patch panels in the plan.</p>')+'</section>';
+        for(let p=0;p<t.ports;p++){const v=(d.ports||{})[p],m=v&&PT[v.t],l=leadAt(d.id,p),lr=leadAt(d.id,REARP+p);if(!m&&!l&&!lr&&!o.unused)continue;
+          const to=(L,q)=>{const oe=L&&otherEnd(L,d.id,q),od=oe&&byId(oe.d);return od?`${esc(portShort(od,oe.p))} <small>${leadNo(L)}</small>`:''};
+          rows.push(`<tr><td>${p+1}</td><td>${m?`<span class="dot" style="--c:${m.c}"></span>${esc(m.n)}`:''}</td><td>${m?esc(v.note||''):''}</td><td>${to(l,p)}</td><td>${to(lr,REARP+p)}</td></tr>`)}
+        return `<div class="ppan"><h2>${esc(d.label||t.name)} <small>${esc(t.name)} · ${d.u!=null&&r?`${esc(r.name)}, ${uName(d.u)}`:'In the tray'}${d.status!=='keep'?' · '+STATUS[d.status]:''}</small></h2>`
+          +(rows.length?`<table class="ptab pmap"><thead><tr><th>Port</th><th>Feeds</th><th>Port label</th><th>Patched to</th><th>Rear side</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="pnote">No ports in use.</p>')+'</div>'}).join(''):'<p>No patch panels in the plan.</p>')+'</section>';
     }
     if(o.labels){
       h+=`<section class="psec">${printHead('Cable labels')}<p class="pnote">Two per lead, one for each end. Each label shows the port that end plugs into, then where the other end goes. Cut along the dashed lines.</p>`
@@ -2879,7 +3013,7 @@ const installed=()=>S.devices.filter(d=>d.u!=null&&d.rack&&rackOf(d.rack)&&d.sta
 const isWan=g=>/wan|internet/i.test(g.n);
 function role(d){const t=T[d.type];return t.role||(t.draw==='mx'?'router':t.draw==='net'?(t.groups.some(isWan)?'router':'switch'):t.draw)}
 // Copper access ports on a switch: all 48 on the switch look, the RJ45 ports outside WAN groups on a network device.
-const copper=d=>{const t=T[d.type];return t.draw==='switch'?48:t.draw==='net'?t.groups.filter(g=>g.t!=='sfp'&&!isWan(g)&&!/mgmt|manage|oob|stack|console/i.test(g.n)).reduce((a,g)=>a+g.c,0):0};
+const copper=d=>{const t=T[d.type];return t.draw==='switch'?48:t.draw==='net'?t.groups.filter(g=>g.t==='rj'&&!isWan(g)&&!/mgmt|manage|oob|stack|console/i.test(g.n)).reduce((a,g)=>a+g.c,0):0};
 // switches that stack with cables (the MS150, and catalogue models that list stacking ports)
 const stacks=d=>T[d.type].draw==='switch'||!!T[d.type].stack;
 function suggestTopo(){
@@ -3061,6 +3195,8 @@ function route(){
   (topo?$('#t-topo'):$('#t-rack')).setAttribute('aria-current','page');
 }
 addEventListener('hashchange',route);route();
+// for the automated checks only: ?dbg in the address exposes a few internals
+if(/[?&]dbg\b/.test(location.search))window.RPdbg={get S(){return S},leadRoute,uName,lookOf,clashOf,select,fmtM,byId,anchors,createLead,setLeadMode};
 rebuildPT();paint();boot();
 }
 </script>

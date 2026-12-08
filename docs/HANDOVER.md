@@ -184,6 +184,41 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **3D lead bends (2.5.2):** `leadCurve(pts)` (rack3d.js) joins the route's straight runs with quadratic curves of up
   to `LEAD_BEND` (40 mm) radius, keeping a short straight run at each plug; direct leads between nearby ports
   (`direct` from `snap3d`) use `hangCurve`, one cubic S-curve or sagging loop. The route maths are unchanged.
+- **Front and rear, facing (2.6):** units on opposite rails never block each other (`clash` only checks the same
+  face, `settle` likewise); `clashOf(d)` warns in the Unit tab when known depths plus `GAPZ` pass `useOf(r)`.
+  `d.inw` turns a unit to face into the rack: `faceOf(d)` is still the rails (port plane z), `lookOf(d)` the way
+  its face points. Views draw units by look (far-rail kit first, so near kit covers it); `peek` ("Look past near
+  kit") fades the near kit. 3D puts an inward unit's body outside its rails and turns its face.
+- **Rack holes (2.6):** `d.u` may be a whole U plus 1/3 or 2/3 (`hole3` on load). Overlaps use `ovl` (half-open,
+  0.01 tolerance), whole-U counts use `cellsOf`, labels `uName`. Drag snaps to whole U; `moveBy(d, ±1/3)` (Unit tab
+  buttons, Shift+arrows) moves a hole.
+- **Rack floor (2.6):** `d.on = 'F:' + rackId` (`isFloor`), `d.x` mm from `FLOORIN`, `d.face` its facing, `d.u = 1`.
+  `floorSpot`, `syncShelves`, `settle`, `ox`, `plateOf` (no plate) and the drag code's floor strip (`.floorz`,
+  pointer within 0.2 U of the bottom of the slots) handle it.
+- **Build type (2.6):** `build` is `takeover | new | existing` (`BUILDS`). `existing` starts empty and `newDev`
+  marks units Keep.
+- **Pass-throughs and zones (2.6):** `endPt` gives each end `zc` (where the cable leaves the port), `zone` (F in
+  front of the front rails, I between, B behind) and `sd` (rails + look + back). `anchors(r)` always lists brush
+  panels (one point per `BRUSHN` entry point, at the brush port's x) and cable tidy plates (draw `hook`,
+  `hooksOf(d)` hooks) with `pass: 1`. Ends in different zones route via `passVia` (shortest A→panel→B, front-rail
+  panels for F↔I, rear-rail for I↔B) whatever the cable management setting; otherwise as before. In lead mode a
+  click on a brush point (or a tidy plate) after the first port sets `leadMode.via`, and the lead is saved with
+  `via: ['dev:bN' | 'dev:hN']`; a second click on the same brush ends the lead there (a cable run).
+- **Back panels (2.6):** a patch panel's rear-side jack i is port `REARP + i` (1000+); `pk(p)` maps it to i for
+  settings and colours. `backPorts(d)` lists a unit's back ports (patch rears, face ports with `rear`, own-device
+  groups placed at the rear). `portGeo` marks them `back: 1` in front-frame mm; `endPt` puts them a unit's depth
+  (or 120/250 mm) behind the face, pointing the other way. `devHTML` (behind branch, `o.back`) draws a back panel
+  with clickable ports in the view behind the unit; behind blocks can't be dragged (`drag.nodrag`). faces.js no
+  longer draws ghosts for rear ports.
+- **Own-device ports (2.6):** groups `{id, n, c, t: rj|sfp|usb|con|mini, at?: fl|rr|rl}` (no `at` = front right).
+  `netLayout` packs each side separately: `…l` groups from the left (after the name), others right-aligned; rear
+  groups are laid out as seen from behind, mirrored and marked `back`. Port numbers follow group order, so moving a
+  group keeps its leads. `KCLS`/`KSIZE` give the small types' class and size. The catalogue build accepts the
+  2.6-only research kinds `usb-a`, `console-rj45`, `console-mini-usb` and `stack`, plus `at` per port
+  (`scripts/catalog_source_2_6.json`); older research kinds are unchanged so old models keep their port numbers.
+- **MX85 (2.6):** the built-in is now `draw: 'net'` with groups: ports 0-7 LAN 5-12 and 8-9 the LAN SFPs (as the
+  old `mx` style), then USB, MGMT, WAN SFP 1-2 and WAN 3-4 (WAN 4 PoE+), placed front left.
+- **3D zoom (2.6):** OrbitControls `zoomToCursor`.
 - **Kit narrower than its rack (2.4.1):** `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a `kit`,
   `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and `baseY(d)`
   lifts it to the middle of its U. `devHTML` draws a black plate with ears and a `.body` `--bwp` wide (its share of

@@ -22,7 +22,7 @@ const LED = '#2fe3a0';
 // Direction from the target to the camera for each preset.
 const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.36, 0.36, 1] };   // iso kept fairly frontal so the left post hides less of each label
 const ACTIVE = new Set(['switch', 'mx', 'net', 'server', 'ups', 'fibre']);
-const PLAIN = new Set(['blank', 'vent', 'mgr', 'brush', 'shelf']);
+const PLAIN = new Set(['blank', 'vent', 'mgr', 'hook', 'brush', 'shelf']);
 // face parts a name may never cover, even when there's no free spot (the same list as the 2D view's)
 const PORTISH = new Set(['port', 'frame', 'usb', 'bay', 'outlet', 'power', 'jack', 'slot', 'door', 'rocker', 'tag', 'text']);
 
@@ -183,6 +183,10 @@ function paintFace(u, w, h) {
     rect('#0a0b0d', 3, h * 0.18, w - 6, h * 0.64);
     const n = Math.max(3, Math.floor(w / 26)), p = (w - 6) / n;
     for (let i = 0; i < n; i++) rect('#3a3c41', 3 + i * p + p * 0.22, h * 0.1, p * 0.56, h * 0.8);
+  } else if (d === 'hook') {             // cable tidy plate: solid plate with D-ring hooks
+    const n = u.hooks || (w < 300 ? 3 : 5), p = w / n, rh = Math.min(h * 0.72, 36), rw = Math.min(p * 0.5, 30);
+    g.strokeStyle = '#6a6e76'; g.lineWidth = Math.max(1.5, 2.6 * s);
+    for (let i = 0; i < n; i++) { const cx = (i + 0.5) * p, cy = h / 2; g.beginPath(); g.ellipse(cx * s, H - cy * s, rw / 2 * s, rh / 2 * s, 0, 0.15 * Math.PI, 0.85 * Math.PI, true); g.stroke(); }
   } else if (d === 'brush') {            // brush strip
     rect('#060708', 3, h * 0.3, w - 6, h * 0.4);
     g.strokeStyle = '#2c2e33'; g.lineWidth = Math.max(1, 0.25 * s); g.beginPath();
@@ -395,7 +399,7 @@ export function mount(el, bridge, opts = {}) {
 
   let hovFrame = 0, hovEv = null, hovKey = '';   // port hover state (see hoverPort)
   const controls = new OrbitControls(camera, canvas);
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 150, maxDistance: 20000, screenSpacePanning: true, maxPolarAngle: Math.PI * 0.56 });
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 150, maxDistance: 20000, screenSpacePanning: true, zoomToCursor: true, maxPolarAngle: Math.PI * 0.56 });
 
   // Shared geometry: unit cube and plane, scaled per object.
   const BOX = new THREE.BoxGeometry(1, 1, 1), PLANE = new THREE.PlaneGeometry(1, 1);
@@ -551,7 +555,9 @@ export function mount(el, bridge, opts = {}) {
     const known = u.d > 0;
     const dd = known ? +u.d : D.use * 0.6;
     // Shelf kit starts just behind the shelf's lip (front, or rear for a rear shelf), so the two faces never share a plane.
-    const z0 = onShelf ? (rear ? D.use - 3 - dd : 3) : rear ? D.use - dd : 0, z1 = onShelf ? (rear ? D.use - 3 : 3 + dd) : rear ? D.use : dd;
+    // lookR: the face points to the rear. Kit turned to face into the rack (inw) has its body outside its rails.
+    const lookR = (u.look || u.face) === 'r', inw = !onShelf && lookR !== rear;
+    const z0 = onShelf ? (rear ? D.use - 3 - dd : 3) : inw ? (rear ? D.use : -dd) : rear ? D.use - dd : 0, z1 = onShelf ? (rear ? D.use - 3 : 3 + dd) : inw ? (rear ? D.use + dd : 0) : rear ? D.use : dd;
     const sel = !!u.sel || (selId != null && u.id === selId);
     const shelf = u.draw === 'shelf';
     const fh = shelf ? Math.min(h, SHELF_LIP) : h;      // a shelf shows only its front lip
@@ -586,9 +592,9 @@ export function mount(el, bridge, opts = {}) {
     const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.2, ...DECAL }));
     faceMats.push(fm);
     const face = new THREE.Mesh(PLANE, fm);
-    face.position.set(x + w / 2, yf + fh / 2, rear ? -(z1 + 0.4) : -(z0 - 0.4));
+    face.position.set(x + w / 2, yf + fh / 2, lookR ? -(z1 + 0.4) : -(z0 - 0.4));
     face.scale.set(w, fh, 1);
-    if (rear) face.rotation.y = Math.PI;               // reads correctly from behind
+    if (lookR) face.rotation.y = Math.PI;              // reads correctly from behind
     face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
     g.add(face); picks.push(face);
 
@@ -604,7 +610,7 @@ export function mount(el, bridge, opts = {}) {
     if (sel) g.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
     // Too deep: a red plate at the far end of the unit.
     if (u.deep) {
-      const zb = rear ? z0 : z1;
+      const zb = lookR ? z0 : z1;
       g.add(boxMesh(M.deep, [x - 1, x + w + 1, yf - 1, yf + eh + 1, zb - 1.5, zb + 1.5]));
     }
   }

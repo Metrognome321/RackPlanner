@@ -32,7 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SOURCE = HERE / 'catalog_source.json'
-EXTRA_SOURCES = [HERE / 'catalog_source_10in.json']
+EXTRA_SOURCES = [HERE / 'catalog_source_10in.json', HERE / 'catalog_source_2_6.json']
 OVERRIDES = HERE / 'catalog_overrides.json'
 IDS = HERE / 'catalog_ids.json'
 OUT = ROOT / 'src' / 'static' / 'catalog.js'
@@ -50,12 +50,17 @@ ALIASES = {'MX85-HW': 'mx85', 'MS150-48LP-4G-HW': 'ms150'}
 ID_RE = re.compile(r'^(ui|mr|cs|gn)-[a-z0-9-]{1,48}$')
 NUMERIC = {'widthMm', 'depthMm', 'heightMm', 'poeBudgetW', 'maxPowerW', 'heightU'}
 CONF = {'high': 3, 'medium': 2, 'low': 1}
-NET_KINDS = {'rj45': 'rj', 'sfp': 'sfp', 'sfp+': 'sfp', 'sfp28': 'sfp', 'qsfp': 'sfp', 'qsfp28': 'sfp'}
+NET_KINDS = {'rj45': 'rj', 'sfp': 'sfp', 'sfp+': 'sfp', 'sfp28': 'sfp', 'qsfp': 'sfp', 'qsfp28': 'sfp',
+             # 2.6: kinds used only by newer research, so older models keep their port numbers
+             'usb-a': 'usb', 'console-rj45': 'con', 'console-mini-usb': 'mini', 'stack': 'sfp'}
+KIND_NAMES = {'usb-a': 'USB', 'console-rj45': 'Console', 'console-mini-usb': 'Console', 'stack': 'Stack'}
+# where a port group sits (2.6 research): front/rear, left/right as seen looking at that side; 'fr' is the default
+PLACES = ('fr', 'fl', 'rr', 'rl')
 NET_CATS = {'switch', 'gateway', 'firewall', 'router', 'wireless-controller', 'cellular', 'nvr', 'nas',
             'server', 'mini-pc', 'ont-modem'}
 ROLE = {'switch': 'switch', 'gateway': 'router', 'firewall': 'router', 'router': 'router',
         'cellular': 'router', 'server': 'server', 'nas': 'server', 'nvr': 'server', 'mini-pc': 'server',
-        'wireless-controller': 'server', 'ont-modem': 'ont', 'patch-panel': 'patch'}
+        'wireless-controller': 'server', 'ont-modem': 'ont', 'patch-panel': 'patch', 'ups': 'ups'}
 PRE_DEFAULT = {'patch-panel': 'PP-', 'cable-manager': 'CM-', 'brush-panel': 'Brush ', 'blanking': 'Blank ',
                'shelf': 'Shelf ', 'pdu': 'PDU ', 'ups': 'UPS ', 'ont-modem': 'ONT-', 'mini-pc': 'PC-',
                'nas': 'NAS-', 'nvr': 'NVR-', 'firewall': 'FW-', 'switch': 'SW-', 'gateway': 'GW-',
@@ -347,6 +352,8 @@ def clip(s, n=48):
 
 def group_name(kind, label, count, role):
     l = label.lower()
+    if kind in KIND_NAMES:
+        return KIND_NAMES[kind]
     if re.search(r'wan|internet', l):
         ambiguous = count > 1 and ('lan' in l or re.search(r'\b1 (default )?wan\b', l))
         if not ambiguous:
@@ -390,26 +397,27 @@ def build_groups(ports, role):
             continue
         label = str(p.get('label') or '')
         t = NET_KINDS[kind]
+        at = p.get('at') if p.get('at') in PLACES else 'fr'
         m = re.search(r'\((\d+)\s+WAN,\s*(\d+)\s+LAN\)', label, re.I)
         if m and int(m.group(1)) + int(m.group(2)) == c:
-            raw.append(['WAN', int(m.group(1)), t])
-            raw.append(['LAN', int(m.group(2)), t])
+            raw.append(['WAN', int(m.group(1)), t, at])
+            raw.append(['LAN', int(m.group(2)), t, at])
         elif c > 1 and ONE_WAN.search(label):
             # '25G SFP28 (1 default WAN)' on a pair: one WAN port, the rest named as usual
             o = ONE_WAN.search(label)
             rest = (label[:o.start()] + label[o.end():]).strip()
-            raw.append(['WAN', 1, t])
-            raw.append([group_name(kind, rest, c - 1, role), c - 1, t])
+            raw.append(['WAN', 1, t, at])
+            raw.append([group_name(kind, rest, c - 1, role), c - 1, t, at])
         else:
-            raw.append([group_name(kind, label, c, role), c, t])
+            raw.append([group_name(kind, label, c, role), c, t, at])
         if kind == 'rj45':
             poe_n += poe_count(label, c)
     merged = []
-    for n, c, t in raw:
-        if merged and merged[-1][0] == n and merged[-1][2] == t:
+    for n, c, t, at in raw:
+        if merged and merged[-1][0] == n and merged[-1][2] == t and merged[-1][3] == at:
             merged[-1][1] += c
         else:
-            merged.append([n, c, t])
+            merged.append([n, c, t, at])
     return finish_groups(merged), poe_n
 
 
@@ -417,10 +425,13 @@ def finish_groups(lst):
     out = []
     for i, g in enumerate(lst):
         if isinstance(g, dict):
-            n, c, t = g.get('n', ''), g['c'], g['t']
+            n, c, t, at = g.get('n', ''), g['c'], g['t'], g.get('at', 'fr')
         else:
-            n, c, t = g
-        out.append({'id': f'g{i}', 'n': str(n)[:12], 'c': int(c), 't': t})
+            n, c, t, at = (list(g) + ['fr'])[:4]
+        o = {'id': f'g{i}', 'n': str(n)[:12], 'c': int(c), 't': t}
+        if at in PLACES and at != 'fr':
+            o['at'] = at
+        out.append(o)
     return out
 
 
@@ -535,7 +546,15 @@ def derive(d, ov, rack_kits):
     elif cat == 'brush-panel':
         draw = 'brush'
     elif cat == 'cable-manager':
-        draw = 'mgr'
+        # a solid plate with D-rings or hooks is a cable tidy plate (2.6): cables hang on it or pass to the back
+        txt = f"{name_text} {d.get('notes', '')}"
+        if re.search(r'd-ring|hook|\brings?\b', txt, re.I) and not re.search(r'finger|duct|covered', txt, re.I):
+            draw = 'hook'
+            m = re.search(r'(\d+)\s*(?:x\s*)?(?:metal\s+|universal\s+|steel\s+)?(?:d-?)?(?:rings?|hooks?)', txt, re.I)
+            if m and 1 <= int(m.group(1)) <= 12:
+                item['hooks'] = int(m.group(1))
+        else:
+            draw = 'mgr'
     elif cat == 'shelf':
         draw = 'shelf'
     elif cat == 'blanking':
@@ -549,7 +568,7 @@ def derive(d, ov, rack_kits):
         if re.search(r'UK|BS1363', ' '.join(str(p.get('label')) for p in outlets), re.I):
             item['uk'] = 1
     elif cat == 'ups':
-        draw = 'ups'
+        draw = 'net' if netports >= 1 else 'ups'
     else:  # power-supply and anything unknown
         draw = 'server'
     item['draw'] = draw
@@ -608,7 +627,7 @@ def tidy(x):
     return int(x) if float(x).is_integer() else round(float(x), 1)
 
 
-FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'uk',
+FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'uk', 'hooks',
                'mounts', 'shelf', 'dep', 'poe', 'poeN', 'watts', 'stack', 'meraki', 'note', 'eol', 'old']
 
 

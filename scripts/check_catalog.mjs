@@ -17,7 +17,7 @@ const BUILTIN = ['patch24', 'patch48', 'cablemgr', 'cablemgr2', 'brush', 'vent',
   'ms150', 'fibre', 'shelf', 'pdu', 'ups2', 'server1', 'server2', 'patch12', 'sw10', 'mgr10', 'pdu10',
   'shelf10', 'blank10'];
 const BRANDS = new Set(['unifi', 'meraki', 'cisco', 'general']);
-const DRAWS = new Set(['net', 'patch', 'fibre', 'brush', 'mgr', 'shelf', 'blank', 'vent', 'pdu', 'ups', 'server']);
+const DRAWS = new Set(['net', 'patch', 'fibre', 'brush', 'mgr', 'hook', 'shelf', 'blank', 'vent', 'pdu', 'ups', 'server']);
 const CATS = new Set(['switch', 'gateway', 'firewall', 'router', 'wireless-controller', 'cellular', 'nvr', 'nas',
   'server', 'mini-pc', 'ont-modem', 'patch-panel', 'brush-panel', 'cable-manager', 'shelf', 'blanking', 'other',
   'pdu', 'ups', 'power-supply']);
@@ -54,7 +54,10 @@ for (let i = html.indexOf('{', start); i < html.length; i++) {
   if (html[i] === '{') depth++;
   else if (html[i] === '}' && --depth === 0) { end = i + 1; break; }
 }
-const lctx = { MMU, WMM, W10 };
+// the small port types' drawn sizes (2.6)
+const ks = html.match(/KSIZE=(\{[^}]*\})/);
+if (!ks) throw new Error('KSIZE not found in index.html');
+const lctx = { MMU, WMM, W10, KSIZE: Function('return ' + ks[1])() };
 vm.createContext(lctx);
 vm.runInContext(`${html.slice(start, end)}\nthis.netLayout = netLayout;`, lctx, { filename: 'netLayout' });
 const netLayout = lctx.netLayout;
@@ -132,7 +135,8 @@ for (const it of CAT.items) {
       if (gids.has(x.id)) fail(id, `duplicate group id ${x.id}`);
       gids.add(x.id);
       if (!Number.isInteger(x.c) || x.c < 1) fail(id, `group ${x.id} count ${x.c}`);
-      if (!['rj', 'sfp'].includes(x.t)) fail(id, `group ${x.id} type ${x.t}`);
+      if (!['rj', 'sfp', 'usb', 'con', 'mini'].includes(x.t)) fail(id, `group ${x.id} type ${x.t}`);
+      if (x.at != null && !['fl', 'rr', 'rl'].includes(x.at)) fail(id, `group ${x.id} place ${x.at}`);
       if (typeof x.n !== 'string' || x.n.length > 12) fail(id, `group ${x.id} name "${x.n}"`);
       total += x.c;
       if (x.t === 'rj') copper += x.c;

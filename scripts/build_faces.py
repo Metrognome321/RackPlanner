@@ -1249,7 +1249,7 @@ RENDERER = r'''
         case 'frame': frame(P, e, spec); break;
         case 'port': {
           var st = {used: !!used[e.i], poeOff: !!poeOff[e.i]};
-          if (e.rear) ghost(P, e, st);
+          if (e.rear) { /* on the back panel: drawn in the view from behind (2.6) */ }
           else if (e.kind === 'rj') jack(P, e, st, spec);
           else cage(P, e, st, spec);
           if (state.hot != null && state.hot === e.i) hotEl = e;
