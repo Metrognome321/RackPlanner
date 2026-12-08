@@ -926,7 +926,7 @@ const T={
   ms150:{name:'Meraki MS150-48LP-4G',h:1,draw:'switch',pre:'MS150-',meraki:1,sku:'MS150-48LP-4G-HW',poe:370,poeN:48,stack:1},
   fibre:{name:'Fibre panel',h:1,draw:'fibre',pre:'Fibre '},
   shelf:{name:'Shelf 1U',h:1,draw:'shelf',pre:'Shelf '},
-  pdu:{name:'PDU 1U',h:1,draw:'pdu',pre:'PDU '},
+  pdu:{name:'PDU 1U',h:1,draw:'pdu',pre:'PDU ',so:8,sock:'uk',sw:1},
   ups2:{name:'UPS 2U',h:2,draw:'ups',pre:'UPS '},
   server1:{name:'Server 1U',h:1,draw:'server',pre:'Server '},
   server2:{name:'Server 2U',h:2,draw:'server',pre:'Server '},
@@ -934,7 +934,7 @@ const T={
   patch12:{name:'10" patch panel 12-port',h:1,draw:'patch',ports:12,pre:'PP-',w:10},
   sw10:{name:'10" switch 8-port + 2 SFP',h:1,draw:'net',pre:'SW-',w:10,groups:[{id:'g0',n:'',c:8,t:'rj'},{id:'g1',n:'SFP',c:2,t:'sfp'}]},
   mgr10:{name:'10" cable manager 1U',h:1,draw:'mgr',pre:'CM-',w:10},
-  pdu10:{name:'10" PDU 1U',h:1,draw:'pdu',pre:'PDU ',w:10},
+  pdu10:{name:'10" PDU 1U',h:1,draw:'pdu',pre:'PDU ',w:10,so:3,sock:'uk',sw:1},
   shelf10:{name:'10" shelf 1U',h:1,draw:'shelf',pre:'Shelf ',w:10},
   blank10:{name:'10" blanking panel 1U',h:1,draw:'blank',pre:'Blank ',w:10}
 };
@@ -1011,7 +1011,10 @@ function netLayout(groups,h,fw=WMM,x0){
 function registerKit(kit){
   for(const k of Object.keys(T))if(!BUILTIN.has(k))delete T[k];
   for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1,b:'mine',cat:LOOKCAT[k.look]||'other'};if(k.w===10)T[k.id].w=10;
-    if(k.look==='net'){const g=netLayout(k.groups,k.h,FW(T[k.id]));Object.assign(T[k.id],{groups:k.groups,ports:g.map.length,map:g.map,lk:g.lk});if(k.groups.some(g=>/wan|internet/i.test(g.n)))T[k.id].cat='gateway'}}
+    if(k.look==='net'){const g=netLayout(k.groups,k.h,FW(T[k.id]));Object.assign(T[k.id],{groups:k.groups,ports:g.map.length,map:g.map,lk:g.lk});if(k.groups.some(g=>/wan|internet/i.test(g.n)))T[k.id].cat='gateway'}
+    // own PDU: sockets from its name ("6-way", "C13"), switched like the built-in ones
+    if(k.look==='pdu'){const m=k.name.match(/(\d+)\s*-?\s*way/i);Object.assign(T[k.id],{so:m?Math.max(1,Math.min(24,+m[1])):undefined,sock:/C13|IEC/i.test(k.name)?'c13':'uk',sw:1})}
+    makeFace(k.id,T[k.id])}
   libVer++;
 }
 const STATUS={keep:'Keep',maybe:'Keep?',remove:'Remove',new:'New'};
@@ -1110,7 +1113,9 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
         if(Array.isArray(o.pc))x.pc=o.pc.filter(r=>Array.isArray(r)&&r.length>=3).map(r=>[+r[0],+r[1],String(r[2]).slice(0,80),...(r.length>3?[+r[3]]:[])]);if('poe' in o)x.poe=+o.poe});
       t.groups=g;t.ports=g.reduce((a,x)=>a+x.c,0)}
     if(t.draw==='patch'){const p=parseInt(it.ports,10);if(!(p>=1&&p<=24*t.h&&(t.w!==10||p<=12)))continue;t.ports=p}
-    if(t.draw==='pdu')t.so=Math.max(1,Math.min(24,parseInt(it.so,10)||8));
+    // a PDU's sockets: how many, what kind (UK, IEC C13, or a low-voltage DC strip), and whether it has a switch or surge light
+    if(t.draw==='pdu')Object.assign(t,{so:Math.max(1,Math.min(24,parseInt(it.so,10)||8)),sock:/\bDC\b/.test(t.name)?'dc':it.uk?'uk':'c13',
+      c19:+((t.name.match(/(\d+)\s*x\s*C19/i)||[])[1]||0),sw:/\bswitched/i.test(t.name)||/\bswitched channels/i.test(t.note),surge:/surge/i.test(t.name)});// from the name: notes also mention sister models
     // a drawn front panel (faces.js) for models that have one; its ports must be the catalogue's ports
     const fc=window.RACK_FACES&&window.RACK_FACES[it.id];
     if(fc&&window.RACK_FACE&&(t.draw==='net'?fc.np===t.ports:!fc.np)){t.face=fc;t.fports=Object.fromEntries(window.RACK_FACE.ports(fc).map(r=>[r.i,r]))}
@@ -1119,6 +1124,18 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
   const bm=CAT&&CAT.builtinMeta||{};
   for(const k of ['ms150','mx85'])if(bm[k]){const m=bm[k];if(+m.poe)T[k].poe=+m.poe;if(+m.poeN)T[k].poeN=+m.poeN;if(+m.watts)T[k].watts=+m.watts;if(+m.dep)T[k].dep=+m.dep}
 }
+// Patch panels and PDUs without a researched face get one made to their real size: keystone jacks with label strips
+// and numbers, or the PDU's own sockets. 2D, 3D and print all draw it (3D finds it in RACK_FACES under the type's id).
+// Port i stays port i, so leads don't move. A 10" panel fills a 10" opening, a 19" one the 19" opening.
+function makeFace(id,t){
+  if(t.face&&!t.made||!window.RACK_FACE||!window.RACK_FACE.make||!window.RACK_FACES)return;
+  const fw=t.w===10?W10:WMM,fh=t.h*MMU-.75,finish=t.b==='unifi'?'silver':'black';let sp=null;
+  if(t.draw==='patch'&&t.ports>0)sp=window.RACK_FACE.make('patch',{fw,fh,n:t.ports,perRow:t.w===10?12:24,finish});
+  else if(t.draw==='pdu')sp=window.RACK_FACE.make('pdu',{fw,fh,n:t.so||(t.w===10?3:8),t:t.sock||'uk',c19:t.c19||0,sw:!!t.sw,surge:!!t.surge,finish});
+  if(!sp)return;
+  window.RACK_FACES[id]=sp;t.face=sp;t.made=1;t.fports=Object.fromEntries(window.RACK_FACE.ports(sp).map(r=>[r.i,r]));
+}
+for(const k in T)makeFace(k,T[k]);
 // built-in and catalogue kit; everything else in T is the layout's own equipment
 const BUILTIN=new Set(Object.keys(T));
 const NP={patch:t=>t.ports,switch:()=>52,mx:()=>10,net:t=>t.ports};
@@ -1126,11 +1143,11 @@ const nports=t=>NP[t.draw]?NP[t.draw](t):0;
 // port rectangle in mm: x from the left rail, y0/y1 measured up from the bottom of the unit
 function portGeo(d,p){
   const t=T[d.type];
+  if(t.face){const b=faceBox(d),r=t.fports[p];if(!r)return null;// from the drawn front panel
+    return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind!=='rj',rear:!!r.rear}}
   if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?68:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
   if(t.draw==='switch'){if(p<48){const c=Math.floor(p/2),top=p%2===0;return {x:150+c*10.4,w:8.6,y0:MMU*(top?.53:.17),y1:MMU*(top?.83:.47)}}return {x:404+(p-48)*10.6,w:9,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='mx'){if(p<8)return {x:280+p*13,w:11,y0:MMU*.25,y1:MMU*.75};return {x:392+(p-8)*14,w:12,y0:MMU*.3,y1:MMU*.7}}
-  if(t.face){const b=faceBox(d),r=t.fports[p];if(!r)return null;// from the drawn front panel
-    return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind!=='rj',rear:!!r.rear}}
   if(t.draw==='net')return geoOf(d).map[p]||null;
   return null;
 }
@@ -1564,16 +1581,20 @@ $('#pd-go').onclick=async()=>{
 $('#me').addEventListener('input',e=>{try{localStorage.setItem(ME,e.target.value.trim())}catch(err){}});
 
 /* ---- drawing ---- */
+// A patch panel's label strip colours: {port: colour of what it feeds}
+function patchTags(d){const o={};if(T[d.type].draw!=='patch')return o;for(const k in d.ports||{}){const v=d.ports[k];if(v&&PT[v.t]&&HEX.test(PT[v.t].c))o[k]=PT[v.t].c}return o}
 function face(d){
   const t=T[d.type];let s='';
   if(t.face){const b=faceBox(d),n=nports(t),used=[],poeOff=[];
     (S.leads||[]).forEach(l=>{if(l.a.d===d.id)used.push(l.a.p);if(l.b.d===d.id)used.push(l.b.p)});
     for(const k in d.ports||{})if(d.ports[k].poe==='off')poeOff.push(+k);
     const hot=pick&&pick.id===d.id?pick.p:leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
-    const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff});
+    const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff,tags:patchTags(d)});
     s=`<div class="fsvg" style="left:${(b.x0/b.fw*100).toFixed(2)}%;width:${(b.sp.fw*b.s/b.fw*100).toFixed(2)}%;bottom:${(b.y0/b.hm*100).toFixed(2)}%;height:${(b.sp.fh*b.s/b.hm*100).toFixed(2)}%">${svg}</div>`;
     for(let p=0;p<n;p++){const g=portGeo(d,p);if(!g)continue;
-      s+=`<i data-p="${p}" class="fp${used.includes(p)?' ld':''}${hot===p?' hot':''}" style="left:${(g.x/b.fw*100).toFixed(2)}%;width:${(g.w/b.fw*100).toFixed(2)}%;bottom:${(g.y0/b.hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/b.hm*100).toFixed(2)}%" title="${esc(portName(d,p))}"></i>`}
+      // a patch port says what it feeds (its label strip shows the colour)
+      const v=t.draw==='patch'&&(d.ports||{})[p],tip=t.draw!=='patch'?'':v&&PT[v.t]?`: ${PT[v.t].n}${v.note?' · '+v.note:''}`:': unused';
+      s+=`<i data-p="${p}" class="fp${used.includes(p)?' ld':''}${hot===p?' hot':''}" style="left:${(g.x/b.fw*100).toFixed(2)}%;width:${(g.w/b.fw*100).toFixed(2)}%;bottom:${(g.y0/b.hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/b.hm*100).toFixed(2)}%" title="${esc(portName(d,p)+tip)}"></i>`}
     return '<div class="pa">'+s+'</div>';
   }
   if(NP[t.draw]){
@@ -1602,7 +1623,7 @@ function face(d){
 function faceLab(d){const b=faceBox(d),sp=b.sp,fw=b.fw,hm=b.hm,X=x=>b.x0+x*b.s,need=labNeed(d),lh=Math.min(hm,(LFS+8)/Math.max(.2,LPX));
   // a port that isn't on this face is drawn as a dashed ghost (a lead can end there), so it counts as a port
   const box=sp.els.map(e=>({x0:X(e.x),x1:X(e.x+e.w),y0:b.y0+e.y*b.s,y1:b.y0+(e.y+e.h)*b.s,k:e.rear?'port':e.k}));
-  const PORTISH=['port','frame','usb','bay','outlet','power','jack','slot','door'];
+  const PORTISH=['port','frame','usb','bay','outlet','power','jack','slot','door','rocker','tag','text'];
   // free stretches across a band of the face (y up from the bottom), leaving out what's in the way
   const gapsIn=(list,y0,y1)=>{const iv=list.filter(e=>e.y0<y1&&e.y1>y0).map(e=>[e.x0-1,e.x1+1]).sort((p,q)=>p[0]-q[0]);
     const g=[];let at=0;for(const [p,q] of iv){if(p>at)g.push([at,p]);at=Math.max(at,q)}if(fw>at)g.push([at,fw]);return g};
@@ -1953,7 +1974,7 @@ function snap3d(){
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:t.dep||null,onShelf:!!d.on,sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
-        ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
+        ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice())})});
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;

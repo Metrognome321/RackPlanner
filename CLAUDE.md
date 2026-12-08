@@ -43,6 +43,8 @@ A shared web app for planning a comms rack at PG International and fitting new M
 
 - **True scale (v2.5).** The front, rear and side views are drawn to scale: a rack's width is `--u` x its width in U (`--ri`), so zoom only changes `--u`. Names go where they fit (`faceLab`, `labNeed`, `LPX`), and 3D names are small and kept off face details. `VERSION` in `src/app.py` (bump it per release) is shown in the status bar; the server refuses to start if another copy already answers on its port. HANDOVER.md has the details.
 
+- **Patch panel and PDU faces (v2.5.1).** Patch panels and PDUs without a researched face get one from `makeFace()` → `RACK_FACE.make()` (renderer in `scripts/build_faces.py`; rebuild faces.js after editing it): keystone jacks with label strips (coloured by what the port feeds) and numbers, or the PDU's real sockets, switch and surge light. 2D, 3D and print share it. HANDOVER.md has the details.
+
 ## Gotchas
 
 - **Rolling back:** the README says to copy a history file over `layout.json`, but that lowers the version number. Open browsers poll with `?since=<their version>`, so they get a 204 and keep showing the newer layout until they reload. Their next save also gets a 409, and then they load the rolled-back copy. Tell people to refresh after a rollback.

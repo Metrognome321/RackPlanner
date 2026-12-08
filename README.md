@@ -29,6 +29,10 @@ Python is only for working on the code.
 |---|---|
 | ![UniFi switches, a UDM Pro, an aggregation switch, a UNVR and a UPS drawn as they really look](docs/screenshots/unifi-faces.png) | ![The port card for a switch port: its lead, the AP it feeds through the patch panel, its VLANs and a PoE warning](docs/screenshots/port-card.png) |
 
+| A 10" rack: keystone patch panel and a 3-way UK PDU, to scale |
+|---|
+| ![A 10-inch rack with a 12-port keystone patch panel, a UniFi Cloud Gateway and a switched 3-way UK PDU](docs/screenshots/ten-inch.png) |
+
 ## Run it
 
 1. Download `RackPlanner.exe` from the
@@ -98,7 +102,7 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
   general UK makes. Small UniFi switches that fit a 10-inch rack (on a shelf or third-party ears) include the
   USW-Lite-8-PoE, USW-Lite-16-PoE, the USW-Ultra range and the Flex 2.5G 8.
 
-## How UniFi kit looks
+## How kit looks
 
 UniFi kit is drawn to look like the real unit, in the front, rear and 3D views: the right finish (silver, white or
 black), the ports where they really sit and in the real numbering order, SFP cages, touchscreens, LED strips, drive
@@ -109,6 +113,13 @@ bays and UPS panels. About 110 UniFi models have their own drawing; everything e
 - Each unit's name goes in the first blank area it fits, beside or above the ports, so it doesn't cover them. As
   you zoom it moves to wherever it fits. If there's little room, the New/Remove tag is dropped (the coloured
   border still shows it). In 3D the names are small and kept off the ports, screens and lights.
+
+Patch panels and PDUs of any brand are drawn the same way, to scale, in the front, rear, 3D and printed views:
+
+- **Patch panels** have black keystone jacks, each with a label strip above and its number below. A port's strip
+  takes the colour of what it feeds, so you can see the map at a glance. 19" panels group their jacks in sixes.
+- **PDUs** show their real sockets: UK sockets, IEC (C13) sockets, or DC jacks on a low-voltage strip, as many as
+  the model has. Switched models have a red rocker switch, and surge-protected ones a small light.
 
 ## How a unit is mounted
 

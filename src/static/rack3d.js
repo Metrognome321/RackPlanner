@@ -23,6 +23,8 @@ const LED = '#2fe3a0';
 const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.36, 0.36, 1] };   // iso kept fairly frontal so the left post hides less of each label
 const ACTIVE = new Set(['switch', 'mx', 'net', 'server', 'ups', 'fibre']);
 const PLAIN = new Set(['blank', 'vent', 'mgr', 'brush', 'shelf']);
+// face parts a name may never cover, even when there's no free spot (the same list as the 2D view's)
+const PORTISH = new Set(['port', 'frame', 'usb', 'bay', 'outlet', 'power', 'jack', 'slot', 'door', 'rocker', 'tag', 'text']);
 
 /** True if this browser can give us a WebGL2 context (Three.js 0.187 needs WebGL2). */
 export function supported() {
@@ -104,7 +106,7 @@ function paintFace(u, w, h) {
   if (FS && u.fbox) {
     const b = u.fbox;
     g.save(); g.translate(b.x0 * s, H - (b.y0 + FS.fh * b.s) * s);
-    window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [] }, s * b.s);
+    window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [], tags: u.tags || {} }, s * b.s);
     g.restore();
     const text = String(u.label || u.model || '').trim();
     // keep the name off everything drawn on the face (ports, screens, LEDs, buttons, vents...), not just the ports
@@ -214,7 +216,7 @@ function paintLabel(g, text, w, h, s, obs) {
     if (w - margin > at) gaps.push([at, w - margin]);
     return gaps;
   };
-  const tiers = [obs, obs.filter(o => o.k !== 'vent' && o.k !== 'brush'), obs.filter(o => !o.k || o.k === 'port' || o.k === 'frame')];
+  const tiers = [obs, obs.filter(o => o.k !== 'vent' && o.k !== 'brush'), obs.filter(o => !o.k || PORTISH.has(o.k))];
   let spot = null;
   find: for (const list of tiers)
     for (let fs = fs0; fs >= fsMin - 0.01; fs *= 0.85) {
@@ -518,7 +520,7 @@ export function mount(el, bridge, opts = {}) {
 
     // Faceplate texture on a plane just proud of the mounting face.
     // Keyed by what is painted (not the unit id), so identical blanks, vents etc. share one texture.
-    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${JSON.stringify(u.tags || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
       (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
     const map = tex(key, () => paintFace(u, w, fh));
     const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.2, ...DECAL }));

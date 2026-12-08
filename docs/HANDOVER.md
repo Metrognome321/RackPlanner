@@ -164,6 +164,16 @@ It's a web app for planning an existing comms rack at PG International and fitti
   It tries the middle of the face, then along the top, then the bottom, first clear of every face element, then
   ignoring vents, then only the ports; else the left end, over the first ports. It returns `{l, w, y}` (CSS `--lx`,
   `--lw`, `--ly`). In 3D, `paintLabel` (rack3d.js) does the same on the face texture, with a smaller font.
+- **Patch panel and PDU faces (2.5.1):** kit with no researched face is given one by `makeFace(id, t)`
+  (index.html), which calls `RACK_FACE.make('patch' | 'pdu', o)` (the renderer in build_faces.py) and stores the result
+  in `RACK_FACES[id]`, `t.face` and `t.fports`, with `t.made` set. That covers built-in, catalogue and own kit
+  (`registerKit`), so 2D, 3D (by `faceId`) and print draw the same panel and `portGeo` takes port positions from it.
+  The face fills the 10" (236 mm) or 19" (450 mm) opening. A patch panel's jacks run in rows of 12 (10") or 24 (19",
+  in blocks of 6), top row first, each with a `tag` (label strip) and a `text` number; `state.tags` (`patchTags(d)`)
+  colours a port's strip by what it feeds. `spec.pas` stops link lights on passive jacks. A PDU has `t.so` sockets of
+  `t.sock` ('uk', 'c13' or 'dc', from the catalogue's `uk` flag and the name), with a `rocker` if the name says
+  switched (`t.sw`) and a `led` if it says surge (`t.surge`). The built-in PDUs are UK and switched: 8 sockets (19")
+  and 3 (10"). `check_faces.mjs` checks `make()` for every size the app can ask for.
 - **Kit narrower than its rack (2.4.1):** `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a `kit`,
   `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and `baseY(d)`
   lifts it to the middle of its U. `devHTML` draws a black plate with ears and a `.body` `--bwp` wide (its share of

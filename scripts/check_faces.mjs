@@ -18,7 +18,7 @@ const FACES = path.join(ROOT, 'src', 'static', 'faces.js');
 const SOURCE = path.join(HERE, 'faces_source.json');
 
 const KINDS = new Set(['port', 'screen', 'led', 'ledbar', 'logo', 'vent', 'bay', 'button', 'console', 'usb',
-  'outlet', 'frame', 'text', 'jack', 'slot', 'power', 'brush', 'door']);
+  'outlet', 'frame', 'text', 'jack', 'slot', 'power', 'brush', 'door', 'tag', 'rocker']);
 const FINISHES = new Set(['silver', 'white', 'black', 'darkgrey']);
 const EPS = 1e-6;
 
@@ -224,6 +224,50 @@ for (const [id, spec] of Object.entries(FACESET)) {
     try { API.paint(c, spec, state, 4); } catch (err) { fail(id, `paint() threw ${err.message}`); continue; }
     if (c.calls() < 5) fail(id, 'paint() drew almost nothing');
   }
+}
+
+// ---- faces made from numbers (make): every patch panel and PDU the catalogue and the app's own kit can have
+{
+  const inside = (e, s) => e.x >= -EPS && e.y >= -EPS && e.x + e.w <= s.fw + EPS && e.y + e.h <= s.fh + EPS && e.w > 0 && e.h > 0;
+  const fh = (h) => h * 44.45 - 0.75;
+  const cases = [];
+  for (const [fw, max] of [[236, 12], [450, 24]]) for (let n = 1; n <= max; n++) cases.push(['patch', { fw, fh: fh(1), n, perRow: max }]);
+  for (let n = 25; n <= 48; n++) cases.push(['patch', { fw: 450, fh: fh(2), n, perRow: 24 }]);
+  for (const fw of [236, 450]) for (const t of ['uk', 'c13', 'dc']) for (let n = 1; n <= 24; n++)
+    for (const sw of [0, 1]) cases.push(['pdu', { fw, fh: fh(1), n, t, sw, surge: n % 2, c19: t === 'c13' ? n % 3 : 0 }]);
+  cases.push(['pdu', { fw: 450, fh: fh(2), n: 16, t: 'uk', sw: 1, surge: 1 }]);
+  let made = 0;
+  for (const [kind, o] of cases) {
+    const id = `make(${kind}, ${JSON.stringify(o)})`, spec = API.make(kind, o);
+    if (!spec || spec.fw !== o.fw || spec.fh !== o.fh) { fail(id, 'wrong size or nothing made'); continue; }
+    made++;
+    for (const e of spec.els) {
+      if (!KINDS.has(e.k)) fail(id, `unknown element ${e.k}`);
+      if (!inside(e, spec)) fail(id, `${e.k} ${JSON.stringify(e)} is off the face`);
+    }
+    const ps = spec.els.filter((e) => e.k === 'port');
+    if (kind === 'patch') {
+      if (ps.length !== o.n || API.ports(spec).some((p, k) => p.i !== k)) fail(id, 'ports are not 0..n-1');
+      for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) if (overlaps(ps[a], ps[b])) fail(id, `ports ${a} and ${b} overlap`);
+      if (spec.els.filter((e) => e.k === 'tag').length !== o.n) fail(id, 'one label strip per port');
+      // the left end stays clear for the name on a full panel
+      if (Math.min(...ps.map((p) => p.x)) < 25) fail(id, `first port starts at ${Math.min(...ps.map((p) => p.x)).toFixed(1)} mm: no room for the name`);
+    } else {
+      const so = spec.els.filter((e) => e.k === 'outlet' || e.k === 'power');
+      if (so.length !== o.n || ps.length) fail(id, `${so.length} sockets for ${o.n}`);
+      for (let a = 0; a < so.length; a++) for (let b = a + 1; b < so.length; b++) if (overlaps(so[a], so[b])) fail(id, `sockets ${a} and ${b} overlap`);
+      if (!!o.sw !== spec.els.some((e) => e.k === 'rocker')) fail(id, 'switch shown wrongly');
+    }
+    for (const state of [{}, { used: [0, 2], hot: 1, tags: { 0: '#8e44ad', 3: '#2a7de1' } }]) {
+      let s;
+      try { s = API.svg(spec, state); } catch (err) { fail(id, `svg() threw ${err.message}`); continue; }
+      if (/NaN|undefined|Infinity/.test(s)) fail(id, 'svg() contains NaN/undefined/Infinity');
+      if (kind === 'patch' && state.tags && !s.includes('#8e44ad')) fail(id, 'label strip colour not drawn');
+      const c = stubCtx(id);
+      try { API.paint(c, spec, state, 4); } catch (err) { fail(id, `paint() threw ${err.message}`); }
+    }
+  }
+  console.log(`make(): ${made} patch panel and PDU faces checked`);
 }
 
 // ---- coverage

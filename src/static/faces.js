@@ -17,13 +17,18 @@
 //     vent    pat? 'perf' (perforated area; otherwise a slot)
 //     bay     led?, door? (drive bay)          button  shape 'pin'|'round'|'ring'|'rect'
 //     console, usb, slot (SIM/SD/HDMI), jack (a socket that is not a catalogue port, e.g. a PDU's network jack)
-//     power   shape 'iec'|'dc'|'term'          outlet  t 'uk'|'schuko'|'c13'|'nema'
+//     power   shape 'iec'|'dc'|'term'          outlet  t 'uk'|'schuko'|'c13'|'c19'|'nema'
 //     brush   (brush strip)                    door    (battery door)
+//     tag     p (port index: a patch panel's label strip, coloured by state.tags[p])
+//     rocker  (a lit switch under a clear cover)
+//   pas      1 on a passive panel (patch panel): jacks get no link light
 //
 // RACK_FACE.svg(spec, state)                 SVG string, viewBox 0 0 fw fh, preserveAspectRatio none
 // RACK_FACE.paint(ctx, spec, state, pxPerMm) the same on a 2D canvas, face top-left at (0, 0), size fw*pxPerMm x fh*pxPerMm
 // RACK_FACE.ports(spec)                      [{i, x, y, w, h, kind, rear?}] sorted by i, mm, y up from the bottom
-//   state = {used: [port indices with a lead], hot: index|null, poeOff: [indices], label: optional string}
+// RACK_FACE.make(kind, o)                    a face for kit with no research: 'patch' panels and 'pdu's (see make)
+//   state = {used: [port indices with a lead], hot: index|null, poeOff: [indices], label: optional string,
+//            tags: {port index: '#rrggbb'} (patch panel label strips)}
 // svg() stretches to any box. Where the face's shape differs from the box it goes in (some shelf kit:
 // node scripts/check_faces.mjs lists them), keep the aspect and centre it rather than stretch it.
 //
@@ -347,8 +352,8 @@ window.RACK_FACES={
         P.rect(ox - 0.5, oy - 0.5, ow + 1.0, oh + 1.0, {fill: 'none', stroke: CYAN, sw: 1.1, op: 0.16, r: 0.7});
         P.rect(ox - 0.25, oy - 0.25, ow + 0.5, oh + 0.5, {fill: 'none', stroke: CYAN, sw: 0.4, op: 0.8, r: 0.5});
       } else P.rect(ox - 0.25, oy - 0.25, ow + 0.5, oh + 0.5, {fill: 'none', stroke: '#3b4752', sw: 0.3, r: 0.5});
-    } else if (used && (!leds || side)) {
-      // no LEDs in the jack: a small link light just inside the rim
+    } else if (used && (!leds || side) && !spec.pas) {
+      // no LEDs in the jack: a small link light just inside the rim (a passive patch panel has none)
       P.rect(x + w - 0.75 - lw, ly, lw, lh, {fill: CYAN, r: 0.2});
     }
     if (used) P.rect(ox + ow * 0.12, oy + oh * 0.3, ow * 0.76, oh * 0.4, {fill: '#1b5e73', op: 0.55, r: 0.3});
@@ -478,15 +483,24 @@ window.RACK_FACES={
   function outlet(P, e) {
     var x = e.x, y = e.y, w = e.w, h = e.h, cx = x + w / 2;
     P.rect(x, y, w, h, {fill: '#1b1e22', stroke: '#565e67', sw: 0.35, r: Math.min(w, h) * 0.18});
-    var sl = {fill: '#030405'};
+    var sl = {fill: e.sh || '#030405'};
     if (e.t === 'uk') {
-      P.rect(cx - w * 0.08, y + h * 0.62, w * 0.16, h * 0.22, sl);
-      P.rect(x + w * 0.18, y + h * 0.22, w * 0.22, h * 0.13, sl);
-      P.rect(x + w * 0.6, y + h * 0.22, w * 0.22, h * 0.13, sl);
+      // BS 1363: the earth slot above, live and neutral side by side below; e.sh colours the shutters
+      P.rect(x + w * 0.06, y + h * 0.04, w * 0.88, h * 0.92, {fill: '#0d0f12', r: Math.min(w, h) * 0.08});
+      // live and neutral 22.2 mm apart, the earth 22.2 mm above them (BS 1363), centred on a 31.5 mm high socket
+      var u = Math.min(h / 31.5, w / 42.8), my = y + h / 2;
+      P.rect(cx - 2 * u, my + 7.15 * u, 4 * u, 6.6 * u, sl);
+      P.rect(cx - 11.1 * u - 3.3 * u, my - 13.75 * u, 6.6 * u, 4 * u, sl);
+      P.rect(cx + 11.1 * u - 3.3 * u, my - 13.75 * u, 6.6 * u, 4 * u, sl);
     } else if (e.t === 'schuko') {
       P.ellipse(cx, y + h / 2, w * 0.38, h * 0.32, {fill: '#0b0d10'});
       P.ellipse(cx - w * 0.17, y + h / 2, w * 0.06, w * 0.06, sl);
       P.ellipse(cx + w * 0.17, y + h / 2, w * 0.06, w * 0.06, sl);
+    } else if (e.t === 'c19') {
+      P.rect(x + w * 0.12, y + h * 0.2, w * 0.76, h * 0.6, {fill: '#050607', r: Math.min(w, h) * 0.06});
+      P.rect(x + w * 0.24, y + h * 0.36, w * 0.2, h * 0.09, {fill: '#5a6068'});
+      P.rect(x + w * 0.56, y + h * 0.36, w * 0.2, h * 0.09, {fill: '#5a6068'});
+      P.rect(cx - w * 0.1, y + h * 0.6, w * 0.2, h * 0.09, {fill: '#5a6068'});
     } else if (e.t === 'c13') {
       P.poly([[x + w * 0.15, y + h * 0.25], [x + w * 0.85, y + h * 0.25], [x + w * 0.85, y + h * 0.62], [x + w * 0.7, y + h * 0.78], [x + w * 0.3, y + h * 0.78], [x + w * 0.15, y + h * 0.62]], {fill: '#050607'});
     } else {
@@ -519,9 +533,26 @@ window.RACK_FACES={
     P.poly([[x + sw / 2, y + h - sw / 2], [x + sw / 2, y + h * 0.42], [x + w * 0.2, y + h * 0.12], [x + w / 2, y + sw / 2], [x + w * 0.8, y + h * 0.12], [x + w - sw / 2, y + h * 0.42], [x + w - sw / 2, y + h - sw / 2]], {stroke: col, sw: sw, open: 1});
   }
 
+  // A label strip over a patch panel jack: white card, or the colour of what the port feeds (state.tags)
+  function tag(P, e, col) {
+    P.rect(e.x, e.y, e.w, e.h, {fill: col || '#e8e9e6', stroke: col ? 'rgba(0,0,0,.35)' : '#9a9d9f', sw: 0.2, r: 0.25});
+    if (!col) P.rect(e.x + 0.3, e.y + e.h - 0.5, e.w - 0.6, 0.3, {fill: 'rgba(255,255,255,.8)'});
+  }
+
+  // A rocker switch under a clear flip cover, lit red (PDUs)
+  function rocker(P, e) {
+    var x = e.x, y = e.y, w = e.w, h = e.h;
+    P.rect(x, y, w, h, {fill: 'rgba(225,228,232,.30)', stroke: 'rgba(235,238,240,.75)', sw: 0.35, r: 0.8});
+    var rw = w * 0.62, rh = h * 0.62, rx = x + (w - rw) / 2, ry = y + h * 0.1;
+    P.rect(rx - 0.5, ry - 0.5, rw + 1, rh + 1, {fill: '#15171a', r: 0.5});
+    P.rect(rx, ry, rw, rh, {fill: {stops: ['#ff5a4e', '#d81e1e', '#a01212']}, r: 0.4});
+    P.rect(rx + rw * 0.2, ry + rh * 0.78, rw * 0.6, rh * 0.08, {fill: 'rgba(255,240,235,.85)', r: 0.2});
+    P.rect(rx, ry - rh * 0.25, rw, rh * 0.25, {fill: 'red', op: 0.12, r: 0.4});
+  }
+
   function draw(P, spec, state) {
     state = state || {};
-    var used = {}, poeOff = {};
+    var used = {}, poeOff = {}, tags = state.tags || {};
     (state.used || []).forEach(function (i) { used[i] = 1; });
     (state.poeOff || []).forEach(function (i) { poeOff[i] = 1; });
     var f = FIN[spec.finish] || FIN.silver;
@@ -550,6 +581,8 @@ window.RACK_FACES={
         case 'slot': slot(P, e); break;
         case 'power': power(P, e, spec); break;
         case 'outlet': outlet(P, e); break;
+        case 'tag': tag(P, e, e.p != null ? tags[e.p] : null); break;
+        case 'rocker': rocker(P, e); break;
         case 'brush': brush(P, e); break;
         case 'door': door(P, e, spec); break;
         case 'logo': logo(P, e, spec); break;
@@ -568,7 +601,66 @@ window.RACK_FACES={
     }
   }
 
+  // ---- faces made from a few numbers, for kit the research doesn't cover (all sizes in mm)
+  function r2(v) { return Math.round(v * 100) / 100; }
+
+  // Patch panel: n keystone jacks in rows of up to perRow (top row first), each with a white label strip above
+  // and its number below, as on a real panel. On a 19" panel they come in blocks of 6. They sit to the right,
+  // leaving the left end clear for the unit's name.
+  function makePatch(o) {
+    var fw = +o.fw, fh = +o.fh, n = Math.max(1, o.n | 0), perRow = Math.max(1, o.perRow | 0 || 24);
+    var rows = Math.ceil(n / perRow), inRow = Math.ceil(n / rows), band = Math.min(fh / rows, 43.7), k = band / 43.7;
+    var y0 = (fh - band * rows) / 2, jw = 13.6, pitch = inRow <= 8 ? 19 : 16;
+    var blk = fw > 300 && inRow > 6 ? 6 : 0, gap = blk ? 6 : 0, nb = blk ? Math.ceil(inRow / blk) - 1 : 0;
+    var room = fw - 30, span = (inRow - 1) * pitch + jw + nb * gap;
+    if (span > room) {   // too many for the width: close them up (never so far that they touch)
+      var f = Math.max((inRow * (jw + 0.8)) / span, room / span);
+      pitch *= f; gap *= f; span = (inRow - 1) * pitch + jw + nb * gap;
+      if (pitch < jw + 0.8) { jw = pitch - 0.8; span = (inRow - 1) * pitch + jw + nb * gap; }
+    }
+    // a small panel with few jacks has them centred, as real ones do
+    var x0 = Math.max(2, inRow <= 8 && fw < 300 ? (fw - span) / 2 : fw - 10 - span), els = [];
+    for (var i = 0; i < n; i++) {
+      var row = Math.floor(i / inRow), c = i % inRow, yb = y0 + (rows - 1 - row) * band;
+      var x = r2(x0 + c * pitch + (blk ? Math.floor(c / blk) * gap : 0));
+      els.push({k: 'text', s: String(i + 1), a: 'middle', x: x, y: r2(yb + 9.8 * k), w: r2(jw), h: r2(3.2 * k)});
+      els.push({k: 'port', i: i, kind: 'rj', tab: 'down', x: x, y: r2(yb + 14.8 * k), w: r2(jw), h: r2(13.2 * k)});
+      els.push({k: 'tag', p: i, x: x, y: r2(yb + 29.9 * k), w: r2(jw), h: r2(4 * k)});
+    }
+    return {fw: fw, fh: fh, ear: 0, finish: o.finish || 'black', pas: 1, np: n, els: els};
+  }
+
+  // PDU: n sockets ('uk' BS 1363 with red shutters, 'c13' IEC, or 'dc' barrel jacks for a low-voltage strip) to the
+  // right, with a lit rocker switch (sw) and a surge light (surge) to their left.
+  function makePdu(o) {
+    var fw = +o.fw, fh = +o.fh, n = Math.max(1, o.n | 0), t = o.t === 'c13' || o.t === 'dc' ? o.t : 'uk';
+    var band = Math.min(fh, 43.7), k = band / 43.7, yc = fh / 2, ow, oh, gap;
+    if (t === 'uk') { oh = 31.5 * k; ow = oh * 1.36; gap = 1.6; }
+    else if (t === 'dc') { oh = ow = 9 * k; gap = 7; }
+    else { ow = 24 * k; oh = 17 * k; gap = 6; }   // IEC C13 (the last o.c19 are the larger C19)
+    var sww = o.sw ? 12 * k : 0, left = 10 + (o.sw ? sww + 6 : 0) + (o.surge ? 8 : 0), avail = fw - 8 - left;
+    var span = n * ow + (n - 1) * gap;
+    if (span > avail) { var f = avail / span; ow *= f; oh *= f; gap *= f; span = avail; }
+    var x = fw - 8 - span, els = [];
+    for (var i = 0; i < n; i++) {
+      var ex = r2(x + i * (ow + gap));
+      if (t === 'dc') els.push({k: 'power', shape: 'dc', x: ex, y: r2(yc - oh / 2), w: r2(ow), h: r2(oh)});
+      else {
+        var e = {k: 'outlet', t: t === 'c13' && i >= n - (o.c19 | 0) ? 'c19' : t, x: ex, y: r2(yc - oh / 2), w: r2(ow), h: r2(oh)};
+        if (t === 'uk') e.sh = '#a3191d';
+        els.push(e);
+      }
+    }
+    var at = x - 6;
+    if (o.sw) { at -= sww; els.push({k: 'rocker', x: r2(at), y: r2(yc - 10 * k), w: r2(sww), h: r2(20 * k)}); at -= 6; }
+    if (o.surge) els.push({k: 'led', x: r2(at - 2.4), y: r2(yc - 1.2), w: 2.4, h: 2.4});
+    return {fw: fw, fh: fh, ear: 0, finish: o.finish || 'black', els: els};
+  }
+
   window.RACK_FACE = {
+    // A face made from a few numbers: make('patch', {fw, fh, n, perRow, finish}) or
+    // make('pdu', {fw, fh, n, t: 'uk'|'c13'|'dc', c19, sw, surge, finish})
+    make: function (kind, o) { return kind === 'patch' ? makePatch(o) : kind === 'pdu' ? makePdu(o) : null; },
     // SVG markup for one face; viewBox is the face in mm, stretched to whatever box it is put in.
     svg: function (spec, state) { var P = SvgPen(spec); draw(P, spec, state); return P.done(); },
     // Paint the same face on a 2D canvas (top-left at 0,0), e.g. for a 3D texture.
