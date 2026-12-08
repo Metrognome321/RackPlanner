@@ -49,6 +49,8 @@ A shared web app for planning a comms rack at PG International and fitting new M
 
 - **Placement, both sides and routing (v2.6).** Front and rear rails no longer block each other (a Clash warning instead), kit can face into the rack (`d.inw`, `lookOf`), positions go by rack hole (`d.u` in thirds), desktop kit can stand on the rack floor (`d.on = 'F:<rack>'`), and build type `existing` documents a rack. Leads between zones go through the nearest brush panel or cable tidy plate (`hook` draw style), or one picked by hand; patch panels take leads on their rear jacks (port `1000 + i`). Own devices get USB/console port types and front/rear placement, and the MX85 built-in has its real ports (0-9 unchanged). `?dbg` in the URL exposes `window.RPdbg` for the automated checks. HANDOVER.md has the details.
 
+- **2D plugs, strip labels, UPS sockets (v2.6.1).** Flat views draw plugs end-on over their ports (as 3D seen head-on). A patch port's label is written on its label strip, rear jacks show their numbers, and UPS back panels show their sockets (UK model SRT6KRMXLI added). HANDOVER.md has the details.
+
 ## Gotchas
 
 - **Rolling back:** the README says to copy a history file over `layout.json`, but that lowers the version number. Open browsers poll with `?since=<their version>`, so they get a 204 and keep showing the newer layout until they reload. Their next save also gets a 409, and then they load the rolled-back copy. Tell people to refresh after a rollback.

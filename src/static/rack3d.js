@@ -166,7 +166,7 @@ function paintFace(u, w, h) {
   if (FS && u.fbox) {
     const b = u.fbox;
     g.save(); g.translate(b.x0 * s, H - (b.y0 + FS.fh * b.s) * s);
-    window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [], tags: u.tags || {} }, s * b.s);
+    window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [], tags: u.tags || {}, labs: u.labs || {} }, s * b.s);
     g.restore();
     const text = String(u.label || u.model || '').trim();
     // keep the name off everything drawn on the face (ports, screens, LEDs, buttons, vents...), not just the ports
@@ -586,7 +586,7 @@ export function mount(el, bridge, opts = {}) {
 
     // Faceplate texture on a plane just proud of the mounting face.
     // Keyed by what is painted (not the unit id), so identical blanks, vents etc. share one texture.
-    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${JSON.stringify(u.tags || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
       (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
     const map = tex(key, () => paintFace(u, w, fh));
     const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.2, ...DECAL }));

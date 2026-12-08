@@ -280,7 +280,7 @@ body.leadmode .pa i[data-p]{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{filter:brightness(1.5)}}
 @media(prefers-reduced-motion:reduce){body.leadmode .pa i[data-p]{animation:none}}
 .dev.behind{pointer-events:none;opacity:.42;z-index:0}
-.dev.behind.back{opacity:.8}.dev.behind.back .pa i[data-p]{pointer-events:auto}.dev.behind.back .face{background:#11171d}
+.dev.behind.back{opacity:.8}.dev.back .bn{position:absolute;display:flex;align-items:center;justify-content:center;font:600 max(7px,calc(var(--u) * .13))/1 "IBM Plex Mono",monospace;color:#b7c6d2;pointer-events:none}.dev.behind.back .pa i[data-p]{pointer-events:auto}.dev.behind.back .face{background:#11171d}
 .dev.behind .face{background:repeating-linear-gradient(135deg,#1b2530 0 6px,#121a22 6px 12px);box-shadow:inset 0 0 0 1px #3ad1ff33}
 .dev.behind .lab{background:none;color:#9fb6c6;font-weight:500}
 .sslots{position:relative;background:repeating-linear-gradient(#060b10 0 calc(var(--u) - 1px),#101a24 calc(var(--u) - 1px) var(--u))}
@@ -1154,6 +1154,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
     // a PDU's sockets: how many, what kind (UK, IEC C13, or a low-voltage DC strip), and whether it has a switch or surge light
     if(t.draw==='pdu')Object.assign(t,{so:Math.max(1,Math.min(24,parseInt(it.so,10)||8)),sock:/\bDC\b/.test(t.name)?'dc':it.uk?'uk':'c13',
       c19:+((t.name.match(/(\d+)\s*x\s*C19/i)||[])[1]||0),sw:/\bswitched/i.test(t.name)||/\bswitched channels/i.test(t.note),surge:/surge/i.test(t.name)});// from the name: notes also mention sister models
+    if(t.cat==='ups'&&+it.so>0&&ms.length)t.bso={n:Math.min(16,+it.so),sock:it.uk?'uk':'c13',c19:Math.min(+it.c19||0,+it.so)};// its sockets, on the back
     // a drawn front panel (faces.js) for models that have one; its ports must be the catalogue's ports
     const fc=window.RACK_FACES&&window.RACK_FACES[it.id];
     if(fc&&window.RACK_FACE&&(t.draw==='net'?fc.np===t.ports:!fc.np)){t.face=fc;t.fports=Object.fromEntries(window.RACK_FACE.ports(fc).map(r=>[r.i,r]))}
@@ -1174,6 +1175,10 @@ function makeFace(id,t){
   window.RACK_FACES[id]=sp;t.face=sp;t.made=1;t.fports=Object.fromEntries(window.RACK_FACE.ports(sp).map(r=>[r.i,r]));
 }
 for(const k in T)makeFace(k,T[k]);
+// UPS sockets (2.6.1): a strip of the real sockets along the bottom of the UPS's back panel (UK on the built-in one)
+T.ups2.bso={n:4,sock:'uk',c19:0};
+for(const k in T){const t=T[k];if(!t.bso||!window.RACK_FACE)continue;
+  t.backFace=window.RACK_FACE.make('pdu',{fw:t.w===10?W10:WMM,fh:43,n:t.bso.n,t:t.bso.sock,c19:t.bso.c19,sw:false,surge:false,finish:'black'})}
 // built-in and catalogue kit; everything else in T is the layout's own equipment
 const BUILTIN=new Set(Object.keys(T));
 // A brush panel has BRUSHN entry points along its strip, so a lead can come in from outside the rack anywhere along it
@@ -1675,6 +1680,8 @@ $('#me').addEventListener('input',e=>{try{localStorage.setItem(ME,e.target.value
 
 /* ---- drawing ---- */
 // A patch panel's label strip colours: {port: colour of what it feeds}
+// a patch port's label, written on its label strip
+function patchLabs(d){const o={};if(T[d.type].draw!=='patch')return o;for(const k in d.ports||{}){const v=d.ports[k];if(v&&v.note)o[k]=v.note}return o}
 function patchTags(d){const o={};if(T[d.type].draw!=='patch')return o;for(const k in d.ports||{}){const v=d.ports[k];if(v&&PT[v.t]&&HEX.test(PT[v.t].c))o[k]=PT[v.t].c}return o}
 function face(d){
   const t=T[d.type];let s='';
@@ -1682,7 +1689,7 @@ function face(d){
     (S.leads||[]).forEach(l=>{if(l.a.d===d.id)used.push(l.a.p);if(l.b.d===d.id)used.push(l.b.p)});
     for(const k in d.ports||{})if(d.ports[k].poe==='off')poeOff.push(+k);
     const hot=pick&&pick.id===d.id?pick.p:leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
-    const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff,tags:patchTags(d)});
+    const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff,tags:patchTags(d),labs:patchLabs(d)});
     s=`<div class="fsvg" style="left:${(b.x0/b.fw*100).toFixed(2)}%;width:${(b.sp.fw*b.s/b.fw*100).toFixed(2)}%;bottom:${(b.y0/b.hm*100).toFixed(2)}%;height:${(b.sp.fh*b.s/b.hm*100).toFixed(2)}%">${svg}</div>`;
     for(let p=0;p<n;p++){const g=portGeo(d,p);if(!g||g.back)continue;// back panel ports show in the view from behind
       // a patch port says what it feeds (its label strip shows the colour)
@@ -1754,13 +1761,15 @@ function devHTML(d,rk,o={}){
       :`top:calc(var(--u) * ${rk.size-(d.u+h-1)});height:calc(var(--u) * ${h})`;
     const wd=!sh&&m.std===10&&RW(rk)===WMM?' w10 ear':'';
     // seen from behind: its back panel's ports (a patch panel's rear jacks, a UPS's outlets...) can take leads
-    const bp=o.back?backPorts(d):[];
-    if(bp.length){const fw=frame(d).fw,hm=frame(d).hm,linked=new Set((S.leads||[]).flatMap(l=>[l.a,l.b]).filter(x=>x.d===d.id).map(x=>x.p));
+    const bp=o.back?backPorts(d):[],bf=o.back&&!sh&&t.backFace;
+    if(bp.length||bf){const fw=frame(d).fw,hm=frame(d).hm,linked=new Set((S.leads||[]).flatMap(l=>[l.a,l.b]).filter(x=>x.d===d.id).map(x=>x.p));
       const hotP=leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
       const ps=bp.map(p=>{const g=portGeo(d,p);if(!g)return '';const v=(d.ports||{})[pk(p)],pp=t.draw==='patch';
         const pos=`left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/hm*100).toFixed(2)}%`;
-        return `<i data-p="${p}" class="${pp?'pp':KCLS[g.kind]||(g.sfp?'sf':'sp')}${pp&&v&&PT[v.t]?' on':''}${linked.has(p)?' ld':''}${hotP===p?' hot':''}" style="${pos}${pp&&v&&PT[v.t]?`;--c:${PT[v.t].c}`:''}" title="${esc(portName(d,p))}"></i>`}).join('');
-      return `<div class="dev behind back${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (back, ${side})"><div class="face"><div class="pa">${ps}</div></div></div>`}
+        // a patch panel's rear jacks carry the same numbers as the front, under each jack
+        const num=pp?`<b class="bn" style="left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(Math.max(0,g.y0-5.4)/hm*100).toFixed(2)}%;height:${(4.6/hm*100).toFixed(2)}%">${p-REARP+1}</b>`:'';
+        return num+`<i data-p="${p}" class="${pp?'pp':KCLS[g.kind]||(g.sfp?'sf':'sp')}${pp&&v&&PT[v.t]?' on':''}${linked.has(p)?' ld':''}${hotP===p?' hot':''}" style="${pos}${pp&&v&&PT[v.t]?`;--c:${PT[v.t].c}`:''}" title="${esc(portName(d,p))}"></i>`}).join('');
+      return `<div class="dev behind back${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (back, ${side})"><div class="face">${bf?`<div class="fsvg" style="left:0;width:100%;bottom:2%;height:${(43/hm*100).toFixed(2)}%">${window.RACK_FACE.svg(bf,{})}</div>`:''}<div class="pa">${ps}</div></div></div>`}
     return `<div class="dev behind${wd}" style="${pos}" aria-hidden="true" title="${esc(d.label)} · ${esc(t.name)} (at the ${side})"><div class="face"><span class="labs"><span class="lab">${esc(d.label)} · ${side}</span></span></div></div>`;
   }
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
@@ -1963,22 +1972,22 @@ function drawLeads(root=$('#racks'),o={}){
         pts=direct?raw:raw.filter((p,i)=>!i||Math.abs(p[0]-raw[i-1][0])>.5||Math.abs(p[1]-raw[i-1][1])>.5),n=pts.length;
       if(n<2)return;
       const far=!(vA&&vB),on=!o.print&&selL===l.id;
-      // which way the cable leaves each plug: towards the next route point, or downwards if level
-      let da=Math.sign(pts[1][1]-pts[0][1]),db=Math.sign(pts[n-2][1]-pts[n-1][1]);
-      if(n===4&&Math.abs(pts[0][1]-pts[3][1])<1){da=1;db=1}
-      if(!da)da=Math.sign(pts[n-1][1]-pts[0][1])||1;if(!db)db=-da;
+      // The flat views look straight at the ports, as in 3D seen head-on: each plug is seen end-on over its port and
+      // the cable leaves from its middle (2.6.1; before, plugs were drawn lying flat and covered the ports below).
+      const da=1,db=1;
       const end=(E,dir)=>{const g=E.g;let x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
         // kit drawn at its own shape (on ears or a shelf) isn't drawn to the rack's scale: take the port where it's drawn
         if(E.lk===F&&(E.d.on||bodyOf(E.d))){const el=sl.querySelector(`.dev[data-id="${CSS.escape(E.d.id)}"] i[data-p="${E.p}"]`);
           if(el){const a=el.getBoundingClientRect(),b=sl.getBoundingClientRect(),kx=b.width?w/b.width:1,ky=b.height?h/b.height:1;
             if(a.width){x=(a.left+a.width/2-b.left)*kx;y0=(a.top-b.top)*ky;y1=(a.bottom-b.top)*ky;pw=a.width*kx}}}
         if(E.g.brush)return {x,y0,y1,pw,ey:(y0+y1)/2,dir,br:1};// out of the bristles: no plug
-        return {x,y0,y1,pw,ey:(dir>0?y1:y0)+dir*bl,dir}};
+        return {x,y0,y1,pw,ey:(y0+y1)/2,dir}};
       const A=end(q.A,da),B=end(q.B,db);
       let path;
-      if(direct){// direct: an S-curve (or a hanging loop when both ports are level)
-        const k=Math.max(Math.abs(B.ey-A.ey)*.55,u*.9);
-        path=`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+da*k).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+db*k).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
+      if(direct){// direct: the cable runs between the plugs, easing out of each; level ports hang in a loop below them
+        const dy=B.ey-A.ey,lvl=Math.abs(dy)<1,sag=Math.max(u*.55,Math.abs(B.x-A.x)*.22),k=Math.abs(dy)*.38;
+        path=lvl?`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`
+          :`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+Math.sign(dy)*k).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey-Math.sign(dy)*k).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
       }else{const p2=pts.slice(),ax=pts[0][0],bx=pts[n-1][0];p2[0]=[A.x,A.ey];p2[n-1]=[B.x,B.ey];
         // a plug taken from the drawn port (kit at its own shape): its first straight run follows it
         if(Math.abs(A.x-ax)>.5)for(let i=1;i<n-1&&Math.abs(p2[i][0]-ax)<.5;i++)p2[i]=[A.x,p2[i][1]];
@@ -1992,14 +2001,13 @@ function drawLeads(root=$('#racks'),o={}){
         +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".32" stroke-width="${(cw*.3).toFixed(1)}"/>`
         +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(8,cw*2.2).toFixed(1)}"/>`:'')+'</g>';
       // plug and boot at each end on this side of the rack
+      // plug seen end-on: the moulded boot (the lead's colour) over the port, with the cable coming out of its middle
       for(const [E,vis] of [[A,vA],[B,vB]]){if(!vis||E.br)continue;
-        const edge=E.dir>0?E.y1:E.y0,bw=Math.max(E.pw*.95,cw+2),tw=cw*1.25,ex=E.ey;
-        s+=`<path d="M${(E.x-bw/2).toFixed(1)} ${edge.toFixed(1)}L${(E.x+bw/2).toFixed(1)} ${edge.toFixed(1)}L${(E.x+tw/2).toFixed(1)} ${ex.toFixed(1)}L${(E.x-tw/2).toFixed(1)} ${ex.toFixed(1)}Z" fill="${shade(c,-.12)}" stroke="${shade(c,-.6)}" stroke-width=".8" stroke-linejoin="round"/>`;
-        for(const f of [.35,.65]){const y=edge+(ex-edge)*f,hw=(bw+(tw-bw)*f)/2-.8;s+=`<path d="M${(E.x-hw).toFixed(1)} ${y.toFixed(1)}H${(E.x+hw).toFixed(1)}" stroke="${shade(c,-.45)}" stroke-width=".8"/>`}
-        const hx=E.x-E.pw/2-.7,hy=E.y0-.7,hw=E.pw+1.4,hh=E.y1-E.y0+1.4;
-        s+=`<rect x="${hx.toFixed(1)}" y="${hy.toFixed(1)}" width="${hw.toFixed(1)}" height="${hh.toFixed(1)}" rx="1.2" fill="#dfe5ea" fill-opacity=".93" stroke="#00000099" stroke-width=".7"/>`
-          +`<rect x="${(E.x-E.pw*.3).toFixed(1)}" y="${(E.dir>0?E.y0+hh*.12:E.y1-hh*.12-1.4).toFixed(1)}" width="${(E.pw*.6).toFixed(1)}" height="1.4" fill="#c9a43a"/>`
-          +`<rect x="${(E.x-E.pw*.18).toFixed(1)}" y="${(E.y0+hh*.38).toFixed(1)}" width="${(E.pw*.36).toFixed(1)}" height="${(hh*.3).toFixed(1)}" rx=".6" fill="${shade(c,-.1)}" fill-opacity=".8"/>`;
+        const ph=E.y1-E.y0,bw=Math.max(E.pw*1.08,cw+3),bh=Math.max(ph*1.08,cw+3),bx=E.x-bw/2,by=E.ey-bh/2;
+        s+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(3,bw*.2).toFixed(1)}" fill="${shade(c,-.08)}" stroke="${shade(c,-.6)}" stroke-width=".9"/>`
+          +`<rect x="${(bx+bw*.14).toFixed(1)}" y="${(by+bh*.14).toFixed(1)}" width="${(bw*.72).toFixed(1)}" height="${(bh*.72).toFixed(1)}" rx="${Math.min(2,bw*.15).toFixed(1)}" fill="${shade(c,.12)}" fill-opacity=".55"/>`
+          +`<circle cx="${E.x.toFixed(1)}" cy="${E.ey.toFixed(1)}" r="${(cw*.62).toFixed(1)}" fill="${c}" stroke="${shade(c,-.55)}" stroke-width=".8"/>`
+          +`<circle cx="${(E.x-cw*.18).toFixed(1)}" cy="${(E.ey-cw*.18).toFixed(1)}" r="${(cw*.2).toFixed(1)}" fill="#fff" fill-opacity=".35"/>`;
       }
       // the selected lead's route dots, to drag onto other snap points
       if(on&&live&&q.via){const byA=Object.fromEntries(anc.map(a=>[a.id,a]));
@@ -2108,7 +2116,7 @@ function snap3d(){
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:t.dep||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
-        ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
+        ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),labs:patchLabs(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
     (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice()),direct:q.direct})});
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
@@ -2475,7 +2483,7 @@ function refreshPicker(){
     $('#pick-lead').innerHTML=`<div class="note" style="margin:0">Lead to <b style="color:var(--ink)">${esc(portName(od,o.p))}</b>${q?q.out?` · about ${fmtM(q.est)} in the rack (cable run)`:` · about ${fmtM(q.est)}, use <b style="color:var(--ink)">${fmtSize(q.size)}</b>`:''}</div><div class="tools"><button data-pl="start">Re-plan from here</button><button data-pl="rm" class="danger">Remove lead</button></div>`}
   else $('#pick-lead').innerHTML='<div class="tools"><button data-pl="start">Plan a lead from this port</button></div>';
   $('#pick-sw').innerHTML=S.key.map(k=>`<button data-t="${esc(k.id)}" style="--c:${k.c}" aria-pressed="${!!(v&&v.t===k.id)}"><span></span>${esc(k.n)}</button>`).join('');
-  $('#pick-note').disabled=!(v&&PT[v.t]);
+  $('#pick-note').disabled=false;
   fillPortSet();
 }
 function openPicker(id,p,x,y){
@@ -2535,7 +2543,7 @@ $('#leads').addEventListener('click',e=>{
     renderRack();leadPick(l.id)}return}
   const b=e.target.closest('[data-lrm]');if(!b)return;snap();S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render()});
 $('#pick-note').addEventListener('focus',()=>snap());
-$('#pick-note').addEventListener('input',e=>{const d=pick&&byId(pick.id);const v=d&&d.ports&&d.ports[pk(pick.p)];if(v){v.note=e.target.value.slice(0,60);renderEditor();renderRack();save()}});
+$('#pick-note').addEventListener('input',e=>{const d=pick&&byId(pick.id);if(d){d.ports=d.ports||{};const q=pk(pick.p),v=d.ports[q]||(d.ports[q]={});v.note=e.target.value.slice(0,60);if(!cleanPort(v))delete d.ports[q];renderEditor();renderRack();save()}});
 /* ---- port hover card: what a port is, how it's set up (or that it isn't yet), its lead and what it feeds ---- */
 // What a port feeds: its own key type (patch panel), or the key type at the far end of its lead
 function portFeeds(d,p){

@@ -534,9 +534,16 @@ window.RACK_FACES={
   }
 
   // A label strip over a patch panel jack: white card, or the colour of what the port feeds (state.tags)
-  function tag(P, e, col) {
+  // and the port's label written on it (state.labs, 2.6.1), shortened to what fits
+  function tag(P, e, col, txt) {
     P.rect(e.x, e.y, e.w, e.h, {fill: col || '#e8e9e6', stroke: col ? 'rgba(0,0,0,.35)' : '#9a9d9f', sw: 0.2, r: 0.25});
     if (!col) P.rect(e.x + 0.3, e.y + e.h - 0.5, e.w - 0.6, 0.3, {fill: 'rgba(255,255,255,.8)'});
+    if (txt) {
+      var size = e.h * 0.78, max = Math.max(1, Math.floor(e.w / (size * 0.56))), t = String(txt);
+      if (t.length > max) t = t.slice(0, Math.max(1, max - 1)) + '…';
+      var dark = col && /^#[0-9a-f]{6}$/i.test(col) && (parseInt(col.slice(1, 3), 16) * 0.3 + parseInt(col.slice(3, 5), 16) * 0.59 + parseInt(col.slice(5, 7), 16) * 0.11) < 140;
+      P.text(e.x + e.w / 2, e.y + e.h * 0.2, size, t, {fill: dark ? '#ffffff' : '#111418', anchor: 'middle'});
+    }
   }
 
   // A rocker switch under a clear flip cover, lit red (PDUs)
@@ -552,7 +559,7 @@ window.RACK_FACES={
 
   function draw(P, spec, state) {
     state = state || {};
-    var used = {}, poeOff = {}, tags = state.tags || {};
+    var used = {}, poeOff = {}, tags = state.tags || {}, labs = state.labs || {};
     (state.used || []).forEach(function (i) { used[i] = 1; });
     (state.poeOff || []).forEach(function (i) { poeOff[i] = 1; });
     var f = FIN[spec.finish] || FIN.silver;
@@ -581,7 +588,7 @@ window.RACK_FACES={
         case 'slot': slot(P, e); break;
         case 'power': power(P, e, spec); break;
         case 'outlet': outlet(P, e); break;
-        case 'tag': tag(P, e, e.p != null ? tags[e.p] : null); break;
+        case 'tag': tag(P, e, e.p != null ? tags[e.p] : null, e.p != null ? labs[e.p] : null); break;
         case 'rocker': rocker(P, e); break;
         case 'brush': brush(P, e); break;
         case 'door': door(P, e, spec); break;

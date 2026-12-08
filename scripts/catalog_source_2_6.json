@@ -322,6 +322,70 @@
   },
   {
    "vendor": "APC",
+   "model": "Smart-UPS On-Line SRT 6000VA RM 230V (UK/IEC)",
+   "sku": "SRT6KRMXLI",
+   "category": "ups",
+   "family": "APC Smart-UPS SRT 5/6 kVA",
+   "mount": "19in",
+   "heightU": 4,
+   "widthMm": 432,
+   "heightMm": 174,
+   "depthMm": 719.4,
+   "mountOptions": "4U 19in, 4-post only. Rail kit included (4-post support rails) plus 1 pair rack-mount ears screwed to the UPS (8 flat-head screws) and fixed to the rails with 4 screws, 2 cage nuts. Also convertible to tower (stabiliser brackets not included on RM model). Install at the bottom of the rack, external battery packs below it.",
+   "ports": [
+    {
+     "count": 6,
+     "kind": "power-outlet",
+     "label": "IEC C13 (outlet groups, 10 A)"
+    },
+    {
+     "count": 4,
+     "kind": "power-outlet",
+     "label": "IEC C19 (16 A)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "Hardwire output (230 V)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "Hardwire input (230 V, 32 A supply)"
+    },
+    {
+     "count": 1,
+     "kind": "rj45",
+     "label": "Network management card (NMC), rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "NMC console, rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "Serial com (RJ45), rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "usb-a",
+     "label": "USB to server, rear",
+     "at": "rl"
+    }
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 6000,
+   "confidence": "medium",
+   "notes": "UK / international model of the SRT 6 kVA: 230 V hardwired input, 6x IEC C13 and 4x IEC C19 outlets plus a hardwire output, in switchable groups. Same 4U chassis, network card and battery as SRT6KRMXLT (one APCRBC140 inside; SRT192RMBP packs for longer runtime). Rail kit included.",
+   "sourceUrl": "https://www.se.com/uk/en/product/SRT6KRMXLI/"
+  },
+  {
+   "vendor": "APC",
    "model": "Smart-UPS SRT 192V 5/6 kVA external battery pack, 3U rack",
    "sku": "SRT192RMBP",
    "category": "ups",

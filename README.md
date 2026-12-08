@@ -33,9 +33,9 @@ Python is only for working on the code.
 |---|
 | ![A 10-inch rack with a 12-port keystone patch panel, a UniFi Cloud Gateway and a switched 3-way UK PDU](docs/screenshots/ten-inch.png) |
 
-| Front: a switch a hole lower, a tidy plate, the MX85's real ports, an ONT on the floor | Rear: patch panel backs taking leads, one routed through the brush panel |
+| Front: a switch a hole lower, a tidy plate, the MX85's real ports, an ONT on the floor | Rear: a patch panel's numbered rear jacks with a lead, and UPS sockets (UK and IEC) |
 |---|---|
-| ![Front view with a patch panel on the rear rails facing in, a switch one hole down, a cable tidy plate, an MX85, an own device with USB and console ports and an ONT on the rack floor](docs/screenshots/both-sides.png) | ![Rear view showing the backs of two patch panels with leads plugged into their rear jacks](docs/screenshots/back-panels.png) |
+| ![Front view with a patch panel on the rear rails facing in, a switch one hole down, a cable tidy plate, an MX85, an own device with USB and console ports and an ONT on the rack floor](docs/screenshots/both-sides.png) | ![Rear view showing a patch panel's numbered rear jacks with a lead plugged in, a UPS with UK sockets and an APC SRT 6 kVA with IEC C13 and C19 sockets](docs/screenshots/back-panels.png) |
 
 ## Run it
 
@@ -104,7 +104,8 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
 - Sizes and ports come from the makers' datasheets (December 2026). Check the important ones before you order.
 - **Added in 2.6:** Meraki MX84, D-Link DGS-3100-24, Cisco SF300-24P, Cisco Catalyst 2960-S (24 and 48 port, with
   the USB, mini-USB console, RJ45 console and management ports, and the rear stack ports), the APC Smart-UPS SRT
-  6000 VA (SRT6KRMXLT, with its network card on the back; it takes one APCRBC140 battery inside) and its SRT192RMBP
+  6000 VA in its UK version (SRT6KRMXLI, 230 V with IEC C13 and C19 sockets) and the US one (SRT6KRMXLT), both
+  with the network card on the back and one APCRBC140 battery inside, and the SRT192RMBP
   battery pack, and cable tidy plates from StarTech, Rittal, Lowell, Penn Elcom, FS, ATEN, Delock and Cable
   Matters. The built-in Meraki MX85 now has all its real ports: USB, management, two SFP and two RJ45 WAN ports
   (WAN 4 gives PoE+), as well as the eight LAN and two LAN SFP ports it had. Port order follows the real units;
@@ -129,6 +130,11 @@ Patch panels and PDUs of any brand are drawn the same way, to scale, in the fron
 
 - **Patch panels** have black keystone jacks, each with a label strip above and its number below. A port's strip
   takes the colour of what it feeds, so you can see the map at a glance. 19" panels group their jacks in sixes.
+  To write on a strip, click the port and type in **Port label**: the label shows on the strip (shortened if it's
+  long) in the flat views, 3D and print. The back of a panel, in the Rear view, has the same numbers under its
+  rear jacks.
+- **UPS units** show their sockets on the back panel in the Rear view: the UK SRT 6 kVA has IEC C13 and C19
+  sockets, and the built-in "UPS 2U" has UK sockets.
 - **PDUs** show their real sockets: UK sockets, IEC (C13) sockets, or DC jacks on a low-voltage strip, as many as
   the model has. Switched models have a red rocker switch, and surge-protected ones a small light.
 
@@ -291,6 +297,10 @@ server row.
 "Kit going in" and "Suggestions" are worked out from installed kit too, and there's a notes box for the team.
 
 ## Planning patch leads
+
+The Front and Rear views look straight at the ports, as you would standing in front of the rack: each plug is
+seen end-on over its port, in the lead's colour, and the cable runs from it to the other end. Leads to ports on
+the other side of the rack are dashed.
 
 Press **Plan a lead**, click a patch panel port, then a switch or MX port (or another patch port).
 The lead is drawn on the rack and gets an estimated length, rounded up to a stock size.

@@ -569,6 +569,16 @@ def derive(d, ov, rack_kits):
             item['uk'] = 1
     elif cat == 'ups':
         draw = 'net' if netports >= 1 else 'ups'
+        # its sockets (2.6.1), drawn on its back panel: IEC C13/C19 or UK, as the research lists them
+        outlets = [p for p in ports if str(p.get('kind')).lower() == 'power-outlet']
+        labs = ' '.join(str(p.get('label')) for p in outlets)
+        if outlets and re.search(r'C13|C19|UK|BS1363', labs, re.I):
+            item['so'] = sum(int(p.get('count') or 0) for p in outlets)
+            c19 = sum(int(p.get('count') or 0) for p in outlets if 'C19' in str(p.get('label')))
+            if c19:
+                item['c19'] = c19
+            if re.search(r'UK|BS1363', labs, re.I):
+                item['uk'] = 1
     else:  # power-supply and anything unknown
         draw = 'server'
     item['draw'] = draw
@@ -627,7 +637,7 @@ def tidy(x):
     return int(x) if float(x).is_integer() else round(float(x), 1)
 
 
-FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'uk', 'hooks',
+FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'c19', 'uk', 'hooks',
                'mounts', 'shelf', 'dep', 'poe', 'poeN', 'watts', 'stack', 'meraki', 'note', 'eol', 'old']
 
 

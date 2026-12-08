@@ -219,6 +219,15 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **MX85 (2.6):** the built-in is now `draw: 'net'` with groups: ports 0-7 LAN 5-12 and 8-9 the LAN SFPs (as the
   old `mx` style), then USB, MGMT, WAN SFP 1-2 and WAN 3-4 (WAN 4 PoE+), placed front left.
 - **3D zoom (2.6):** OrbitControls `zoomToCursor`.
+- **2D plugs (2.6.1):** `drawLeads` draws each plug end-on over its port (boot in the lead's colour, cable from its
+  middle), and direct leads as a straight-ish curve between the plug centres (level ports sag in a loop), like the
+  3D view seen head-on. Before, plugs lay flat along the cable and covered the ports below.
+- **Strip labels (2.6.1):** a patch port's `note` (the picker's Port label, now usable without a Feeds choice) is
+  written on its label strip: `patchLabs(d)` → face state `labs` (2D, print and the 3D texture, whose cache key
+  includes it). Rear jacks in the back panel get their numbers (`.bn`).
+- **UPS sockets (2.6.1):** catalogue UPS units carry `so`/`c19`/`uk` (build_catalog.py, from power-outlet ports);
+  `t.bso` → `t.backFace` (`RACK_FACE.make('pdu', …)`, 43 mm strip) drawn along the bottom of the back panel. The
+  built-in `ups2` has 4 UK sockets. SRT6KRMXLI is the UK model of the SRT 6 kVA.
 - **Kit narrower than its rack (2.4.1):** `bodyOf(d)` gives the body (face or shelf size, mm) of kit on a `kit`,
   `tp` or `custom` mount in a rack; `frame(d)` is then the body, `ox(d,r)` centres it on the rails and `baseY(d)`
   lifts it to the middle of its U. `devHTML` draws a black plate with ears and a `.body` `--bwp` wide (its share of
