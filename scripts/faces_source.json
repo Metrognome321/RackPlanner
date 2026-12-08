@@ -1,5 +1,5 @@
 {
- "v": "2026-12-07",
+ "v": "2026-12-08",
  "note": "Front-panel layouts of every UniFi item in src/static/catalog.js, for drawing faces 'drawn to match'. Text and measurements only: no product images are copied or stored. Units mm; x from the face's left edge, y from its bottom edge, (x,y) = an element's bottom-left corner. The face excludes rack ears. groups[] follows the catalogue's group order and counts, so port index = position in that order. Positions marked basis 'estimated' come from standard part sizes, not published drawings.",
  "schema": [
   "# faces_source.json part format (one part file per family batch)",
@@ -16696,6 +16696,1860 @@
     "https://www.hostifi.com/support/unifi-uxg-pro-first-time-setup-guide"
    ],
    "notes": "Catalogue -> physical: g0 WAN RJ45 = top RJ45 (port 1 per HostiFi: default DHCP WAN on port 1), g1 LAN RJ45 = bottom RJ45, g2 WAN SFP = top SFP+, g3 LAN SFP = bottom SFP+. Port numbers 2-4 are assumed (top/bottom roles are from the QIG Internet step). HostiFi confirms screen at the left and ports at the right; rear has RPS DC input and the AC inlet with a cable lock. Front panel CNC aluminium, top cover and base SGCC steel (Ubiquiti)."
+  },
+  "cs-ws-c2960s-48fps-l": {
+   "sku": "WS-C2960S-48FPS-L",
+   "finish": {
+    "body": "darkgrey",
+    "accent": "dark grey-blue steel front, yellow-edged port blocks",
+    "notes": ""
+   },
+   "face": {
+    "w": 445,
+    "h": 43.9,
+    "ears": {
+     "w": 18.8,
+     "note": "screw-on brackets"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "",
+     "c": 48,
+     "t": "rj",
+     "cap": "48x 10/100/1000 RJ45, 1-48 PoE+ (740 W budget)",
+     "portCaps": [
+      {
+       "from": 1,
+       "to": 48,
+       "cap": "1 GbE RJ45, PoE+ out (30 W max)"
+      }
+     ]
+    },
+    {
+     "id": "g1",
+     "n": "SFP",
+     "c": 4,
+     "t": "sfp",
+     "cap": "4x 1G SFP (ports 49-52)"
+    },
+    {
+     "id": "g2",
+     "n": "USB",
+     "c": 1,
+     "t": "usb",
+     "cap": "USB Type A (flash)"
+    },
+    {
+     "id": "g3",
+     "n": "Console",
+     "c": 1,
+     "t": "mini",
+     "cap": "USB mini-B console"
+    },
+    {
+     "id": "g4",
+     "n": "Console",
+     "c": 1,
+     "t": "con",
+     "cap": "RJ45 console"
+    },
+    {
+     "id": "g5",
+     "n": "MGMT",
+     "c": 1,
+     "t": "rj",
+     "cap": "10/100 Ethernet management (Fa0)"
+    },
+    {
+     "id": "g6",
+     "n": "Stack",
+     "c": 2,
+     "t": "sfp",
+     "cap": "FlexStack ports (optional module), rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 33,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 33,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 28.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 28.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 24,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 24,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 19.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 19.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "MODE button (round)",
+     "x": 5.5,
+     "y": 8,
+     "w": 5.5,
+     "h": 5.5,
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 17,
+     "y": 8.2,
+     "w": 329.0,
+     "h": 26.0,
+     "rows": 2,
+     "cols": 24,
+     "numbering": "odd-top: port 1 top-left, port 2 below it",
+     "pitch": {
+      "x": 13.4,
+      "y": 13.4
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "none",
+     "basis": "estimated",
+     "blocks": [
+      {
+       "cols": 6,
+       "x": 17
+      },
+      {
+       "cols": 6,
+       "x": 100
+      },
+      {
+       "cols": 6,
+       "x": 183
+      },
+      {
+       "cols": 6,
+       "x": 266
+      }
+     ],
+     "blockW": 80.0,
+     "jack": {
+      "w": 13.0,
+      "h": 12.6
+     }
+    },
+    {
+     "kind": "sfp",
+     "group": "g1",
+     "x": 352,
+     "y": 7.5,
+     "w": 63.5,
+     "h": 9.8,
+     "rows": 1,
+     "cols": 4,
+     "numbering": "single-row: 49-52 left to right",
+     "pitch": {
+      "x": 16.5,
+      "y": 0
+     },
+     "tabs": "tab down",
+     "portLeds": "none",
+     "basis": "estimated",
+     "cage": "SFP",
+     "jack": {
+      "w": 14.0,
+      "h": 9.8
+     }
+    },
+    {
+     "kind": "ports",
+     "group": "g2",
+     "x": 368,
+     "y": 27,
+     "w": 13.2,
+     "h": 5.8,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g3",
+     "x": 356,
+     "y": 27.6,
+     "w": 7.6,
+     "h": 3.6,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g4",
+     "x": 386,
+     "y": 21,
+     "w": 14.0,
+     "h": 12.6,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g5",
+     "x": 404,
+     "y": 21,
+     "w": 14.0,
+     "h": 12.6,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "port LED row",
+     "x": 17,
+     "y": 37.5,
+     "w": 329,
+     "h": 1.4,
+     "basis": "estimated",
+     "note": "yellow-edged LED/label strip above the jack blocks"
+    }
+   ],
+   "description": "LED column with MODE button at the left, 4 blocks of 12 jacks, then mini-USB, USB-A, console and management jacks over a row of four SFP slots.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width.",
+    "https://cisco.com/c/en/us/products/collateral/switches/catalyst-2960-s-series-switches/data_sheet_c78-726680.html"
+   ],
+   "rearLayout": [
+    {
+     "kind": "sfp",
+     "group": "g6",
+     "x": 1,
+     "y": 1.5,
+     "w": 24,
+     "h": 9.8,
+     "rows": 1,
+     "cols": 2,
+     "pitch": {
+      "x": 12,
+      "y": 0
+     },
+     "jack": {
+      "w": 12,
+      "h": 9.8
+     },
+     "basis": "estimated",
+     "note": "FlexStack module at the rear; seen from the front it sits bottom right"
+    }
+   ],
+   "notes": "FlexStack ports are on the rear module: ghost outlines."
+  },
+  "cs-ws-c2960s-24ps-l": {
+   "sku": "WS-C2960S-24PS-L",
+   "finish": {
+    "body": "darkgrey",
+    "accent": "dark grey-blue steel front, yellow-edged port blocks",
+    "notes": ""
+   },
+   "face": {
+    "w": 445,
+    "h": 43.9,
+    "ears": {
+     "w": 18.8,
+     "note": "screw-on brackets"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "",
+     "c": 24,
+     "t": "rj",
+     "cap": "24x 10/100/1000 RJ45, 1-24 PoE+ (370 W budget)",
+     "portCaps": [
+      {
+       "from": 1,
+       "to": 24,
+       "cap": "1 GbE RJ45, PoE+ out (30 W max)"
+      }
+     ]
+    },
+    {
+     "id": "g1",
+     "n": "SFP",
+     "c": 4,
+     "t": "sfp",
+     "cap": "4x 1G SFP (ports 49-52)"
+    },
+    {
+     "id": "g2",
+     "n": "USB",
+     "c": 1,
+     "t": "usb",
+     "cap": "USB Type A (flash)"
+    },
+    {
+     "id": "g3",
+     "n": "Console",
+     "c": 1,
+     "t": "mini",
+     "cap": "USB mini-B console"
+    },
+    {
+     "id": "g4",
+     "n": "Console",
+     "c": 1,
+     "t": "con",
+     "cap": "RJ45 console"
+    },
+    {
+     "id": "g5",
+     "n": "MGMT",
+     "c": 1,
+     "t": "rj",
+     "cap": "10/100 Ethernet management (Fa0)"
+    },
+    {
+     "id": "g6",
+     "n": "Stack",
+     "c": 2,
+     "t": "sfp",
+     "cap": "FlexStack ports (optional module), rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 33,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 33,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 28.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 28.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 24,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 24,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 5,
+     "y": 19.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 9.5,
+     "y": 19.5,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "MODE button (round)",
+     "x": 5.5,
+     "y": 8,
+     "w": 5.5,
+     "h": 5.5,
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 17,
+     "y": 8.2,
+     "w": 163.0,
+     "h": 26.0,
+     "rows": 2,
+     "cols": 12,
+     "numbering": "odd-top: port 1 top-left, port 2 below it",
+     "pitch": {
+      "x": 13.4,
+      "y": 13.4
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "none",
+     "basis": "estimated",
+     "blocks": [
+      {
+       "cols": 6,
+       "x": 17
+      },
+      {
+       "cols": 6,
+       "x": 100
+      }
+     ],
+     "blockW": 80.0,
+     "jack": {
+      "w": 13.0,
+      "h": 12.6
+     }
+    },
+    {
+     "kind": "sfp",
+     "group": "g1",
+     "x": 352,
+     "y": 7.5,
+     "w": 63.5,
+     "h": 9.8,
+     "rows": 1,
+     "cols": 4,
+     "numbering": "single-row: 49-52 left to right",
+     "pitch": {
+      "x": 16.5,
+      "y": 0
+     },
+     "tabs": "tab down",
+     "portLeds": "none",
+     "basis": "estimated",
+     "cage": "SFP",
+     "jack": {
+      "w": 14.0,
+      "h": 9.8
+     }
+    },
+    {
+     "kind": "ports",
+     "group": "g2",
+     "x": 368,
+     "y": 27,
+     "w": 13.2,
+     "h": 5.8,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g3",
+     "x": 356,
+     "y": 27.6,
+     "w": 7.6,
+     "h": 3.6,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g4",
+     "x": 386,
+     "y": 21,
+     "w": 14.0,
+     "h": 12.6,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g5",
+     "x": 404,
+     "y": 21,
+     "w": 14.0,
+     "h": 12.6,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "port LED row",
+     "x": 17,
+     "y": 37.5,
+     "w": 329,
+     "h": 1.4,
+     "basis": "estimated",
+     "note": "yellow-edged LED/label strip above the jack blocks"
+    }
+   ],
+   "description": "LED column with MODE button at the left, 2 blocks of 12 jacks, then mini-USB, USB-A, console and management jacks over a row of four SFP slots.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width.",
+    "https://cisco.com/c/en/us/products/collateral/switches/catalyst-2960-s-series-switches/data_sheet_c78-726680.html"
+   ],
+   "rearLayout": [
+    {
+     "kind": "sfp",
+     "group": "g6",
+     "x": 1,
+     "y": 1.5,
+     "w": 24,
+     "h": 9.8,
+     "rows": 1,
+     "cols": 2,
+     "pitch": {
+      "x": 12,
+      "y": 0
+     },
+     "jack": {
+      "w": 12,
+      "h": 9.8
+     },
+     "basis": "estimated",
+     "note": "FlexStack module at the rear; seen from the front it sits bottom right"
+    }
+   ],
+   "notes": "FlexStack ports are on the rear module: ghost outlines."
+  },
+  "cs-srw224g4p-k9": {
+   "sku": "SRW224G4P-K9",
+   "finish": {
+    "body": "black",
+    "accent": "black front, silver top cover",
+    "notes": ""
+   },
+   "face": {
+    "w": 440,
+    "h": 44,
+    "ears": {
+     "w": 21,
+     "note": "screw-on brackets"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "",
+     "c": 28,
+     "t": "rj",
+     "cap": "24x 10/100 PoE (1-24) + 4x Gigabit copper (G1-G4, G3/G4 combo)",
+     "portCaps": [
+      {
+       "from": 1,
+       "to": 24,
+       "cap": "10/100 RJ45, PoE out (15.4 W)"
+      },
+      {
+       "from": 25,
+       "to": 28,
+       "cap": "1 GbE RJ45 uplink (G1-G4)"
+      }
+     ]
+    },
+    {
+     "id": "g1",
+     "n": "SFP",
+     "c": 2,
+     "t": "sfp",
+     "cap": "2x 1G SFP combo (with G3/G4)"
+    },
+    {
+     "id": "g2",
+     "n": "Console",
+     "c": 1,
+     "t": "con",
+     "cap": "RJ45 console, rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "led",
+     "type": "System LED",
+     "x": 9,
+     "y": 27,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "reset",
+     "x": 9,
+     "y": 14,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 166,
+     "y": 8.4,
+     "w": 174.5,
+     "h": 26.4,
+     "rows": 2,
+     "cols": 12,
+     "numbering": "odd-top: port 1 top-left, port 2 below it",
+     "pitch": {
+      "x": 14.5,
+      "y": 13.6
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "two LEDs in each jack",
+     "basis": "estimated",
+     "blocks": [
+      {
+       "cols": 6,
+       "x": 166
+      },
+      {
+       "cols": 6,
+       "x": 254
+      }
+     ],
+     "blockW": 86.5,
+     "jack": {
+      "w": 14.0,
+      "h": 12.8
+     }
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 352,
+     "y": 8.4,
+     "w": 39.5,
+     "h": 26.4,
+     "rows": 2,
+     "cols": 2,
+     "numbering": "col-major-top-first: G1 top, G2 below, G3 top of the next column, G4 below",
+     "pitch": {
+      "x": 25.5,
+      "y": 13.6
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "two LEDs in each jack",
+     "basis": "estimated",
+     "jack": {
+      "w": 14.0,
+      "h": 12.8
+     }
+    },
+    {
+     "kind": "sfp",
+     "group": "g1",
+     "x": 405,
+     "y": 10,
+     "w": 14.0,
+     "h": 23.4,
+     "rows": 2,
+     "cols": 1,
+     "numbering": "SFP G3 top, G4 below",
+     "pitch": {
+      "x": 0,
+      "y": 13.6
+     },
+     "tabs": "tab down on top, up on bottom",
+     "portLeds": "none",
+     "basis": "estimated",
+     "cage": "SFP",
+     "jack": {
+      "w": 14.0,
+      "h": 9.8
+     }
+    }
+   ],
+   "description": "Logo, System LED and reset at the left, two blocks of 12 PoE jacks, two columns of Gigabit jacks (G1-G4), then two stacked SFP slots.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width."
+   ],
+   "notes": "Console port is on the rear: ghost outline."
+  },
+  "cs-sg350-28p-k9": {
+   "sku": "SG350-28P-K9",
+   "finish": {
+    "body": "black",
+    "accent": "black front, silver top cover",
+    "notes": ""
+   },
+   "face": {
+    "w": 440,
+    "h": 44.45,
+    "ears": {
+     "w": 21,
+     "note": "screw-on brackets"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "",
+     "c": 26,
+     "t": "rj",
+     "cap": "24x 1 GbE PoE+ (1-24) + 2x Gigabit copper combo (G25-G26)",
+     "portCaps": [
+      {
+       "from": 1,
+       "to": 24,
+       "cap": "1 GbE RJ45, PoE+ out (30 W max, 195 W total)"
+      },
+      {
+       "from": 25,
+       "to": 26,
+       "cap": "1 GbE RJ45 (combo with SFP G25/G26)"
+      }
+     ]
+    },
+    {
+     "id": "g1",
+     "n": "SFP",
+     "c": 4,
+     "t": "sfp",
+     "cap": "2x combo SFP (G25-G26) + 2x SFP (G27-G28)"
+    },
+    {
+     "id": "g2",
+     "n": "USB",
+     "c": 1,
+     "t": "usb",
+     "cap": "USB Type A (file transfer)"
+    },
+    {
+     "id": "g3",
+     "n": "Console",
+     "c": 1,
+     "t": "con",
+     "cap": "RJ45 console, rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "led",
+     "type": "System LED",
+     "x": 17,
+     "y": 27,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "reset",
+     "x": 17,
+     "y": 13,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g2",
+     "x": 25,
+     "y": 11,
+     "w": 5.8,
+     "h": 13.2,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 205,
+     "y": 8.6,
+     "w": 173.0,
+     "h": 26.4,
+     "rows": 2,
+     "cols": 12,
+     "numbering": "odd-top: port 1 top-left, port 2 below it",
+     "pitch": {
+      "x": 14.2,
+      "y": 13.6
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "two LEDs in each jack",
+     "basis": "estimated",
+     "blocks": [
+      {
+       "cols": 6,
+       "x": 205
+      },
+      {
+       "cols": 6,
+       "x": 293
+      }
+     ],
+     "blockW": 85.0,
+     "jack": {
+      "w": 14.0,
+      "h": 12.8
+     }
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 384,
+     "y": 8.6,
+     "w": 14.0,
+     "h": 26.4,
+     "rows": 2,
+     "cols": 1,
+     "numbering": "G25 top, G26 below",
+     "pitch": {
+      "x": 0,
+      "y": 13.6
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "two LEDs in each jack",
+     "basis": "estimated",
+     "jack": {
+      "w": 14.0,
+      "h": 12.8
+     }
+    },
+    {
+     "kind": "sfp",
+     "group": "g1",
+     "x": 403,
+     "y": 10,
+     "w": 31.0,
+     "h": 23.4,
+     "rows": 2,
+     "cols": 2,
+     "numbering": "col-major-top-first: G25 top-left, G26 below, G27 top of the next column, G28 below",
+     "pitch": {
+      "x": 17,
+      "y": 13.6
+     },
+     "tabs": "tab down on top, up on bottom",
+     "portLeds": "none",
+     "basis": "estimated",
+     "cage": "SFP",
+     "jack": {
+      "w": 14.0,
+      "h": 9.8
+     }
+    }
+   ],
+   "description": "Logo, System LED, reset and a USB-A port at the left, model text, two blocks of 12 PoE+ jacks, two stacked copper uplinks, then two columns of SFP slots.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width.",
+    "https://www.cisco.com/c/en/us/support/docs/smb/switches/cisco-350x-series-stackable-managed-switches/smb5260-get-to-know-the-sg350-28p-28-port-gigabit-poe-managed-switch.html"
+   ],
+   "notes": "Console port is on the rear: ghost outline."
+  },
+  "gn-d-link-dgs-3100-24": {
+   "sku": "DGS-3100-24",
+   "finish": {
+    "body": "black",
+    "accent": "black front with a silver swoosh",
+    "notes": ""
+   },
+   "face": {
+    "w": 441,
+    "h": 44,
+    "ears": {
+     "w": 20.8,
+     "note": "screw-on brackets"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "",
+     "c": 24,
+     "t": "rj",
+     "cap": "20x 1 GbE + 4x combo 1 GbE (21-24)",
+     "portCaps": [
+      {
+       "from": 21,
+       "to": 24,
+       "cap": "1 GbE RJ45 (combo with SFP)"
+      }
+     ]
+    },
+    {
+     "id": "g1",
+     "n": "SFP",
+     "c": 4,
+     "t": "sfp",
+     "cap": "4x combo SFP (21-24)"
+    },
+    {
+     "id": "g2",
+     "n": "Console",
+     "c": 1,
+     "t": "con",
+     "cap": "RS-232 console, rear"
+    },
+    {
+     "id": "g3",
+     "n": "Stack",
+     "c": 2,
+     "t": "sfp",
+     "cap": "Stacking ports, rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 28,
+     "y": 31,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 28,
+     "y": 26,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 28,
+     "y": 21,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 28,
+     "y": 16,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 150,
+     "y": 8.6,
+     "w": 179.5,
+     "h": 26.4,
+     "rows": 2,
+     "cols": 12,
+     "numbering": "odd-top: port 1 top-left, port 2 below it",
+     "pitch": {
+      "x": 14.5,
+      "y": 13.6
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "two LEDs in each jack",
+     "basis": "estimated",
+     "blocks": [
+      {
+       "cols": 4,
+       "x": 150
+      },
+      {
+       "cols": 4,
+       "x": 211
+      },
+      {
+       "cols": 4,
+       "x": 272
+      }
+     ],
+     "blockW": 57.5,
+     "jack": {
+      "w": 14.0,
+      "h": 12.8
+     }
+    },
+    {
+     "kind": "sfp",
+     "group": "g1",
+     "x": 345,
+     "y": 10,
+     "w": 30.0,
+     "h": 23.4,
+     "rows": 2,
+     "cols": 2,
+     "numbering": "col-major-top-first",
+     "pitch": {
+      "x": 16,
+      "y": 13.6
+     },
+     "tabs": "tab down on top, up on bottom",
+     "portLeds": "none",
+     "basis": "estimated",
+     "cage": "SFP",
+     "jack": {
+      "w": 14.0,
+      "h": 9.8
+     }
+    },
+    {
+     "kind": "led",
+     "type": "port LED row",
+     "x": 380,
+     "y": 12,
+     "w": 2.2,
+     "h": 2.2,
+     "n": 1,
+     "basis": "estimated"
+    }
+   ],
+   "description": "Logo and status LEDs at the left, three blocks of 8 jacks (21-24 are combo), then a 2 x 2 block of combo SFP slots.",
+   "confidence": "low",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width."
+   ],
+   "notes": "Console and stacking ports on the rear: ghost outlines."
+  },
+  "gn-apc-srt6krmxli": {
+   "sku": "SRT6KRMXLI",
+   "finish": {
+    "body": "black",
+    "accent": "black hex-mesh bezel, LCD panel at the right",
+    "notes": ""
+   },
+   "face": {
+    "w": 432,
+    "h": 174,
+    "ears": {
+     "w": 0,
+     "note": "rack ears come with the rail kit"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "MGMT",
+     "c": 1,
+     "t": "rj",
+     "cap": "Network management card, rear"
+    },
+    {
+     "id": "g1",
+     "n": "Console",
+     "c": 2,
+     "t": "con",
+     "cap": "NMC console and serial port, rear"
+    },
+    {
+     "id": "g2",
+     "n": "USB",
+     "c": 1,
+     "t": "usb",
+     "cap": "USB to server, rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "vent",
+     "type": "hex mesh bezel",
+     "x": 6,
+     "y": 6,
+     "w": 310,
+     "h": 162,
+     "basis": "estimated"
+    },
+    {
+     "kind": "display",
+     "type": "lcm",
+     "x": 344,
+     "y": 84,
+     "w": 60,
+     "h": 44,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "power button (rect)",
+     "x": 366,
+     "y": 134,
+     "w": 16,
+     "h": 5,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "ESC key (rect)",
+     "x": 346,
+     "y": 68,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "up key (rect)",
+     "x": 380,
+     "y": 68,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "OK key (rect)",
+     "x": 346,
+     "y": 57,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "down key (rect)",
+     "x": 380,
+     "y": 57,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    }
+   ],
+   "description": "A hex-mesh bezel over three quarters of the front, then a panel with the power key, LCD and four keys.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width.",
+    "https://www.se.com/uk/en/product/SRT6KRMXLI/"
+   ],
+   "notes": "All data ports are on the rear: ghost outlines. Rack ears come with the rail kit, so the app draws them."
+  },
+  "gn-apc-srt6krmxlt": {
+   "sku": "SRT6KRMXLT",
+   "finish": {
+    "body": "black",
+    "accent": "black hex-mesh bezel, LCD panel at the right",
+    "notes": ""
+   },
+   "face": {
+    "w": 432,
+    "h": 174,
+    "ears": {
+     "w": 0,
+     "note": "rack ears come with the rail kit"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "MGMT",
+     "c": 1,
+     "t": "rj",
+     "cap": "Network management card, rear"
+    },
+    {
+     "id": "g1",
+     "n": "Console",
+     "c": 2,
+     "t": "con",
+     "cap": "NMC console and serial port, rear"
+    },
+    {
+     "id": "g2",
+     "n": "USB",
+     "c": 1,
+     "t": "usb",
+     "cap": "USB to server, rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "vent",
+     "type": "hex mesh bezel",
+     "x": 6,
+     "y": 6,
+     "w": 310,
+     "h": 162,
+     "basis": "estimated"
+    },
+    {
+     "kind": "display",
+     "type": "lcm",
+     "x": 344,
+     "y": 84,
+     "w": 60,
+     "h": 44,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "power button (rect)",
+     "x": 366,
+     "y": 134,
+     "w": 16,
+     "h": 5,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "ESC key (rect)",
+     "x": 346,
+     "y": 68,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "up key (rect)",
+     "x": 380,
+     "y": 68,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "OK key (rect)",
+     "x": 346,
+     "y": 57,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "down key (rect)",
+     "x": 380,
+     "y": 57,
+     "w": 22,
+     "h": 7,
+     "basis": "estimated"
+    }
+   ],
+   "description": "A hex-mesh bezel over three quarters of the front, then a panel with the power key, LCD and four keys.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width.",
+    "https://www.se.com/uk/en/product/SRT6KRMXLI/"
+   ],
+   "notes": "All data ports are on the rear: ghost outlines. Rack ears come with the rail kit, so the app draws them."
+  },
+  "gn-hpe-msl2024": {
+   "sku": "MSL2024",
+   "finish": {
+    "body": "grey",
+    "accent": "mid-grey plastic bezel",
+    "notes": ""
+   },
+   "face": {
+    "w": 440,
+    "h": 87,
+    "ears": {
+     "w": 20,
+     "note": "bezel ears fixed to the rails"
+    },
+    "faceSide": "front",
+    "basis": "published"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "MGMT",
+     "c": 1,
+     "t": "rj",
+     "cap": "Ethernet management, rear"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "bays",
+     "type": "magazine drawer with a handle recess",
+     "bayW": 117,
+     "bayH": 40,
+     "items": [
+      {
+       "x": 1,
+       "y": 44
+      },
+      {
+       "x": 1,
+       "y": 2
+      }
+     ],
+     "basis": "estimated"
+    },
+    {
+     "kind": "bays",
+     "type": "magazine drawer with a handle recess",
+     "bayW": 118,
+     "bayH": 82,
+     "items": [
+      {
+       "x": 321,
+       "y": 2
+      }
+     ],
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 6.0,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 12.2,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 18.4,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 24.6,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 30.8,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 37.0,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 43.2,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 49.4,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 55.6,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 61.800000000000004,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 68.0,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 126,
+     "y": 74.2,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 6.0,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 12.2,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 18.4,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 24.6,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 30.8,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 37.0,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 43.2,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 49.4,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 55.6,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 61.800000000000004,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 68.0,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "vent",
+     "x": 283,
+     "y": 74.2,
+     "w": 30,
+     "h": 2.6,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "power button (round)",
+     "x": 168,
+     "y": 52,
+     "w": 11,
+     "h": 11,
+     "basis": "estimated"
+    },
+    {
+     "kind": "display",
+     "type": "lcm",
+     "x": 189,
+     "y": 50,
+     "w": 61,
+     "h": 15,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "Ready, Clean, Attention, Error",
+     "x": 190,
+     "y": 72,
+     "w": 60,
+     "h": 2.4,
+     "n": 4,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "Cancel key (rect)",
+     "x": 255,
+     "y": 59,
+     "w": 8,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "Enter key (rect)",
+     "x": 266,
+     "y": 59,
+     "w": 8,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "Previous key (rect)",
+     "x": 255,
+     "y": 48,
+     "w": 8,
+     "h": 7,
+     "basis": "estimated"
+    },
+    {
+     "kind": "button",
+     "type": "Next key (rect)",
+     "x": 266,
+     "y": 48,
+     "w": 8,
+     "h": 7,
+     "basis": "estimated"
+    }
+   ],
+   "description": "Two left magazine drawers, the operator panel (power button, LCD, four LEDs, four keys) between two louvred vents, and the right magazine drawer.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width.",
+    "https://www.shi.com/product/49623153/HPE-StoreEver-MSL2024"
+   ],
+   "notes": "Management port on the rear: ghost outline."
+  },
+  "mr-mx84-hw": {
+   "sku": "MX84-HW",
+   "finish": {
+    "body": "silver",
+    "accent": "light silver-grey front",
+    "notes": ""
+   },
+   "face": {
+    "w": 440,
+    "h": 44,
+    "ears": {
+     "w": 21,
+     "note": "integrated mounting tabs"
+    },
+    "faceSide": "front",
+    "basis": "estimated"
+   },
+   "groups": [
+    {
+     "id": "g0",
+     "n": "USB",
+     "c": 1,
+     "t": "usb",
+     "cap": "USB (cellular modem failover)"
+    },
+    {
+     "id": "g1",
+     "n": "MGMT",
+     "c": 1,
+     "t": "rj",
+     "cap": "1 GbE management"
+    },
+    {
+     "id": "g2",
+     "n": "WAN",
+     "c": 2,
+     "t": "rj",
+     "cap": "2x 1 GbE WAN (Internet 1-2)"
+    },
+    {
+     "id": "g3",
+     "n": "LAN",
+     "c": 8,
+     "t": "rj",
+     "cap": "8x 1 GbE LAN (3-10)"
+    },
+    {
+     "id": "g4",
+     "n": "LAN",
+     "c": 2,
+     "t": "sfp",
+     "cap": "2x 1G SFP LAN (11-12)"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 16,
+     "y": 22,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 25,
+     "y": 22,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "led",
+     "type": "status LED",
+     "x": 34,
+     "y": 22,
+     "w": 2.2,
+     "h": 2.2,
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g0",
+     "x": 131,
+     "y": 13,
+     "w": 13.2,
+     "h": 5.8,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g1",
+     "x": 159,
+     "y": 12,
+     "w": 14.5,
+     "h": 13.5,
+     "rows": 1,
+     "cols": 1,
+     "tabs": "latch up",
+     "portLeds": "none",
+     "basis": "estimated"
+    },
+    {
+     "kind": "ports",
+     "group": "g2",
+     "x": 179,
+     "y": 8.5,
+     "w": 15,
+     "h": 27.5,
+     "rows": 2,
+     "cols": 1,
+     "numbering": "Internet 1 top, 2 below",
+     "pitch": {
+      "x": 0,
+      "y": 14
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "two LEDs in each jack",
+     "basis": "estimated",
+     "jack": {
+      "w": 15,
+      "h": 13.5
+     }
+    },
+    {
+     "kind": "ports",
+     "group": "g3",
+     "x": 204,
+     "y": 8.5,
+     "w": 89.4,
+     "h": 27.5,
+     "rows": 2,
+     "cols": 4,
+     "numbering": "odd-top: 3 top-left, 4 below it",
+     "pitch": {
+      "x": 24.8,
+      "y": 14
+     },
+     "tabs": "latch up on the top row, down on the bottom row",
+     "portLeds": "two LEDs in each jack",
+     "basis": "estimated",
+     "jack": {
+      "w": 15,
+      "h": 13.5
+     }
+    },
+    {
+     "kind": "sfp",
+     "group": "g4",
+     "x": 298,
+     "y": 10,
+     "w": 14,
+     "h": 23.4,
+     "rows": 2,
+     "cols": 1,
+     "numbering": "11 top, 12 below",
+     "pitch": {
+      "x": 0,
+      "y": 13.6
+     },
+     "tabs": "tab down on top, up on bottom",
+     "portLeds": "none",
+     "basis": "estimated",
+     "cage": "SFP",
+     "jack": {
+      "w": 14,
+      "h": 9.8
+     }
+    }
+   ],
+   "description": "Power and HA LEDs at the left, then USB, a management jack, five columns of two jacks (Internet 1-2, then 3-10) and two stacked SFP slots.",
+   "confidence": "medium",
+   "sources": [
+    "Layout read from the user's product photos (not stored) and scaled to the published face width.",
+    "https://documentation.meraki.com/SASE_and_SD-WAN/MX/Install_and_Get_Started/Installation_Guides/MX84_Installation_Guide"
+   ],
+   "notes": ""
   }
  }
 }

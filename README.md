@@ -118,7 +118,9 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
 
 UniFi kit is drawn to look like the real unit, in the front, rear and 3D views: the right finish (silver, white or
 black), the ports where they really sit and in the real numbering order, SFP cages, touchscreens, LED strips, drive
-bays and UPS panels. About 110 UniFi models have their own drawing; everything else keeps the plain drawing.
+bays and UPS panels. About 110 UniFi models have their own drawing, and so do the Cisco Catalyst 2960-S (24 and
+48 port), SF300-24P and SG350-28P, Meraki MX84, D-Link DGS-3100-24, APC Smart-UPS SRT 6 kVA and HPE MSL2024 tape
+library; everything else keeps the plain drawing.
 
 - The drawings come from Ubiquiti's published sizes and descriptions, not CAD files, so they're close but not exact.
 - The ports you click, the ends of the leads and the 3D view all use the same positions.

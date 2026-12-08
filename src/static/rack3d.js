@@ -170,6 +170,7 @@ function reliefOf(u, w, h) {
       const x = X(e.x), y = Y(e.y), ew = e.w * k, eh = e.h * k;
       if (e.k === 'port') {
         if (e.kind === 'rj') rj(x, y, ew, eh, e.tab);
+        else if (e.kind === 'usb' || e.kind === 'mini') hole(x + ew * 0.06, y + eh * 0.1, ew * 0.88, eh * 0.8, 'usb', 8);
         else if (!used.has(e.i)) {                        // an empty cage (a module in it stays painted)
           const side = e.tab === 'left', ix = (side ? 1.2 : 0.95) * k, iy = (side ? 0.95 : 1.15) * k;
           hole(x + ix, y + iy, ew - 2 * ix, eh - 2 * iy, 'sfp', e.kind === 'qsfp' ? 26 : 22);
@@ -375,7 +376,7 @@ function paintLabel(g, text, w, h, s, obs) {
     let fs = fs0, pw = measure(text, fs);
     const ph = fs * 1.5, y = (h - ph) / 2, gaps = gapsIn(tiers[2], y, y + ph);
     let gap = gaps.find(([a, b]) => b - a >= pw) || gaps.sort((x, z) => (z[1] - z[0]) - (x[1] - x[0]))[0];
-    if (!gap || gap[1] - gap[0] < pw * 0.5) gap = [left, w - margin];
+    if (!gap || gap[1] - gap[0] < 12) gap = [left, w - margin];   // a narrow gap and a shortened name beat covering ports
     const room = gap[1] - gap[0];
     if (pw > room) { fs = Math.max(Math.min(3, fs), fs * room / pw); pw = measure(text, fs); }
     while (pw > room && text.length > 2) { text = text.slice(0, -2) + '…'; pw = measure(text, fs); }
@@ -508,7 +509,7 @@ export function mount(el, bridge, opts = {}) {
     edge: { keep: line(0x000000, 0.55), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN) },
   };
   // Bodies in the kit's own finish (faces.js), and the relief: cavity walls, lenses, glass, buttons.
-  const FIN = { silver: std(0xb7bdc4, 0.62, 0.36), white: std(0xe6e8eb, 0.04, 0.5), black: std(0x26292d, 0.35, 0.48), darkgrey: std(0x4b5056, 0.45, 0.44) };
+  const FIN = { silver: std(0xb7bdc4, 0.62, 0.36), white: std(0xe6e8eb, 0.04, 0.5), black: std(0x26292d, 0.35, 0.48), darkgrey: std(0x4b5056, 0.45, 0.44), grey: std(0x787c80, 0.15, 0.62) };
   const R = {
     none: new THREE.MeshBasicMaterial({ visible: false }),
     plastic: std(0x111316, 0.05, 0.85, { side: THREE.BackSide }),

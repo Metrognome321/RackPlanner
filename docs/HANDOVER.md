@@ -233,6 +233,10 @@ It's a web app for planning an existing comms rack at PG International and fitti
   depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
 - **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
   come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
+- **Non-UniFi faces (2.6.4):** build_faces.py takes any catalogue id. Ports of group t `usb`/`mini` get face kind
+  `usb`/`mini` (drawn as USB sockets, 3D USB holes, `portGeo` no longer calls them SFP); t `con` is an RJ45. New
+  finish `grey` (MSL2024). `bays` items with 'handle' in the type are drawers with a long recessed handle. The 3D label
+  now takes the widest free gap of 12 mm or more (shrinking/shortening the name) before ever spanning the face.
 - **3D relief (2.6.3):** `reliefOf()` in rack3d.js reads the same face elements faces.js paints (or the generic
   port boxes) and returns holes, proud parts and ear widths. Holes are punched out of the face texture with an
   `alphaMap` (alphaTest 0.5) and backed by cavity boxes drawn BackSide, so they vanish in X-ray from outside; walls

@@ -41,6 +41,8 @@ SKIP = {
 RJ = (14.5, 13.5)
 SFP = (14.0, 9.8)
 QSFP = (18.5, 9.0)
+USB = (13.2, 5.8)
+MINI = (7.6, 3.6)
 
 LAYER = {'frame': 0, 'door': 1, 'bay': 2, 'vent': 2, 'brush': 2, 'screen': 3, 'slot': 4, 'usb': 4,
          'console': 4, 'jack': 4, 'power': 4, 'outlet': 4, 'button': 4, 'led': 5, 'ledbar': 5,
@@ -174,7 +176,7 @@ def merged(mid, m, fams):
 
 def finish_name(finish):
     body = (finish.get('body') or '').lower()
-    if body in ('silver', 'white', 'black'):
+    if body in ('silver', 'white', 'black', 'grey', 'darkgrey'):
         return body
     t = text_of(finish.get('accent'), finish.get('notes'))
     if 'white' in t and 'silver' not in t:
@@ -197,8 +199,10 @@ def size_of(d, default):
 def port_kind(group, e):
     t = text_of(group.get('n'), group.get('cap'), e.get('type'),
                 e.get('cage') if isinstance(e.get('cage'), str) else '')
-    if group.get('t') == 'rj':
+    if group.get('t') in ('rj', 'con'):   # an RJ45 console looks like any other jack
         return 'rj'
+    if group.get('t') in ('usb', 'mini'):  # USB-A, or a mini-USB console (2.6.4)
+        return group['t']
     if 'qsfp' in t:
         return 'qsfp'
     return 'sfp'
@@ -277,7 +281,7 @@ def cells_for(e, group, remaining):
         col_x = None
     if row_y and len(row_y) != rows:
         row_y = None
-    dflt = RJ if kind == 'rj' else (QSFP if kind == 'qsfp' else SFP)
+    dflt = RJ if kind == 'rj' else (QSFP if kind == 'qsfp' else USB if kind == 'usb' else MINI if kind == 'mini' else SFP)
     jack = e.get('jack') if isinstance(e.get('jack'), dict) else None
     cage = e.get('cage') if isinstance(e.get('cage'), dict) else None
     cw, ch = size_of(cage or jack, dflt)
@@ -666,10 +670,11 @@ def build_face(mid, m, fams, item):
             bw, bh = num(e.get('bayW')), num(e.get('bayH'))
             led = 1 if e.get('bayLeds') or 'led' in t else None
             door = 1 if 'door' in t else None
+            handle = 1 if 'handle' in t and not door else None   # a drawer with a long recessed handle (2.6.4)
             items = e.get('items') if isinstance(e.get('items'), list) else None
             if items and bw and bh:
                 for it in items:
-                    add('bay', [num(it.get('x')), num(it.get('y')), bw, bh], led=led, door=door)
+                    add('bay', [num(it.get('x')), num(it.get('y')), bw, bh], led=led, door=door, handle=handle)
             elif b and bw and bh:
                 grid = e.get('grid') if isinstance(e.get('grid'), dict) else {}
                 rows = int(num(grid.get('rows'), 1) or 1)
@@ -803,7 +808,8 @@ def build_face(mid, m, fams, item):
             occ = [[e['x'], e['y'], e['w'], e['h']] for e in els if e['k'] != 'text']
             pocc = [[e['x'], e['y'], e['w'], e['h']] for e in els if e['k'] in ('port', 'frame')]
             spot = find_spot(size, target, occ, fw, fh, pocc) or [min(max(target[0], 0), fw - size[0]), min(max(target[1], 0), fh - size[1]), size[0], size[1]]
-            kind = 'rj' if g['t'] == 'rj' else ('qsfp' if 'qsfp' in text_of(g.get('n'), rgroups.get(g['id'], {}).get('cap')) else 'sfp')
+            kind = ('rj' if g['t'] in ('rj', 'con') else g['t'] if g['t'] in ('usb', 'mini') else
+                    'qsfp' if 'qsfp' in text_of(g.get('n'), rgroups.get(g['id'], {}).get('cap')) else 'sfp')
             e = add('port', spot, i=offsets[g['id']] + j, kind=kind, tab='up' if kind == 'rj' else 'down', rear=1)
             if e:
                 port_els.append(e)
@@ -837,7 +843,8 @@ RENDERER = r'''
     silver: {g: ['#d3d7dc', '#b8bec5', '#9aa1a9'], edge: '#5d636b', hi: 'rgba(255,255,255,.55)', ink: '#3a4048', brush: 'rgba(255,255,255,.10)', brush2: 'rgba(40,46,54,.07)'},
     white: {g: ['#f2f3f4', '#e2e4e7', '#c9cdd2'], edge: '#8c9299', hi: 'rgba(255,255,255,.8)', ink: '#5a6068', brush: null},
     black: {g: ['#33373c', '#24272b', '#17191c'], edge: '#0b0c0e', hi: 'rgba(255,255,255,.12)', ink: '#aeb5bd', brush: 'rgba(255,255,255,.035)', brush2: null},
-    darkgrey: {g: ['#61666d', '#4b5056', '#363a3f'], edge: '#1d2024', hi: 'rgba(255,255,255,.18)', ink: '#c3c9cf', brush: 'rgba(255,255,255,.04)', brush2: null}
+    darkgrey: {g: ['#61666d', '#4b5056', '#363a3f'], edge: '#1d2024', hi: 'rgba(255,255,255,.18)', ink: '#c3c9cf', brush: 'rgba(255,255,255,.04)', brush2: null},
+    grey: {g: ['#8d9195', '#787c80', '#63676b'], edge: '#3b3e42', hi: 'rgba(255,255,255,.28)', ink: '#1f2226', brush: null, brush2: null}
   };
   var CYAN = '#3ad1ff', AMBER = '#ffb347';
   var uid = 0;
@@ -1106,8 +1113,9 @@ RENDERER = r'''
 
   function vent(P, e, spec) {
     if (e.pat === 'perf') {
-      P.rect(e.x, e.y, e.w, e.h, {fill: dark(spec) ? '#1a1c1f' : 'rgba(30,34,40,.18)', r: 0.6});
-      P.dots(e.x, e.y, e.w, e.h, 2.2, 0.62, '#0a0b0d');
+      // on a dark face the mesh is lighter than its holes, so it still reads (an APC bezel, 2.6.4)
+      P.rect(e.x, e.y, e.w, e.h, {fill: dark(spec) ? '#33373c' : 'rgba(30,34,40,.18)', r: 0.6});
+      P.dots(e.x, e.y, e.w, e.h, 2.2, dark(spec) ? 0.8 : 0.62, dark(spec) ? '#060708' : '#0a0b0d');
       return;
     }
     P.rect(e.x, e.y, e.w, e.h, {fill: '#0c0e11', r: Math.min(e.h / 2, 0.7), op: 0.9});
@@ -1116,6 +1124,14 @@ RENDERER = r'''
 
   function bay(P, e, spec) {
     var x = e.x, y = e.y, w = e.w, h = e.h;
+    if (e.handle) {   // a drawer: its outline, a soft top light and a long recessed handle across the middle
+      var f = FIN[spec.finish] || FIN.silver;
+      P.rect(x, y, w, h, {fill: {stops: [f.g[0], f.g[2]]}, stroke: f.edge, sw: 0.6, r: 1});
+      P.rect(x + 0.8, y + h - 1.4, w - 1.6, 0.6, {fill: f.hi});
+      var hw = w * 0.72, hh = Math.min(10, h * 0.28), hx = x + (w - hw) / 2, hy = y + h / 2 - hh / 2;
+      P.rect(hx, hy, hw, hh, {fill: {stops: ['#2a2d31', '#45494e']}, stroke: f.edge, sw: 0.4, r: hh / 2.5});
+      return;
+    }
     if (e.door) {
       P.rect(x, y, w, h, {fill: 'none', stroke: dark(spec) ? '#0e1012' : '#7e858d', sw: 0.35, r: 0.8});
       P.rect(x + w - 6, y + h / 2 - 3, 2.2, 6, {fill: dark(spec) ? '#0e1012' : '#8b929a', r: 0.6});
@@ -1258,6 +1274,7 @@ RENDERER = r'''
           var st = {used: !!used[e.i], poeOff: !!poeOff[e.i]};
           if (e.rear) { /* on the back panel: drawn in the view from behind (2.6) */ }
           else if (e.kind === 'rj') jack(P, e, st, spec);
+          else if (e.kind === 'usb' || e.kind === 'mini') usb(P, e);
           else cage(P, e, st, spec);
           if (state.hot != null && state.hot === e.i) hotEl = e;
           break;
@@ -1374,7 +1391,7 @@ RENDERER = r'''
 API_DOC = '''//
 // RACK_FACES[catalogId] = {fw, fh, ear, finish, eth?, np?, lab?, els}
 //   fw, fh   face width and height in mm, without removable ears; ear = ear width in mm, or 0
-//   finish   'silver' | 'white' | 'black' | 'darkgrey'   (no accent colour is given)
+//   finish   'silver' | 'white' | 'black' | 'darkgrey' | 'grey'   (no accent colour is given)
 //   eth      1 when the jacks have Etherlighting (a lit surround on used ports)
 //   np       the catalogue's port count
 //   lab      {x, y, w, h}: a clear box for state.label (absent when the face has no room)

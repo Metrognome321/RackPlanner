@@ -1201,7 +1201,7 @@ function portGeo(d,p){
     const e=t.face&&t.face.els.find(e=>e.k==='brush');if(e){const b=faceBox(d);x0=b.x0+e.x*b.s;x1=x0+e.w*b.s;y0=b.y0+e.y*b.s;y1=y0+e.h*b.s}
     const w=(x1-x0)/BRUSHN;return {x:x0+p*w,w,y0,y1,brush:1}}
   if(t.face){const b=faceBox(d),r=t.fports[p];if(!r)return null;// from the drawn front panel
-    return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind!=='rj',rear:!!r.rear,back:r.rear?1:0}}
+    return {x:b.x0+r.x*b.s,w:r.w*b.s,y0:b.y0+r.y*b.s,y1:b.y0+(r.y+r.h)*b.s,sfp:r.kind==='sfp'||r.kind==='qsfp',rear:!!r.rear,back:r.rear?1:0}}
   if(t.draw==='patch'){const row=Math.floor(p/24),i=p%24,g=Math.floor(i/6),q=i%6,base=(t.h-1-row)*MMU;return {x:(t.w===10?68:125)+g*82+q*12.6,w:10,y0:base+MMU*.2,y1:base+MMU*.8}}
   if(t.draw==='switch'){if(p<48){const c=Math.floor(p/2),top=p%2===0;return {x:150+c*10.4,w:8.6,y0:MMU*(top?.53:.17),y1:MMU*(top?.83:.47)}}return {x:404+(p-48)*10.6,w:9,y0:MMU*.3,y1:MMU*.7}}
   if(t.draw==='mx'){if(p<8)return {x:280+p*13,w:11,y0:MMU*.25,y1:MMU*.75};return {x:392+(p-8)*14,w:12,y0:MMU*.3,y1:MMU*.7}}

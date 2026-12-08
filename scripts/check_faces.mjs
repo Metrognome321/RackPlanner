@@ -19,7 +19,7 @@ const SOURCE = path.join(HERE, 'faces_source.json');
 
 const KINDS = new Set(['port', 'screen', 'led', 'ledbar', 'logo', 'vent', 'bay', 'button', 'console', 'usb',
   'outlet', 'frame', 'text', 'jack', 'slot', 'power', 'brush', 'door', 'tag', 'rocker']);
-const FINISHES = new Set(['silver', 'white', 'black', 'darkgrey']);
+const FINISHES = new Set(['silver', 'white', 'black', 'darkgrey', 'grey']);
 const EPS = 1e-6;
 
 const fails = [];
@@ -150,7 +150,7 @@ for (const [id, spec] of Object.entries(FACESET)) {
       if (!Number.isInteger(e.i) || e.i < 0 || e.i >= n) { fail(id, `port index ${e.i} not in 0..${n - 1}`); continue; }
       if (seen.has(e.i)) fail(id, `port ${e.i} appears twice`);
       seen.set(e.i, e);
-      const want = types[e.i] === 'rj' ? ['rj'] : ['sfp', 'qsfp'];
+      const want = types[e.i] === 'rj' || types[e.i] === 'con' ? ['rj'] : types[e.i] === 'usb' || types[e.i] === 'mini' ? [types[e.i]] : ['sfp', 'qsfp'];
       if (!want.includes(e.kind)) fail(id, `port ${e.i} is ${e.kind} but its group is ${types[e.i]}`);
       if (!['up', 'down', 'left'].includes(e.tab)) fail(id, `port ${e.i} tab ${e.tab}`);
     }
@@ -198,7 +198,7 @@ for (const [id, spec] of Object.entries(FACESET)) {
   // ports() agrees with the elements
   const list = API.ports(spec);
   if (!Array.isArray(list) || list.length !== n) fail(id, `ports() gave ${list && list.length} ports, catalogue has ${n}`);
-  else if (list.some((p, k) => p.i !== k || !['rj', 'sfp', 'qsfp'].includes(p.kind))) fail(id, 'ports() is not sorted 0..n-1 with kinds');
+  else if (list.some((p, k) => p.i !== k || !['rj', 'sfp', 'qsfp', 'usb', 'mini'].includes(p.kind))) fail(id, 'ports() is not sorted 0..n-1 with kinds');
 
   // svg() for an idle face and a busy one
   const busy = { used: [...Array(n).keys()].filter((i) => i % 3 === 0), hot: n ? n - 1 : null, poeOff: [1, 4], label: 'Core <switch> & "test"' };
