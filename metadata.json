@@ -1,6 +1,0 @@
-{
-  "name": "Comms Rack Planner",
-  "description": "Shared web UI for planning comms racks, cabling, power, and 3D layouts.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
