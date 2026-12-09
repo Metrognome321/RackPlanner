@@ -1,0 +1,75 @@
+{
+ "note": "2.6.4 research: Cisco SG350-28P and HPE StoreEver MSL2024, from the user's photos plus published sizes. Frozen; hand fixes go in catalog_overrides.json.",
+ "devices": [
+  {
+   "vendor": "Cisco",
+   "model": "Cisco SG350-28P 28-port Gigabit PoE Managed Switch",
+   "sku": "SG350-28P-K9",
+   "category": "switch",
+   "family": "Cisco 350 Series Managed",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 440,
+   "depthMm": 257,
+   "heightMm": 44.45,
+   "mountOptions": "1U 19in with the supplied screw-on rack brackets; also desktop or wall.",
+   "ports": [
+    {
+     "count": 24,
+     "kind": "rj45",
+     "label": "1-24 10/100/1000 PoE+"
+    },
+    {
+     "count": 2,
+     "kind": "rj45",
+     "label": "G25-G26 Gigabit copper (combo with SFP G25-G26)"
+    },
+    {
+     "count": 4,
+     "kind": "sfp",
+     "label": "G25-G26 combo SFP and G27-G28 SFP"
+    },
+    {
+     "count": 1,
+     "kind": "usb-a",
+     "label": "USB Type A (file transfer)",
+     "at": "fl"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "RJ45 console, rear",
+     "at": "rr"
+    }
+   ],
+   "poeBudgetW": 195,
+   "confidence": "medium",
+   "notes": "Front, left to right: System LED and reset pinhole with a USB-A port, model text, two blocks of 12 PoE+ jacks (6 columns x 2 rows, odd numbers on top), two stacked copper uplinks (G25/G26), then two columns of SFP cages (G25/G26 combo, G27/G28). Black front, silver cover. 3.83 kg. PoE budget 195 W (some Cisco pages say 185 W).",
+   "sourceUrl": "https://www.cisco.com/c/en/us/support/docs/smb/switches/cisco-350x-series-stackable-managed-switches/smb5260-get-to-know-the-sg350-28p-28-port-gigabit-poe-managed-switch.html"
+  },
+  {
+   "vendor": "HPE",
+   "model": "HPE StoreEver MSL2024 Tape Library",
+   "sku": "MSL2024",
+   "category": "server",
+   "family": "HPE StoreEver MSL",
+   "mount": "19in",
+   "heightU": 2,
+   "widthMm": 480,
+   "depthMm": 806,
+   "heightMm": 87,
+   "mountOptions": "2U 19in on the supplied rail kit; front ears screw to the rails. Also a desktop/tabletop version.",
+   "ports": [
+    {
+     "count": 1,
+     "kind": "rj45",
+     "label": "Ethernet management (remote management interface), rear",
+     "at": "rl"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Front, left to right: rack ear, two left magazine drawers (12 slots, one with the mail slot), the operator panel (power button, LCD, Ready/Clean/Attention/Error LEDs, Cancel/Enter/Previous/Next keys) between two vent columns, the right magazine drawer (12 slots), rack ear. Grey plastic bezel. 14.9 kg without drives. Drive host ports (SAS or Fibre Channel) are on the half-height LTO drive at the rear.",
+   "sourceUrl": "https://www.shi.com/product/49623153/HPE-StoreEver-MSL2024"
+  }
+ ]
+}

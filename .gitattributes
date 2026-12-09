@@ -1,0 +1,2 @@
+# Third-party files stay exactly as shipped (no line-ending changes)
+src/static/vendor/** -text

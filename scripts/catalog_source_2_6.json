@@ -1,0 +1,603 @@
+{
+ "note": "2.6 research: Meraki MX84, D-Link DGS-3100-24, Cisco SF300-24P, Catalyst 2960-S, APC SRT 6 kVA and battery pack, cable tidy plates. Frozen; hand fixes go in catalog_overrides.json.",
+ "devices": [
+  {
+   "vendor": "Cisco Meraki",
+   "model": "Meraki MX84",
+   "sku": "MX84-HW",
+   "category": "firewall",
+   "family": "Meraki MX",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 483,
+   "depthMm": 254,
+   "heightMm": 44,
+   "mountOptions": "1U 19in with front-panel rack mounts; four rack screws/nuts in the box, extra screws for optional rear brackets. Body about 440 mm wide (estimated).",
+   "ports": [
+    {
+     "count": 1,
+     "kind": "usb-a",
+     "label": "USB 2.0 (3G/4G modem failover)"
+    },
+    {
+     "count": 1,
+     "kind": "rj45",
+     "label": "Management"
+    },
+    {
+     "count": 2,
+     "kind": "rj45",
+     "label": "Internet 1-2 1G"
+    },
+    {
+     "count": 8,
+     "kind": "rj45",
+     "label": "LAN 3-10 1G"
+    },
+    {
+     "count": 2,
+     "kind": "sfp",
+     "label": "LAN 11-12 1G SFP"
+    }
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 32,
+   "confidence": "medium",
+   "notes": "Counts published (datasheet: 2x GbE RJ45 WAN, 8x GbE RJ45 LAN, 2x GbE SFP, dedicated management port, USB for cellular failover; no PoE). Port names Internet 1, Internet 2, Port 3-10 RJ45, Port 11-12 SFP from the NetBox device-type library. 4.1 kg, internal 100-240 V supply (IEC C14 inlet at the rear), 26 W idle / 32 W max. Reset button and serial label on the rear panel. End of sale. Front placement of USB/Management is estimated.",
+   "sourceUrl": "https://documentation.meraki.com/MX/MX_Overviews_and_Specifications/MX84_Datasheet"
+  },
+  {
+   "vendor": "D-Link",
+   "model": "DGS-3100-24 xStack Gigabit L2 Stackable Managed Switch",
+   "sku": "DGS-3100-24",
+   "category": "switch",
+   "family": "D-Link xStack DGS-3100",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 441,
+   "depthMm": 309,
+   "heightMm": 44,
+   "mountOptions": "1U 19in with the supplied screw-on rack brackets (about 20.8 mm each side). Desktop with rubber feet also possible.",
+   "ports": [
+    {
+     "count": 24,
+     "kind": "rj45",
+     "label": "1-24 10/100/1000 (21-24 combo with SFP)"
+    },
+    {
+     "count": 4,
+     "kind": "sfp",
+     "label": "21F-24F combo SFP (mini-GBIC)"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "RS-232 console (DB-9 female), rear",
+     "at": "rr"
+    },
+    {
+     "count": 2,
+     "kind": "stack",
+     "label": "Stacking 5G HDMI (SIO1/SIO2), rear",
+     "at": "rl"
+    }
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 60,
+   "confidence": "medium",
+   "notes": "From the D-Link DGS-3100 Series Hardware Installation Guide V3.0: 24x 10/100/1000 + 4 mini-GBIC combo ports on the front; rear has the external RPS connector (DPS-200), AC inlet and RS-232 console (female DB-9, DTE); two HDMI stacking ports 'on the back', 5 Gbps full duplex each, ring or chain, up to 6 units. 2 fans (40x40x10) on the right side panel, vents on the left side. 441 x 309 x 44 mm, 3.8 kg, 60 W. The combo SFPs share ports 21-24 with the RJ45s (only one of each pair works). Front LEDs: Power, Console, RPS, Fan Err, Master, a 7-segment Stacking ID display, SIO1/SIO2 stack-link LEDs, and one Link/Act/Speed LED per port. End of life.",
+   "sourceUrl": "https://ftp.dlink.de/dgs/dgs-3100/documentation/dgs-3100_man_reva_HW_Manual_en.pdf"
+  },
+  {
+   "vendor": "Cisco",
+   "model": "Small Business SF300-24P 24-port 10/100 PoE Managed Switch",
+   "sku": "SRW224G4P-K9",
+   "category": "switch",
+   "family": "Cisco Small Business 300",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 440,
+   "depthMm": 257,
+   "heightMm": 44,
+   "mountOptions": "1U 19in with the supplied rackmount kit (screw-on ears, about 21 mm each side). Desktop also possible. Side panels must stay clear (side airflow).",
+   "ports": [
+    {
+     "count": 24,
+     "kind": "rj45",
+     "label": "FE 1-24 10/100 PoE (802.3af)"
+    },
+    {
+     "count": 4,
+     "kind": "rj45",
+     "label": "GE G1-G4 10/100/1000 (G1-G2 combo)"
+    },
+    {
+     "count": 2,
+     "kind": "sfp",
+     "label": "G1-G2 combo mini-GBIC SFP"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "RS-232 console (DB-9), rear",
+     "at": "rr"
+    }
+   ],
+   "poeBudgetW": 180,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Quick Start Guide (78-19252-01): ports, LEDs and a pinhole reset button on the front; power inlet and serial console port on the back; each RJ45 has its Link/Act LED on its left and PoE/speed LED on its right; miniGBIC slots are combo ports shared with the adjacent RJ45. PoE 180 W total, up to 15.4 W per port (802.3af) on FE 1-24. Which two gigabit ports are combo (assumed G1-G2), the depth (257 mm) and the DB-9 console type are from memory, not confirmed by a source found today. Max power draw not found (0 = unknown). End of life; Cisco has removed the datasheet.",
+   "sourceUrl": "https://www.cisco.com/en/US/docs/switches/lan/csbms/sf30x_sg30x/quick_start/guide/78-19252-01.pdf"
+  },
+  {
+   "vendor": "Cisco",
+   "model": "Catalyst 2960S-24PS-L",
+   "sku": "WS-C2960S-24PS-L",
+   "category": "switch",
+   "family": "Cisco Catalyst 2960-S",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 445,
+   "depthMm": 386,
+   "heightMm": 44.5,
+   "mountOptions": "1U 19in with the supplied screw-on rack brackets (front or mid mount; about 18.8 mm per side). Wall or shelf mount also documented.",
+   "ports": [
+    {
+     "count": 24,
+     "kind": "rj45",
+     "label": "Gi1/0/1-24 10/100/1000 PoE+"
+    },
+    {
+     "count": 4,
+     "kind": "sfp",
+     "label": "Gi1/0/25-28 1G SFP"
+    },
+    {
+     "count": 1,
+     "kind": "usb-a",
+     "label": "USB Type A (flash)"
+    },
+    {
+     "count": 1,
+     "kind": "console-mini-usb",
+     "label": "USB mini-B console (5-pin)"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "RJ45 console"
+    },
+    {
+     "count": 1,
+     "kind": "rj45",
+     "label": "Ethernet management (Fa0, 10/100)"
+    },
+    {
+     "count": 2,
+     "kind": "stack",
+     "label": "FlexStack ports (optional C2960S-STACK module), rear",
+     "at": "rl"
+    }
+   ],
+   "poeBudgetW": 370,
+   "maxPowerW": 449,
+   "confidence": "high",
+   "notes": "Cisco HIG OL-19732-04 and datasheet c78-726680: 24 PoE+ ports, 370 W (all 24 at 15.4 W or 12 at 30 W), 4 SFP slots, LAN Base, FlexStack-capable. Front callouts left to right: Mode button + LEDs, ports, SFP slots, USB Type A, USB mini-B console, RJ45 console, Ethernet management. Port 1 top, port 2 below it. Rear: FlexStack module slot (blank cover unless the optional module with 2 stack ports is fitted; up to 4 switches, 20 Gbps), fan exhaust, RPS 2300 connector (with cover), AC inlet (100-240 V, 5-2 A). 445 x 386 x 44.5 mm, 5.66 kg, 84 W without PoE load. The USB console takes priority over the RJ45 console when both are connected.",
+   "sourceUrl": "https://cisco.com/c/en/us/products/collateral/switches/catalyst-2960-s-series-switches/data_sheet_c78-726680.html"
+  },
+  {
+   "vendor": "Cisco",
+   "model": "Catalyst 2960S-48FPS-L",
+   "sku": "WS-C2960S-48FPS-L",
+   "category": "switch",
+   "family": "Cisco Catalyst 2960-S",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 445,
+   "depthMm": 386,
+   "heightMm": 44.5,
+   "mountOptions": "1U 19in with the supplied screw-on rack brackets (about 18.8 mm per side).",
+   "ports": [
+    {
+     "count": 48,
+     "kind": "rj45",
+     "label": "Gi1/0/1-48 10/100/1000 PoE+"
+    },
+    {
+     "count": 4,
+     "kind": "sfp",
+     "label": "Gi1/0/49-52 1G SFP"
+    },
+    {
+     "count": 1,
+     "kind": "usb-a",
+     "label": "USB Type A (flash)"
+    },
+    {
+     "count": 1,
+     "kind": "console-mini-usb",
+     "label": "USB mini-B console (5-pin)"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "RJ45 console"
+    },
+    {
+     "count": 1,
+     "kind": "rj45",
+     "label": "Ethernet management (Fa0, 10/100)"
+    },
+    {
+     "count": 2,
+     "kind": "stack",
+     "label": "FlexStack ports (optional C2960S-STACK module), rear",
+     "at": "rl"
+    }
+   ],
+   "poeBudgetW": 740,
+   "maxPowerW": 870,
+   "confidence": "high",
+   "notes": "Same chassis and layout as the 24PS-L with 48 ports (four blocks of 12). 740 W PoE (all 48 at 15.4 W or 24 at 30 W). SFP slots 49-52. Rear: FlexStack slot, fan exhaust, RPS 2300 connector, AC inlet (100-240 V, 9-4 A). 5.89 kg, 131 W without PoE load. This is the unit in the user's Bing image (Figure 1-9 of the HIG, a 48-port PoE+ front).",
+   "sourceUrl": "https://cisco.com/c/en/us/products/collateral/switches/catalyst-2960-s-series-switches/data_sheet_c78-726680.html"
+  },
+  {
+   "vendor": "APC",
+   "model": "Smart-UPS On-Line SRT 6000VA RM 208V (L6-20R/L6-30R)",
+   "sku": "SRT6KRMXLT",
+   "category": "ups",
+   "family": "APC Smart-UPS SRT 5/6 kVA",
+   "mount": "19in",
+   "heightU": 4,
+   "widthMm": 432,
+   "heightMm": 174,
+   "depthMm": 719.4,
+   "mountOptions": "4U 19in, 4-post only. Rail kit included (4-post support rails) plus 1 pair rack-mount ears screwed to the UPS (8 flat-head screws) and fixed to the rails with 4 screws, 2 cage nuts. Also convertible to tower (stabiliser brackets not included on RM model). Install at the bottom of the rack, external battery packs below it.",
+   "ports": [
+    {
+     "count": 2,
+     "kind": "power-outlet",
+     "label": "NEMA L6-20R (outlet group 1, 20 A max)"
+    },
+    {
+     "count": 3,
+     "kind": "power-outlet",
+     "label": "NEMA L6-30R (outlet groups 2 and 3, 30 A max each)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "Hardwire output box (L1, L2, G)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "Hardwire input box (208/240 V, 2PH+G, 50 A 2-pole breaker, 6 AWG)"
+    },
+    {
+     "count": 1,
+     "kind": "rj45",
+     "label": "Network management card (NMC), rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "NMC console, rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "Serial com (RJ45), rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "usb-a",
+     "label": "USB to server, rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "EPO terminal (NO/NC)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "SmartSlot (free, optional card)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "External battery power + comms connector (to SRT192BP/SRT192RMBP)"
+    }
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 6000,
+   "confidence": "high",
+   "notes": "6 kVA / 6 kW double-conversion on-line, 208/240 V US model, hardwired input (no plug). 60 kg with batteries (67 kg boxed). Internal battery = 1x APCRBC140 (2 hot-swap 96 V modules, 17 kg each, 192 V total, front access behind the bezel). Up to 10 external packs recognised (SRT192BP / SRT192RMBP). UK/EU equivalent is SRT6KRMXLI (230 V, hardwired input, 6x IEC C13 + 4x IEC C19 + hardwire output, groups 10/16/16 A); same 4U, 432x174x719.4 mm chassis. Battery inside: one APCRBC140 (two 96 V modules), changed from the front. Add SRT192RMBP packs below it for longer runtime.",
+   "sourceUrl": "https://www.se.com/us/en/product/SRT6KRMXLT/apc-smartups-online-6kva-6kw-rackmount-4u-208v-2x-l620r+3x-l630r-nema-outlets-network-card+smartslot-extended-runtime-w-rail-kit/"
+  },
+  {
+   "vendor": "APC",
+   "model": "Smart-UPS On-Line SRT 6000VA RM 230V (UK/IEC)",
+   "sku": "SRT6KRMXLI",
+   "category": "ups",
+   "family": "APC Smart-UPS SRT 5/6 kVA",
+   "mount": "19in",
+   "heightU": 4,
+   "widthMm": 432,
+   "heightMm": 174,
+   "depthMm": 719.4,
+   "mountOptions": "4U 19in, 4-post only. Rail kit included (4-post support rails) plus 1 pair rack-mount ears screwed to the UPS (8 flat-head screws) and fixed to the rails with 4 screws, 2 cage nuts. Also convertible to tower (stabiliser brackets not included on RM model). Install at the bottom of the rack, external battery packs below it.",
+   "ports": [
+    {
+     "count": 6,
+     "kind": "power-outlet",
+     "label": "IEC C13 (outlet groups, 10 A)"
+    },
+    {
+     "count": 4,
+     "kind": "power-outlet",
+     "label": "IEC C19 (16 A)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "Hardwire output (230 V)"
+    },
+    {
+     "count": 1,
+     "kind": "other",
+     "label": "Hardwire input (230 V, 32 A supply)"
+    },
+    {
+     "count": 1,
+     "kind": "rj45",
+     "label": "Network management card (NMC), rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "NMC console, rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "console-rj45",
+     "label": "Serial com (RJ45), rear",
+     "at": "rl"
+    },
+    {
+     "count": 1,
+     "kind": "usb-a",
+     "label": "USB to server, rear",
+     "at": "rl"
+    }
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 6000,
+   "confidence": "medium",
+   "notes": "UK / international model of the SRT 6 kVA: 230 V hardwired input, 6x IEC C13 and 4x IEC C19 outlets plus a hardwire output, in switchable groups. Same 4U chassis, network card and battery as SRT6KRMXLT (one APCRBC140 inside; SRT192RMBP packs for longer runtime). Rail kit included.",
+   "sourceUrl": "https://www.se.com/uk/en/product/SRT6KRMXLI/"
+  },
+  {
+   "vendor": "APC",
+   "model": "Smart-UPS SRT 192V 5/6 kVA external battery pack, 3U rack",
+   "sku": "SRT192RMBP",
+   "category": "ups",
+   "family": "APC Smart-UPS SRT 5/6 kVA",
+   "mount": "19in",
+   "heightU": 3,
+   "widthMm": 432,
+   "heightMm": 130,
+   "depthMm": 682.7,
+   "mountOptions": "3U 19in, 4-post rack-mounted, rack-mount brackets included (rails: use the SRT rail kit, e.g. SRTRK2/SRTRK4, check). Goes BELOW the UPS. Tower version is SRT192BP.",
+   "ports": [
+    {
+     "count": 2,
+     "kind": "other",
+     "label": "External battery power + comms connector (1 on 500 mm attached cable to UPS, 1 for the next pack)"
+    }
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Holds 2x APCRBC140 (RBC quantity 2 = 4 modules), 192 V, 91 kg. Optional: SRT6KRMXLT already has its own internal APCRBC140. Not the SRT192BP2/SRT192RMBP2 (those are for the 8/10 kVA SRT). Connector layout is estimated.",
+   "sourceUrl": "https://cdn.blueally.com/apcguard/datasheets/SRT192RMBP_datasheet.pdf"
+  },
+  {
+   "vendor": "StarTech.com",
+   "model": "1U 19in cable management panel, 5 D-ring hooks + 4 pass-through holes",
+   "sku": "CABLMANAGERH",
+   "category": "cable-manager",
+   "family": "19in cable management (rings/hooks)",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 483,
+   "heightMm": 43.7,
+   "depthMm": 95,
+   "mountOptions": "19in 2- or 4-post, front or rear.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "high",
+   "notes": "Solid steel plate, no brush. 5 D-ring hooks, about 95-100 mm pitch (estimated), plus 4 round pass-through holes (29/32 mm) between them. Depth 3.75 in (95 mm) with hooks installed. Steel, black, 310 g. Front or rear mount; M5 cage nuts included.",
+   "sourceUrl": "https://media.startech.com/cms/pdfs/cablmanagerh_datasheet.pdf"
+  },
+  {
+   "vendor": "ATEN",
+   "model": "1U cable management panel, 5-ring type",
+   "sku": "RA2800",
+   "category": "cable-manager",
+   "family": "19in cable management (rings/hooks)",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 482,
+   "heightMm": 44,
+   "depthMm": 101,
+   "mountOptions": "19in rack, EIA/ECA-310-E.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Solid steel plate, no brush. 5 rings, about 95 mm pitch (estimated). 482 x 101 x 44 mm (W x D x H) published; ring size not published.",
+   "sourceUrl": "https://www.aten.com/global/en/products/racks/accessories/ra2800/"
+  },
+  {
+   "vendor": "Penn Elcom",
+   "model": "1U panel with 5 steel rings for cable management",
+   "sku": "R1285-CMP-1UK",
+   "category": "cable-manager",
+   "family": "19in cable management (rings/hooks)",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 483,
+   "heightMm": 44,
+   "depthMm": 80,
+   "mountOptions": "19in rack.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "low",
+   "notes": "Solid steel plate, no brush. 5 steel rings, about 95 mm pitch (estimated). Black. Depth not published, estimated about 80 mm. UK supplier.",
+   "sourceUrl": "https://www.penn-elcom.com/1u-panel-with-5-steel-rings-for-cable-management-r1285-cmp-1uk"
+  },
+  {
+   "vendor": "FS.com",
+   "model": "1U horizontal single-sided manager, 5 D-rings",
+   "sku": "CMH-5DR1U-N",
+   "category": "cable-manager",
+   "family": "19in cable management (rings/hooks)",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 483,
+   "heightMm": 44,
+   "depthMm": 76.5,
+   "mountOptions": "19in rack.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Solid steel plate, no brush. 5 steel D-rings, about 95 mm pitch (estimated). Depth 3.01 in (76.5 mm) published in the listing title. FS product 177305.",
+   "sourceUrl": "https://www.fs.com/products/177305.html"
+  },
+  {
+   "vendor": "Rittal",
+   "model": "DK 2U cable management panel, 5 steel cable rings",
+   "sku": "7257.100",
+   "category": "cable-manager",
+   "family": "19in cable management (rings/hooks)",
+   "mount": "19in",
+   "heightU": 2,
+   "widthMm": 482.6,
+   "heightMm": 88,
+   "depthMm": 125,
+   "mountOptions": "19in rack.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Solid steel plate, no brush. 5 steel rings, ring height 85 mm; pitch about 95 mm (estimated). Rittal gives ring depth 125 mm (used as depth). Sheet steel, RAL 9005.",
+   "sourceUrl": "https://www.rittal.com/uk-en/websearch?q=7257.100"
+  },
+  {
+   "vendor": "Lowell",
+   "model": "2U horizontal rackmount cable management panel, 5 D-rings",
+   "sku": "CMD-2H",
+   "category": "cable-manager",
+   "family": "19in cable management (rings/hooks)",
+   "mount": "19in",
+   "heightU": 2,
+   "widthMm": 483,
+   "heightMm": 88,
+   "depthMm": 95,
+   "mountOptions": "19in rack.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Solid steel plate, no brush. 5 steel D-rings, each 3.25 x 3.75 in (83 x 95 mm); pitch about 95 mm (estimated). 16-gauge steel, black. Depth taken as ring depth, estimated.",
+   "sourceUrl": "https://www.adorama.com/lwcmd2h.html"
+  },
+  {
+   "vendor": "C2G (Legrand)",
+   "model": "2U horizontal cable management panel, 5 D-rings",
+   "sku": "14594",
+   "category": "cable-manager",
+   "family": "19in cable management (rings/hooks)",
+   "mount": "19in",
+   "heightU": 2,
+   "widthMm": 483,
+   "heightMm": 88,
+   "depthMm": 100,
+   "mountOptions": "19in rack.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "low",
+   "notes": "Solid steel plate, no brush. 5 steel D-rings, about 95 mm pitch (estimated). Holds up to 60 Cat6 cables. Depth not published, estimated.",
+   "sourceUrl": "https://cablestogo.com/networking/data-center/2u-horizontal-cable-management-panel-with-5-d-rings-taa-compliant/p/cg-14594"
+  },
+  {
+   "vendor": "Delock",
+   "model": "10in cable management panel, 3 hooks, grey",
+   "sku": "43341",
+   "category": "cable-manager",
+   "family": "10in cable management (rings/hooks)",
+   "mount": "10in",
+   "heightU": 1,
+   "widthMm": 254,
+   "heightMm": 44.5,
+   "depthMm": 82,
+   "mountOptions": "Native 10in rack, 1U.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Solid steel plate, no brush. 3 metal hooks, about 75 mm pitch (estimated). 254 x 82 x 44.5 mm. Black version 43342. Light grey.",
+   "sourceUrl": "https://www.delock.com/produkt/43341/merkmale.html"
+  },
+  {
+   "vendor": "Delock",
+   "model": "10in cable management panel, universal hooks, black",
+   "sku": "43343",
+   "category": "cable-manager",
+   "family": "10in cable management (rings/hooks)",
+   "mount": "10in",
+   "heightU": 1,
+   "widthMm": 254,
+   "heightMm": 44.5,
+   "depthMm": 82,
+   "mountOptions": "Native 10in rack, 1U.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "low",
+   "notes": "Solid steel plate, no brush. 3 universal (open) hooks with covers, about 75 mm pitch (estimated). Jet black RAL 9005. Depth assumed same as 43341.",
+   "sourceUrl": "https://www.delock.com/produkt/43343/merkmale.html"
+  },
+  {
+   "vendor": "Cable Matters",
+   "model": "1U 10in rack-mount cable management panel, 3 D-rings",
+   "sku": "PC-626",
+   "category": "cable-manager",
+   "family": "10in cable management (rings/hooks)",
+   "mount": "10in",
+   "heightU": 1,
+   "widthMm": 254,
+   "heightMm": 44.5,
+   "depthMm": 76,
+   "mountOptions": "Native 10in rack or wall bracket, 1U.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "medium",
+   "notes": "Solid steel plate, no brush. 3 bendable metal D-rings, 3 in (76 mm) deep, about 75 mm pitch (estimated). Solid metal, black.",
+   "sourceUrl": "https://www.cablematters.com/pc-626--1u-10-rack-mount-cable-management-panel-with-3-d-rings.aspx"
+  }
+ ]
+}
