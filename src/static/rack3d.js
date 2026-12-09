@@ -1,5 +1,6 @@
-// rack3d.js: a 3D view of the comms racks, drawn with Three.js.
-// Renders on demand only (no idle animation loop). All sizes are in millimetres.
+// rack3d.js: Studio PBR 3D rack configurator with Three.js.
+// Renders on demand (and smoothly animates camera, doors, explode, and airflow transitions).
+// All sizes are in millimetres.
 //
 // Rack coordinates (per rack): x right across the rail frame from the front-left rail,
 // y up from the bottom of U1, z BACK from the front rail plane. Three.js wants z towards
@@ -13,18 +14,30 @@ const PX_PER_MM = 4;             // face texture resolution
 const PX_PLAIN = 2;              // plain faces (blanks, vents, managers...) need less
 const SHELF_T = 2.5;             // shelf plate thickness
 const SHELF_LIP = 8;             // height of a shelf's front lip
-const TAG_LIFT = 110;            // gap between a cabinet's top and its name tag (keeps the depth-tested tag clear of the top edge)
+const TAG_LIFT = 110;            // gap between a cabinet's top and its name tag
 const MAX_TEX = 2048;            // widest face texture
 const FONT = '"IBM Plex Sans Condensed", "Arial Narrow", sans-serif';
-const STATUS = { keep: '#8d8c86', maybe: '#f0a81c', remove: '#e0262f', new: '#3aa845' };
-const CYAN = '#3ad1ff';
-const LED = '#2fe3a0';
-// Direction from the target to the camera for each preset.
-const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.36, 0.36, 1] };   // iso kept fairly frontal so the left post hides less of each label
+const STATUS = { keep: '#8d8c86', maybe: '#f59e0b', remove: '#f43f5e', new: '#10b981' };
+const CYAN = '#38bdf8';
+const LED = '#10b981';
+const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.38, 0.32, 1] };
 const ACTIVE = new Set(['switch', 'mx', 'net', 'server', 'ups', 'fibre']);
 const PLAIN = new Set(['blank', 'vent', 'mgr', 'hook', 'brush', 'shelf']);
-// face parts a name may never cover, even when there's no free spot (the same list as the 2D view's)
 const PORTISH = new Set(['port', 'frame', 'usb', 'bay', 'outlet', 'power', 'jack', 'slot', 'door', 'rocker', 'tag', 'text']);
+
+/** Detect software WebGL renderers to adjust rendering cost only (never scene content). */
+function detectSoftwareGl() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param) || '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch { return false; }
+}
 
 /** True if this browser can give us a WebGL2 context (Three.js 0.187 needs WebGL2). */
 export function supported() {
@@ -32,9 +45,36 @@ export function supported() {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2');
     if (!gl || (gl.isContextLost && gl.isContextLost())) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();   // free the throwaway context
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return true;
   } catch { return false; }
+}
+
+/** Zero-dependency procedural studio environment map via PMREMGenerator for crisp PBR metal/glass reflections. */
+function createStudioEnv(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x16202c);
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const addPanel = (color, intensity, pos, scale) => {
+    const m = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) }));
+    m.position.set(...pos);
+    m.scale.set(...scale);
+    envScene.add(m);
+    return m;
+  };
+  const panels = [
+    addPanel(0xfff6eb, 2.4, [0, 8, 2], [10, 0.2, 8]),        // overhead warm studio softbox
+    addPanel(0xdbf0ff, 1.8, [-9, 4, 5], [0.2, 7, 10]),       // left cool fill softbox
+    addPanel(0xffe8cc, 1.4, [9, 3, 4], [0.2, 6, 9]),         // right warm key reflector
+    addPanel(0x6ad4ff, 1.3, [0, 5, -9], [12, 5, 0.2]),       // back rim strip
+    addPanel(0x1b2633, 0.8, [0, -6, 0], [20, 0.2, 20]),      // floor bounce
+  ];
+  const envRT = pmrem.fromScene(envScene, 0.04);
+  for (const p of panels) p.material.dispose();
+  boxGeo.dispose();
+  pmrem.dispose();
+  return envRT;
 }
 
 // ---------------------------------------------------------------- canvas painting
@@ -45,7 +85,6 @@ function makeCanvas(w, h) {
   return c;
 }
 
-/** A line of text on a canvas (rack names, U numbers). */
 function paintText(text, px, fg, bg, weight = 600) {
   const font = `${weight} ${px}px ${FONT}`;
   const probe = makeCanvas(2, 2).getContext('2d');
@@ -58,26 +97,39 @@ function paintText(text, px, fg, bg, weight = 600) {
   return c;
 }
 
-/** Soft radial glow used under the current rack. */
 function paintGlow() {
   const c = makeCanvas(256, 256), g = c.getContext('2d');
   const r = g.createRadialGradient(128, 128, 8, 128, 128, 128);
-  r.addColorStop(0, 'rgba(58,209,255,.55)'); r.addColorStop(0.55, 'rgba(58,209,255,.12)'); r.addColorStop(1, 'rgba(58,209,255,0)');
+  r.addColorStop(0, 'rgba(56,189,248,.42)'); r.addColorStop(0.55, 'rgba(56,189,248,.10)'); r.addColorStop(1, 'rgba(56,189,248,0)');
   g.fillStyle = r; g.fillRect(0, 0, 256, 256);
   return c;
 }
 
-// Small seeded random so bristles and the like look the same on every rebuild.
+function paintContactShadow() {
+  const c = makeCanvas(256, 256), g = c.getContext('2d');
+  const r = g.createRadialGradient(128, 128, 16, 128, 128, 124);
+  r.addColorStop(0, 'rgba(0,0,0,.62)');
+  r.addColorStop(0.65, 'rgba(0,0,0,.28)');
+  r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  return c;
+}
+
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
-/**
- * A lead's path through its route points (mm) with each corner rounded: straight runs joined by curves of up to
- * LEAD_BEND mm radius (a patch cable bends gently, it doesn't kink). A curve takes at most half of each run it
- * shares with another corner, and keeps the first and last few mm straight so the plugs stay square to the port.
- */
+/** Heat color ramp for thermal visualization mode (Watts -> hex color). */
+function thermalColor(watts) {
+  const w = Math.max(0, Number(watts) || 0);
+  if (w <= 0) return 0x1e3a5f;        // passive (patch panel, shelf, blank)
+  if (w <= 25) return 0x0ea5e9;       // cool (light router/ONT/PDU)
+  if (w <= 80) return 0x10b981;       // mild (small switch / firewall)
+  if (w <= 220) return 0xf59e0b;      // warm (PoE switch / NAS)
+  if (w <= 480) return 0xf97316;      // hot (heavy PoE switch / 1U server)
+  return 0xef4444;                    // critical thermal zone (high-draw server / UPS)
+}
+
 const LEAD_BEND = 40, PLUG_STRAIGHT = 14;
-function leadCurve(pts) {
-  // drop points the route runs straight through or doubles back at (a fold would crease the tube)
+function leadCurve(pts, bend = LEAD_BEND) {
   const q = [pts[0]];
   for (let i = 1; i < pts.length - 1; i++) {
     const u = pts[i].clone().sub(q[q.length - 1]), v = pts[i + 1].clone().sub(pts[i]);
@@ -88,7 +140,6 @@ function leadCurve(pts) {
   const path = new THREE.CurvePath();
   if (pts.length === 2) { path.add(new THREE.LineCurve3(pts[0], pts[1])); return path; }
   const n = pts.length, len = i => pts[i].distanceTo(pts[i + 1]);
-  // how much of run i (from pts[i] to pts[i+1]) the curve at each end may use
   const room = i => {
     const L = len(i), ends = (i === 0 ? 1 : 0) + (i === n - 2 ? 1 : 0), corners = 2 - ends;
     return Math.max(0, (L - ends * Math.min(PLUG_STRAIGHT, L * 0.35)) / Math.max(1, corners));
@@ -98,9 +149,8 @@ function leadCurve(pts) {
     const p = pts[i], a = pts[i - 1], b = pts[i + 1];
     const da = a.clone().sub(p), db = b.clone().sub(p), la = da.length(), lb = db.length();
     da.normalize(); db.normalize();
-    const turn = Math.acos(Math.min(1, Math.max(-1, -da.dot(db))));   // 0 = straight on
-    // the distance back from the corner where the curve starts, for a bend of LEAD_BEND radius
-    let t = turn < 0.02 ? 0 : LEAD_BEND * Math.tan(turn / 2);
+    const turn = Math.acos(Math.min(1, Math.max(-1, -da.dot(db))));
+    let t = turn < 0.02 ? 0 : bend * Math.tan(turn / 2);
     t = Math.min(t, room(i - 1), room(i), la, lb);
     if (t < 0.5) { path.add(new THREE.LineCurve3(at, p.clone())); at = p.clone(); continue; }
     const s = p.clone().addScaledVector(da, t), e = p.clone().addScaledVector(db, t);
@@ -112,16 +162,10 @@ function leadCurve(pts) {
   return path;
 }
 
-/**
- * A lead straight between two nearby ports: out of each plug, then one smooth S-curve (or a hanging loop when the
- * ports are level) between them, as a real patch cable hangs. `out` is the first route point after a, which says
- * which way the plug faces.
- */
 function hangCurve(a, b, out) {
   const dir = new THREE.Vector3(0, 0, Math.sign(out.z - a.z) || 1);
   const gap = a.distanceTo(b), k = Math.max(18, gap * 0.3), plug = Math.min(PLUG_STRAIGHT, gap * 0.2);
   const a1 = a.clone().addScaledVector(dir, plug), b1 = b.clone().addScaledVector(dir, plug);
-  // level ports: the loop sags a little below them
   const sag = Math.abs(a.y - b.y) < 1 ? new THREE.Vector3(0, -Math.max(20, gap * 0.25), 0) : new THREE.Vector3();
   const path = new THREE.CurvePath();
   path.add(new THREE.LineCurve3(a, a1));
@@ -130,7 +174,6 @@ function hangCurve(a, b, out) {
   return path;
 }
 
-/** Ports to draw when the unit has none listed, so faces don't look bare. */
 function defaultPorts(d, w, h) {
   let n = d === 'patch' ? 24 : d === 'switch' ? (w > 300 ? 24 : 8) : d === 'fibre' ? 12 : (d === 'mx' || d === 'net') ? Math.min(8, Math.floor(w / 30)) : 0;
   if (!n || h < 14) return [];
@@ -140,18 +183,9 @@ function defaultPorts(d, w, h) {
   return Array.from({ length: n }, (_, i) => ({ x: x0 + i * pitch + (i >= n / 2 && n > 6 ? -3 : 0), y, w: pw, h: ph }));
 }
 
-/**
- * The 3D relief of a face, in face mm (x from the face's left edge, y up from its bottom): openings cut into it
- * (holes: RJ45 jacks with their latch notch, SFP cages, USB, slots, pinholes, rack-ear slots), and parts that stand
- * proud (glass over screens, buttons, LED lenses). Each hole gets a real cavity behind the face, so a port reads as
- * a socket you can see into rather than a painted rectangle. Uses the same geometry as faces.js draws, so the
- * painted rim lines up with the opening.
- */
 function reliefOf(u, w, h) {
   const out = { holes: [], lens: [], glass: [], knobs: [], earL: 0, earR: 0 };
   const hole = (x, y, hw, hh, kind, dep, pins) => { if (hw > 0.4 && hh > 0.4) out.holes.push({ x, y, w: hw, h: hh, kind, dep, pins: pins || '' }); };
-  // An RJ45 opening: wider than tall (on its side when the jack is turned), the latch notch on the tab side and the
-  // contacts opposite it (pins 'b' bottom, 't' top).
   const rj = (x, y, jw, jh, tab, dep = 12) => {
     const side = tab === 'left', ow = side ? jw * 0.62 : jw * 0.74, oh = side ? jh * 0.74 : jh * 0.62;
     const ox = x + (jw - ow) / 2, oy = y + (jh - oh) / 2 + (side ? 0 : (tab === 'up' ? -1 : 1) * jh * 0.04);
@@ -166,12 +200,12 @@ function reliefOf(u, w, h) {
   if (FS && u.fbox) {
     const b = u.fbox, k = b.s, X = v => b.x0 + v * k, Y = v => b.y0 + v * k;
     for (const e of FS.els || []) {
-      if (e.rear) continue;                               // on the back panel, not this face
+      if (e.rear) continue;
       const x = X(e.x), y = Y(e.y), ew = e.w * k, eh = e.h * k;
       if (e.k === 'port') {
         if (e.kind === 'rj') rj(x, y, ew, eh, e.tab);
         else if (e.kind === 'usb' || e.kind === 'mini') hole(x + ew * 0.06, y + eh * 0.1, ew * 0.88, eh * 0.8, 'usb', 8);
-        else if (!used.has(e.i)) {                        // an empty cage (a module in it stays painted)
+        else if (!used.has(e.i)) {
           const side = e.tab === 'left', ix = (side ? 1.2 : 0.95) * k, iy = (side ? 0.95 : 1.15) * k;
           hole(x + ix, y + iy, ew - 2 * ix, eh - 2 * iy, 'sfp', e.kind === 'qsfp' ? 26 : 22);
         }
@@ -182,13 +216,10 @@ function reliefOf(u, w, h) {
       else if (e.k === 'led') out.lens.push({ x, y, w: ew, h: eh, t: 0.9 });
       else if (e.k === 'screen') out.glass.push({ x, y, w: ew, h: eh, t: 0.6 });
     }
-    // Rack ears: flanges either side of the face (fw excludes them), reaching out over the rails. Only for a face
-    // drawn at its real size across the rack opening, not kit shrunk onto a shelf or a bracket.
     const ek = (+FS.ear || 0) * k;
     if (ek > 4 && !u.onShelf && k > 0.98 && FS.fw * k > w * 0.9) { out.earL = out.earR = ek; out.fx0 = b.x0; out.fx1 = b.x0 + FS.fw * k; }
     return out;
   }
-  // Kit without a researched face: the ports paintFace draws.
   const d = u.draw, ports = (u.ports && u.ports.length) ? u.ports : defaultPorts(d, w, h);
   for (const p of ports) {
     if (!(p.w > 0 && p.h > 0)) continue;
@@ -200,7 +231,6 @@ function reliefOf(u, w, h) {
   return out;
 }
 
-/** The face's alpha: white, with the openings punched out (alphaTest drops them, showing the cavity behind). */
 function paintAlpha(u, w, h, holes) {
   const s = Math.min(PLAIN.has(u.draw) ? PX_PLAIN : PX_PER_MM, MAX_TEX / w, MAX_TEX / h);
   const c = makeCanvas(w * s, h * s), g = c.getContext('2d'), H = c.height;
@@ -213,36 +243,28 @@ function paintAlpha(u, w, h, holes) {
   return c;
 }
 
-/** An RJ45's back wall: the 8 gold contacts along one edge ('b' bottom or 't' top). */
 function paintPins(edge) {
   const c = makeCanvas(64, 40), g = c.getContext('2d');
   g.fillStyle = '#0b0d10'; g.fillRect(0, 0, 64, 40);
-  if (edge) { g.fillStyle = '#c9a54a'; for (let i = 0; i < 8; i++) g.fillRect(9 + i * 6.2, edge === 'b' ? 27 : 4, 2.4, 9); }
+  if (edge) { g.fillStyle = '#d4af50'; for (let i = 0; i < 8; i++) g.fillRect(9 + i * 6.2, edge === 'b' ? 27 : 4, 2.4, 9); }
   return c;
 }
 
-/**
- * Paint a unit's faceplate. w, h are the face size in mm; ports are in mm from the
- * face's bottom-left corner. Returns a canvas at up to 4 px per mm (2 for plain faces).
- * Nothing here may depend on u.id: identical faces share one cached texture.
- */
 function paintFace(u, w, h) {
   const s = Math.min(PLAIN.has(u.draw) ? PX_PLAIN : PX_PER_MM, MAX_TEX / w, MAX_TEX / h);
   const c = makeCanvas(w * s, h * s), g = c.getContext('2d'), H = c.height;
-  const R = (x, y, rw, rh) => [x * s, H - (y + rh) * s, rw * s, rh * s];   // mm (y up) -> canvas rect
+  const R = (x, y, rw, rh) => [x * s, H - (y + rh) * s, rw * s, rh * s];
   const rect = (col, x, y, rw, rh) => { g.fillStyle = col; g.fillRect(...R(x, y, rw, rh)); };
   const dot = (col, x, y, r) => { g.fillStyle = col; g.beginPath(); g.arc(x * s, H - y * s, r * s, 0, Math.PI * 2); g.fill(); };
   const d = u.draw;
 
-  // Faceplate: the same dark grey gradient as the 2D view, with a lit top edge.
   const gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, '#303135'); gr.addColorStop(1, '#1c1d20');
+  gr.addColorStop(0, '#32353b'); gr.addColorStop(1, '#1a1c20');
   g.fillStyle = gr; g.fillRect(0, 0, c.width, H);
-  rect('rgba(255,255,255,.10)', 0, h - 0.7, w, 0.7);
+  rect('rgba(255,255,255,.12)', 0, h - 0.7, w, 0.7);
   rect('rgba(0,0,0,.6)', 0, 0, w, 0.7);
 
   const ports = (u.ports && u.ports.length) ? u.ports : defaultPorts(d, w, h);
-  // A drawn front panel (faces.js), placed where the page puts it: the same picture as the 2D view.
   const FS = typeof window !== 'undefined' && window.RACK_FACES && window.RACK_FACE && u.faceId && window.RACK_FACES[u.faceId];
   if (FS && u.fbox) {
     const b = u.fbox;
@@ -250,8 +272,6 @@ function paintFace(u, w, h) {
     window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [], tags: u.tags || {}, labs: u.labs || {} }, s * b.s);
     g.restore();
     const text = String(u.label || u.model || '').trim();
-    // keep the name off everything drawn on the face (ports, screens, LEDs, buttons, vents...), not just the ports
-    // (a port that isn't on this face is drawn as a dashed ghost where its lead ends, so it counts as a port)
     const obs = FS.els.map(e => ({ x: b.x0 + e.x * b.s, y: b.y0 + e.y * b.s, w: e.w * b.s, h: e.h * b.s, k: e.rear ? 'port' : e.k }));
     if (text) paintLabel(g, text, w, h, s, obs);
     const sc = u.status === 'keep' ? null : STATUS[u.status];
@@ -260,15 +280,15 @@ function paintFace(u, w, h) {
   }
   const rand = rng([...`${d}|${Math.round(w)}`].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
 
-  if (d === 'mgr') {                     // horizontal manager: fingers over a dark channel
+  if (d === 'mgr') {
     rect('#0a0b0d', 3, h * 0.18, w - 6, h * 0.64);
     const n = Math.max(3, Math.floor(w / 26)), p = (w - 6) / n;
     for (let i = 0; i < n; i++) rect('#3a3c41', 3 + i * p + p * 0.22, h * 0.1, p * 0.56, h * 0.8);
-  } else if (d === 'hook') {             // cable tidy plate: solid plate with D-ring hooks
+  } else if (d === 'hook') {
     const n = u.hooks || (w < 300 ? 3 : 5), p = w / n, rh = Math.min(h * 0.72, 36), rw = Math.min(p * 0.5, 30);
     g.strokeStyle = '#6a6e76'; g.lineWidth = Math.max(1.5, 2.6 * s);
     for (let i = 0; i < n; i++) { const cx = (i + 0.5) * p, cy = h / 2; g.beginPath(); g.ellipse(cx * s, H - cy * s, rw / 2 * s, rh / 2 * s, 0, 0.15 * Math.PI, 0.85 * Math.PI, true); g.stroke(); }
-  } else if (d === 'brush') {            // brush strip
+  } else if (d === 'brush') {
     rect('#060708', 3, h * 0.3, w - 6, h * 0.4);
     g.strokeStyle = '#2c2e33'; g.lineWidth = Math.max(1, 0.25 * s); g.beginPath();
     for (let x = 4; x < w - 4; x += 0.9) {
@@ -276,39 +296,54 @@ function paintFace(u, w, h) {
       g.moveTo(x * s, H - y0 * s); g.lineTo((x + rand() - 0.5) * s, H - y1 * s);
     }
     g.stroke(); rect('#000', 3, h * 0.495, w - 6, 0.5);
-  } else if (d === 'vent') {             // perforated blank
+  } else if (d === 'vent') {
     for (let y = 5, row = 0; y < h - 4; y += 3.6, row++)
       for (let x = 8 + (row % 2) * 1.8; x < w - 8; x += 3.6) dot('#08090b', x, y, 1.05);
-  } else if (d === 'pdu') {              // UK sockets (BS 1363)
-    const n = Math.max(1, Math.floor((w - 30) / 44)), sh = Math.min(h - 8, 32), sw = Math.min(34, sh * 1.05);
-    const x0 = (w - n * 44) / 2 + 5;
-    g.strokeStyle = '#9a9ca2'; g.lineWidth = Math.max(1, 0.6 * s);
+  } else if (d === 'pdu') {
+    const n = u.so || Math.max(1, Math.floor((w - 30) / 44)), pitch = Math.min(44, (w - 32) / Math.max(1, n));
+    const sh = Math.min(h - 8, 30), sw = Math.min(32, pitch * 0.76);
+    const x0 = (w - n * pitch) / 2 + (pitch - sw) / 2;
+    const isC13 = u.sock === 'c13';
     for (let i = 0; i < n; i++) {
-      const [x, y, rw, rh] = R(x0 + i * 44, (h - sh) / 2, sw, sh);
-      g.fillStyle = '#e7e6e1'; g.beginPath(); g.roundRect(x, y, rw, rh, 2 * s); g.fill();
-      const cx = x0 + i * 44 + sw / 2, cy = h / 2;
-      rect('#1a1b1e', cx - 1.2, cy + sh * 0.12, 2.4, sh * 0.22);           // earth
-      rect('#1a1b1e', cx - sw * 0.33, cy - sh * 0.22, sw * 0.2, 2.2);      // live
-      rect('#1a1b1e', cx + sw * 0.13, cy - sh * 0.22, sw * 0.2, 2.2);      // neutral
+      const sx = x0 + i * pitch;
+      const [x, y, rw, rh] = R(sx, (h - sh) / 2, sw, sh);
+      g.fillStyle = isC13 ? '#12151a' : '#e7e6e1';
+      g.beginPath(); g.roundRect(x, y, rw, rh, 2 * s); g.fill();
+      g.strokeStyle = isC13 ? '#525b68' : '#9a9ca2'; g.lineWidth = Math.max(1, 0.7 * s); g.stroke();
+      const cx = sx + sw / 2, cy = h / 2;
+      if (isC13) {
+        rect('#d1d5db', cx - 1, cy + sh * 0.14, 2, sh * 0.24);
+        rect('#d1d5db', cx - sw * 0.28, cy - sh * 0.22, 2, sh * 0.24);
+        rect('#d1d5db', cx + sw * 0.22, cy - sh * 0.22, 2, sh * 0.24);
+      } else {
+        rect('#1a1b1e', cx - 1.2, cy + sh * 0.12, 2.4, sh * 0.22);
+        rect('#1a1b1e', cx - sw * 0.33, cy - sh * 0.22, sw * 0.2, 2.2);
+        rect('#1a1b1e', cx + sw * 0.13, cy - sh * 0.22, sw * 0.2, 2.2);
+      }
+      if (u.usedSocks && u.usedSocks.includes(i)) {
+        dot('#f59e0b', sx + sw - 3, (h + sh) / 2 - 3, 1.5);
+      }
     }
-  } else if (d === 'ups') {              // blank LCD, buttons and a vent grille
-    const lw = Math.min(60, w * 0.18), lh = Math.min(18, h * 0.4);
-    rect('#0b2a36', w * 0.06, (h - lh) / 2, lw, lh);
-    rect('rgba(58,209,255,.10)', w * 0.06 + 1.5, (h - lh) / 2 + 1.5, lw - 3, lh - 3);
+  } else if (d === 'ups') {
+    const lw = Math.min(68, w * 0.2), lh = Math.min(22, h * 0.42);
+    rect('#082330', w * 0.06, (h - lh) / 2, lw, lh);
+    rect('rgba(56,189,248,.18)', w * 0.06 + 1.5, (h - lh) / 2 + 1.5, lw - 3, lh - 3);
+    g.fillStyle = '#38bdf8'; g.font = `600 ${Math.max(4, lh * 0.42) * s}px "IBM Plex Mono", monospace`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('ONLINE', (w * 0.06 + lw / 2) * s, H - (h / 2) * s);
     for (let i = 0; i < 3; i++) dot('#55585e', w * 0.06 + lw + 8 + i * 9, h / 2, 2.4);
     for (let x = w * 0.45; x < w - 12; x += 5) rect('#101114', x, h * 0.2, 2.2, h * 0.6);
-  } else if (d === 'server') {           // drive bays
+  } else if (d === 'server') {
     const rows = h > 60 ? 2 : 1, bh = (h - 8) / rows - 2, bw = Math.min(24, w * 0.12);
     for (let r = 0; r < rows; r++)
-      for (let x = w * 0.4; x + bw < w - 8; x += bw + 2) {
+      for (let x = w * 0.38; x + bw < w - 8; x += bw + 2) {
         rect('#45484e', x, 4 + r * (bh + 2), bw, bh); rect('#141518', x + 1, 5 + r * (bh + 2), bw - 2, bh - 2);
-        dot('#2a8f6a', x + bw - 3, 4 + r * (bh + 2) + bh - 3, 0.8);
+        dot('#10b981', x + bw - 3, 4 + r * (bh + 2) + bh - 3, 0.9);
       }
   } else if (d === 'blank' || d === 'shelf') {
     if (w > 100 && h > 10) for (const x of [6, w - 6]) dot('#0e0f11', x, h / 2, 1.6);
   }
 
-  // Ports: light grey RJ45s, white keystones, darker SFP cages; ones with a lead go cyan.
   for (const p of ports) {
     if (!(p.w > 0 && p.h > 0)) continue;
     if (p.sfp) {
@@ -321,20 +356,19 @@ function paintFace(u, w, h) {
     } else {
       rect(p.used ? CYAN : d === 'patch' ? '#ecebe6' : '#b9bcc2', p.x, p.y, p.w, p.h);
       rect('#141518', p.x + p.w * 0.16, p.y + p.h * 0.14, p.w * 0.68, p.h * 0.56);
-      rect('#141518', p.x + p.w * 0.36, p.y + p.h * 0.66, p.w * 0.28, p.h * 0.16);   // latch notch
+      rect('#141518', p.x + p.w * 0.36, p.y + p.h * 0.66, p.w * 0.28, p.h * 0.16);
     }
   }
 
   if (ACTIVE.has(d) && w > 40 && h > 14) {
     g.shadowColor = LED; g.shadowBlur = 2.5 * s;
-    dot(LED, w - 5, h - 5, 1.3);
+    dot(LED, w - 5, h - 5, 1.4);
     g.shadowBlur = 0;
   }
 
   const text = String(u.label || u.model || '').trim();
   if (text) paintLabel(g, text, w, h, s, ports);
 
-  // Status frame on the face, matching the 2D view's colours.
   const sc = u.status === 'keep' ? null : STATUS[u.status];
   if (sc) {
     const lw = Math.max(2, 1.1 * s);
@@ -346,12 +380,8 @@ function paintFace(u, w, h) {
   return c;
 }
 
-/** White label on a near-black pill, kept small and clear of what's drawn on the face (obs: boxes in mm, y up from
- *  the bottom, with k = the face element kind if it comes from a drawn front panel). It goes in the leftmost free
- *  spot, trying the middle of the face, then above and below it; vents, then everything but the ports, may be
- *  covered if nothing else is free. */
 function paintLabel(g, text, w, h, s, obs) {
-  const margin = 3, left = w > 150 ? 9 : margin;    // start a little in from the left post
+  const margin = 3, left = w > 150 ? 9 : margin;
   const fs0 = Math.min(h * 0.2, 7.5), fsMin = Math.min(fs0, 3.5);
   const measure = (t, f) => { g.font = `600 ${f * s}px ${FONT}`; return g.measureText(t).width / s + f * 1.1; };
   const gapsIn = (list, y0, y1) => {
@@ -372,18 +402,18 @@ function paintLabel(g, text, w, h, s, obs) {
         if (gap) { spot = { x: gap[0], y, fs, pw, room: pw }; break find; }
       }
     }
-  if (!spot) {   // nowhere free: the widest gap across the middle, shrinking or shortening the name to fit
+  if (!spot) {
     let fs = fs0, pw = measure(text, fs);
     const ph = fs * 1.5, y = (h - ph) / 2, gaps = gapsIn(tiers[2], y, y + ph);
     let gap = gaps.find(([a, b]) => b - a >= pw) || gaps.sort((x, z) => (z[1] - z[0]) - (x[1] - x[0]))[0];
-    if (!gap || gap[1] - gap[0] < 12) gap = [left, w - margin];   // a narrow gap and a shortened name beat covering ports
+    if (!gap || gap[1] - gap[0] < 12) gap = [left, w - margin];
     const room = gap[1] - gap[0];
     if (pw > room) { fs = Math.max(Math.min(3, fs), fs * room / pw); pw = measure(text, fs); }
     while (pw > room && text.length > 2) { text = text.slice(0, -2) + '…'; pw = measure(text, fs); }
     spot = { x: gap[0], y: (h - fs * 1.5) / 2, fs, pw, room };
   }
   const { x, y, fs, pw, room } = spot, ph = fs * 1.5;
-  g.fillStyle = 'rgba(8,9,11,.92)';
+  g.fillStyle = 'rgba(8,10,14,.92)';
   g.beginPath(); g.roundRect(x * s, (h - y - ph) * s, Math.min(pw, room) * s, ph * s, ph * s / 2); g.fill();
   g.fillStyle = '#f4f4f0'; g.textBaseline = 'middle'; g.textAlign = 'left';
   g.font = `600 ${fs * s}px ${FONT}`;
@@ -392,7 +422,6 @@ function paintLabel(g, text, w, h, s, obs) {
 
 // ---------------------------------------------------------------- geometry helpers
 
-/** Rack sizes with sensible fallbacks; doors and plinth follow the brief. */
 function rackDims(r) {
   const rw = r.rw > 0 ? r.rw : (Number(r.std) === 10 ? 236 : 450);
   const W = Math.max(Number(r.mm) || 0, rw + 60);
@@ -402,14 +431,12 @@ function rackDims(r) {
   return { rw, W, use, dep, top, xL: rw / 2 - W / 2, xR: rw / 2 + W / 2, yB: -60, yT: top + 70, zF: -45, zR: dep - 45 };
 }
 
-/** Cable management parts as boxes [x0,x1,y0,y1,z0,z1]: metal and black plastic. */
 function trayParts(t) {
   const out = { metal: [], plastic: [] };
-  // One bad tray must not poison the rack's instanced mesh with NaN matrices.
   if (![t.x, t.w, t.y0, t.y1, t.z, t.d].every(Number.isFinite) || !(t.w > 0 && t.d > 0)) return out;
   const x0 = t.x, x1 = t.x + t.w, z0 = t.z, z1 = t.z + t.d;
   let y0 = Math.min(t.y0, t.y1), y1 = Math.max(t.y0, t.y1);
-  if (t.side === 'B' || t.kind === 'bar') {          // rear lacing bar on two brackets
+  if (t.side === 'B' || t.kind === 'bar') {
     if (y1 - y0 < 6) y1 = y0 + 8;
     const zm = (z0 + z1) / 2;
     out.metal.push([x0, x1, y0, y1, zm - 1.5, zm + 1.5], [x0, x0 + 5, y0, y1, z0, z1], [x1 - 5, x1, y0, y1, z0, z1]);
@@ -417,24 +444,23 @@ function trayParts(t) {
   }
   if (y1 - y0 < 10) return out;
   const left = t.side === 'L';
-  const inner = left ? [x1 - 3, x1] : [x0, x0 + 3];          // mounting plate on the rail side
+  const inner = left ? [x1 - 3, x1] : [x0, x0 + 3];
   const outer = left ? [x0, x0 + 4] : [x1 - 4, x1];
   if (t.kind === 'rings') {
-    out.plastic.push([...inner, y0, y1, z0, z1]);            // dark backing strip, bright rings
+    out.plastic.push([...inner, y0, y1, z0, z1]);
     for (let y = y0 + U; y < y1 - 5; y += 2 * U)
       out.metal.push([x0, x1, y, y + 5, z0, z0 + 4], [x0, x1, y, y + 5, z1 - 4, z1], [...outer, y, y + 5, z0, z1]);
   } else if (t.kind === 'fingers') {
     out.plastic.push([...inner, y0, y1, z0, z1]);
     for (let y = y0; y < y1 - 10; y += U)
       out.plastic.push([x0, x1, y + 7, y + U - 7, z0, z0 + 5], [x0, x1, y + 7, y + U - 7, z1 - 5, z1]);
-  } else {                                                    // trough: a U channel
+  } else {
     const lip = left ? [x0 + t.w * 0.4, x1] : [x0, x1 - t.w * 0.4];
     out.plastic.push([...inner, y0, y1, z0, z1], [...lip, y0, y1, z0, z0 + 3], [...lip, y0, y1, z1 - 3, z1]);
   }
   return out;
 }
 
-/** Side trays from the rack's cm settings, used when the snapshot lists none for it. */
 function defaultTrays(r, D) {
   const cm = r.cm || {}, out = [], z = 0, d = Math.min(150, D.use);
   const add = (side, kind, x0, x1) => { if (kind && kind !== 'none' && x1 - x0 > 15) out.push({ side, kind, x: x0, w: x1 - x0, y0: 0, y1: D.top, z, d }); };
@@ -448,82 +474,125 @@ const easeInOut = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 
 
 // ---------------------------------------------------------------- mount
 
-/**
- * Mount the 3D view into `el` (an empty div). `bridge.snapshot()` supplies the data and
- * `bridge.select(id|null)` is called on clicks. opts: { xray, showCM, view }.
- */
 export function mount(el, bridge, opts = {}) {
   if (!el || !bridge || typeof bridge.snapshot !== 'function') throw new Error('rack3d.mount needs an element and a bridge with snapshot()');
   if (!supported()) throw new Error('3D not available');
+
+  const isSoftwareGl = detectSoftwareGl();
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
-  catch { throw new Error('3D not available'); }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftwareGl,
+      alpha: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
+    });
+  } catch { throw new Error('3D not available'); }
+
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setClearColor(0x000000, 0);                 // let the page's navy show through
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.setClearColor(0x000000, 0);
   const canvas = renderer.domElement;
   canvas.style.cssText = 'display:block;width:100%;height:100%;outline:none;touch-action:none';
   el.appendChild(canvas);
+
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 1, 40, 80000);   // near well above 5 mm so thin faces don't z-fight
+  const envRT = createStudioEnv(renderer);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.85;
+
+  const camera = new THREE.PerspectiveCamera(35, 1, 40, 80000);
   scene.add(camera);
-  scene.add(new THREE.HemisphereLight(0xdcecff, 0x0b1822, 1.6));
-  // Key light rides with the camera (up and to the left) so every side looks lit.
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(-700, 900, 300); key.target.position.set(0, 0, -1000);
+
+  // Calibrated 3-point studio lighting (warm key + cool hemisphere fill + crisp rim)
+  const hemi = new THREE.HemisphereLight(0xdceeff, 0x0c1520, 1.35);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff6ea, 1.55);
+  key.position.set(-700, 950, 420);
+  key.target.position.set(0, 0, -1000);
   camera.add(key, key.target);
-  const rim = new THREE.DirectionalLight(0x7fd8ff, 0.45);
-  rim.position.set(1, 0.6, -1); scene.add(rim);
+  const rim = new THREE.DirectionalLight(0x7dd3fc, 0.6);
+  rim.position.set(1.2, 0.7, -1.1);
+  scene.add(rim);
 
-  let hovFrame = 0, hovEv = null, hovKey = '';   // port hover state (see hoverPort)
+  let hovFrame = 0, hovEv = null, hovKey = '';
   const controls = new OrbitControls(camera, canvas);
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 150, maxDistance: 20000, screenSpacePanning: true, zoomToCursor: true, maxPolarAngle: Math.PI * 0.56 });
+  Object.assign(controls, {
+    enableDamping: !isSoftwareGl,
+    dampingFactor: 0.11,
+    minDistance: 140,
+    maxDistance: 20000,
+    enablePan: true,
+    panSpeed: 1.08,
+    screenSpacePanning: true,
+    zoomToCursor: true,
+    maxPolarAngle: Math.PI * 0.56,
+    mouseButtons: {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: THREE.MOUSE.PAN,
+    },
+  });
 
-  // Shared geometry: unit cube and plane, scaled per object.
-  const BOX = new THREE.BoxGeometry(1, 1, 1), PLANE = new THREE.PlaneGeometry(1, 1);
-  const shared = new Set([BOX, PLANE]);
+  // Shared geometry
+  const BOX = new THREE.BoxGeometry(1, 1, 1);
+  const PLANE = new THREE.PlaneGeometry(1, 1);
+  const CONE = new THREE.ConeGeometry(1, 1, 10);
+  const shared = new Set([BOX, PLANE, CONE]);
+
   const std = (color, metalness, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+  const phys = (color, metalness, roughness, extra = {}) => new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra });
   const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra });
   const line = (color, opacity = 1) => new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
   const dashed = color => new THREE.LineDashedMaterial({ color, dashSize: 7, gapSize: 5 });
-  // Pull decals (faces, rail marks) towards the camera in the depth test so they never flicker.
   const DECAL = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+
   const M = {
-    frame: std(0x1b1f24, 0.55, 0.5),
-    rail: std(0x2d3238, 0.65, 0.42),
-    hole: basic(0x06080a),
+    frame: std(0x161b22, 0.65, 0.42),
+    rail: std(0x2a313b, 0.75, 0.34),
+    hole: basic(0x050709),
     tick: basic(0x9fb3bf, DECAL),
-    panel: std(0x182027, 0.5, 0.55, { transparent: true, opacity: 0.85 }),
-    glass: std(0x5fa9cc, 0.25, 0.08, { transparent: true, opacity: 0.25, depthWrite: false }),
-    body: std(0x2a2b2f, 0.4, 0.5),
-    ear: std(0x2a2c31, 0.55, 0.4),
+    panel: std(0x151c24, 0.55, 0.48, { transparent: true, opacity: 0.86 }),
+    glass: phys(0x7cc4e8, 0.08, 0.06, { transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1.0, clearcoatRoughness: 0.08 }),
+    body: std(0x25282e, 0.48, 0.45),
+    ear: std(0x25282e, 0.62, 0.36),
     bodyUnknown: std(0x4a4e57, 0.3, 0.6, { transparent: true, opacity: 0.72 }),
-    metal: std(0x9aa3ad, 0.7, 0.35),
-    plastic: std(0x26282c, 0.1, 0.7),
+    metal: std(0xa3adb8, 0.78, 0.3),
+    plastic: std(0x22252a, 0.08, 0.68),
+    plugBoot: std(0x14171c, 0.12, 0.58),
+    inletSocket: std(0x0b0e12, 0.25, 0.75),
+    inletPin: std(0xd8b85c, 0.85, 0.25),
     deep: basic(STATUS.remove, { transparent: true, opacity: 0.6, depthWrite: false }),
-    glow: basic(CYAN, { transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending }),
-    cur: line(CYAN, 0.7),
-    edge: { keep: line(0x000000, 0.55), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN) },
+    glow: basic(CYAN, { transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }),
+    cur: line(CYAN, 0.75),
+    airflowCold: basic(0x38bdf8, { transparent: true, opacity: 0.72 }),
+    airflowHot: basic(0xf97316, { transparent: true, opacity: 0.78 }),
+    edge: { keep: line(0x000000, 0.52), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN) },
   };
-  // Bodies in the kit's own finish (faces.js), and the relief: cavity walls, lenses, glass, buttons.
-  const FIN = { silver: std(0xb7bdc4, 0.62, 0.36), white: std(0xe6e8eb, 0.04, 0.5), black: std(0x26292d, 0.35, 0.48), darkgrey: std(0x4b5056, 0.45, 0.44), grey: std(0x787c80, 0.15, 0.62) };
+  const FIN = {
+    silver: std(0xc4cbd4, 0.74, 0.28),
+    white: std(0xe8ebef, 0.06, 0.42),
+    black: std(0x22262b, 0.42, 0.42),
+    darkgrey: std(0x494f56, 0.52, 0.38),
+    grey: std(0x787d82, 0.2, 0.56),
+  };
   const R = {
     none: new THREE.MeshBasicMaterial({ visible: false }),
     plastic: std(0x111316, 0.05, 0.85, { side: THREE.BackSide }),
-    cage: std(0x8d949c, 0.85, 0.32, { side: THREE.BackSide }),
+    cage: std(0x9ca4ad, 0.88, 0.26, { side: THREE.BackSide }),
     dark: std(0x050607, 0, 0.95, { side: THREE.BackSide }),
-    lens: std(0xffffff, 0, 0.08, { transparent: true, opacity: 0.2 }),
-    glass: std(0x9fd8f0, 0.1, 0.04, { transparent: true, opacity: 0.2, depthWrite: false }),
-    knob: std(0x3a3f45, 0.3, 0.5),
+    lens: std(0xffffff, 0, 0.06, { transparent: true, opacity: 0.24 }),
+    glass: phys(0xa5dcf5, 0.1, 0.04, { transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1 }),
+    knob: std(0x3a3f45, 0.35, 0.48),
     slot: std(0x0b0c0e, 0, 0.9),
   };
   const pinTex = {};
   for (const k of ['b', 't']) { const t = new THREE.CanvasTexture(paintPins(k)); t.colorSpace = THREE.SRGBColorSpace; pinTex[k] = t; R['pins' + k] = std(0xffffff, 0.3, 0.6, { map: t, side: THREE.BackSide }); }
-  // A cavity is a box seen from inside (BackSide). Its walls by kind; the back wall (the face further from the
-  // viewer: -z for kit facing the front, +z for kit facing the rear) carries the contacts.
   const cavMats = new Map();
   function cavMat(kind, rearFacing, pins) {
     const key = kind + '|' + rearFacing + '|' + pins;
@@ -538,7 +607,6 @@ export function mount(el, bridge, opts = {}) {
   }
   const sharedMats = [...Object.values(M).filter(m => m.isMaterial), ...Object.values(M.edge), ...Object.values(FIN), ...Object.values(R)];
 
-  // Textures are cached across rebuilds by key; ones not used by a rebuild are disposed.
   const texCache = new Map();
   let usedTex = new Set();
   function tex(key, paint) {
@@ -553,11 +621,17 @@ export function mount(el, bridge, opts = {}) {
   }
 
   let content = null, buildMats = [], faceMats = [], picks = [], trayGroups = [], rackBoxes = [];
-  // cut: 'all', or 'f' / 'r' to show only the front or back half: the other half's kit is left out and the
-  // cabinet (frame, rails, doors, cable management) is cut through at the middle of the rails' depth.
+  let unitBoxMap = new Map();        // unitId -> Box3 in world coordinates (for focusUnit)
+  let unitGroups = [];               // { grp, face, zBase } for exploded view
+  let sidePanelGroups = [];          // { grp, dir } for exploded view
+  let doorPivots = [];               // { piv, side: 'f'|'r', baseRot }
+  let dataLeadGroups = [];
+  let powerLeadGroups = [];
+  let thermalOverlayGroups = [];
+  let gridHelper = null;
+
   let cut = ['f', 'r'].includes(opts.cut) ? opts.cut : 'all';
   const cutHalf = face => cut === 'all' || (face === 'r' ? 'r' : 'f') === cut;
-  /** Boxes [x0,x1,y0,y1,z0,z1] trimmed to the half on show (z measured back from the front rails). */
   function trim(list, mid) {
     if (cut === 'all') return list;
     const out = [];
@@ -567,10 +641,20 @@ export function mount(el, bridge, opts = {}) {
     }
     return out;
   }
-  let xray = !!opts.xray, showCM = typeof opts.showCM === 'boolean' ? opts.showCM : null, lastSnapCM;
+
+  let xray = !!opts.xray;
+  let showCM = typeof opts.showCM === 'boolean' ? opts.showCM : null, lastSnapCM;
+  let showLeads3 = opts.showLeads !== false;
+  let showPower3 = opts.showPower !== false;
+  let thermalOn = !!opts.thermal;
+  let doorsOpen = !!opts.doorsOpen;
+  let explodeTarget = Number(opts.explode) || 0;
+  let explodeCur = explodeTarget;
+  let doorAngleCur = doorsOpen ? 1 : 0;
+  let theme3 = opts.theme || 'dark';
   let view = VIEWS[opts.view] ? opts.view : 'iso', rackSig = null, curId = null, dead = false, lost = false;
-  let freeCam = false;      // true once the user orbits/zooms/pans away from the last preset
-  let pendingFrame = null;  // framing done while el had no size, redone on the first real resize
+  let freeCam = false;
+  let pendingFrame = null;
   const bm = m => (buildMats.push(m), m);
 
   function setBox(o, [x0, x1, y0, y1, z0, z1]) {
@@ -580,7 +664,6 @@ export function mount(el, bridge, opts = {}) {
   }
   const boxMesh = (mat, b) => setBox(new THREE.Mesh(BOX, mat), b);
   const mtx = new THREE.Matrix4(), qi = new THREE.Quaternion(), vp = new THREE.Vector3(), vs = new THREE.Vector3();
-  /** Many boxes with one material as a single instanced draw call. */
   function boxes(list, mat) {
     const im = new THREE.InstancedMesh(BOX, mat, Math.max(1, list.length));
     im.count = list.length;
@@ -600,13 +683,12 @@ export function mount(el, bridge, opts = {}) {
     const { rw, xL, xR, yB, yT, zF, zR, use, top } = D;
     const P = 8, post = 26, zA = zF + 6, zB = zR - 6, yP = yB + 50, zMid = use / 2;
     const frame = [
-      [xL + 3, xR - 3, yB, yP, zA + 10, zB - 10],                                       // plinth
+      [xL + 3, xR - 3, yB, yP, zA + 10, zB - 10],
       [xL + P, xL + P + post, yP, yT - 6, zA, zA + post], [xR - P - post, xR - P, yP, yT - 6, zA, zA + post],
       [xL + P, xL + P + post, yP, yT - 6, zB - post, zB], [xR - P - post, xR - P, yP, yT - 6, zB - post, zB],
       [xL + P, xR - P, yT - 30, yT - 6, zA, zA + post], [xL + P, xR - P, yT - 30, yT - 6, zB - post, zB],
       [xL + P, xL + P + post, yT - 30, yT - 6, zA, zB], [xR - P - post, xR - P, yT - 30, yT - 6, zA, zB],
     ];
-    // Beams carrying the rails (top and bottom, front and rear) and side braces between rails.
     for (const z of [0, use - 20]) frame.push([xL + P, xR - P, top + 8, top + 22, z, z + 20], [xL + P, xR - P, yP, 0, z, z + 20]);
     for (const x of [-16, rw + 10]) frame.push([x, x + 6, top + 8, top + 22, 0, use], [x, x + 6, yP, 0, 0, use]);
     g.add(boxes(trim(frame, zMid), M.frame));
@@ -616,13 +698,12 @@ export function mount(el, bridge, opts = {}) {
       rails.push([-16, 0, 0, top, z0, z1], [-16, -13, 0, top, fz0, fz1], [rw, rw + 16, 0, top, z0, z1], [rw + 13, rw + 16, 0, top, fz0, fz1]);
     g.add(boxes(trim(rails, zMid), M.rail));
 
-    // Square mounting holes (3 per U) on the faces of all four rails, ticks every U on the front-left rail.
     const holes = [], ticks = [];
     for (let n = 1; n <= r.size; n++) {
       const b = (n - 1) * U;
       for (const k of [6.35, 22.225, 38.1]) {
         const y0 = b + k - 3.5, y1 = b + k + 3.5;
-        if (!(n % 5 === 0 && k === 22.225)) holes.push([-11.5, -4.5, y0, y1, -0.4, 0]);   // number goes here
+        if (!(n % 5 === 0 && k === 22.225)) holes.push([-11.5, -4.5, y0, y1, -0.4, 0]);
         holes.push([rw + 4.5, rw + 11.5, y0, y1, -0.4, 0], [-11.5, -4.5, y0, y1, use, use + 0.4], [rw + 4.5, rw + 11.5, y0, y1, use, use + 0.4]);
       }
     }
@@ -634,33 +715,75 @@ export function mount(el, bridge, opts = {}) {
       g.add(m);
     }
 
-    // Side panels, top and doors (these fade in x-ray).
-    const panels = [[xL, xL + P, yB + 2, yT - 2, zA, zB], [xR - P, xR, yB + 2, yT - 2, zA, zB], [xL, xR, yT - 6, yT, zF + 2, zR - 2]];
-    const glass = [];
-    const mid = (yP + yT) / 2;
-    const s = Math.min(24, Math.max(10, D.W * 0.03));        // door stile width: slim on small cabinets
-    for (const [z0, z1] of [[zF, zF + 4], [zR - 4, zR]]) {
-      glass.push([xL + 4 + s, xR - 4 - s, yP + 2 + s, yT - 10 - s, z0, z1]);
-      panels.push([xL + 4, xL + 4 + s, yP + 2, yT - 10, z0 - 1, z1 + 1], [xR - 4 - s, xR - 4, yP + 2, yT - 10, z0 - 1, z1 + 1],
-        [xL + 4, xR - 4, yT - 10 - s, yT - 10, z0 - 1, z1 + 1], [xL + 4, xR - 4, yP + 2, yP + 2 + s, z0 - 1, z1 + 1]);
-    }
-    panels.push([xR - 4 - s * 0.75, xR - 4 - s * 0.35, mid - 80, mid + 80, zF - 10, zF - 1]);   // door handle
-    g.add(boxes(trim(panels, zMid), M.panel), boxes(trim(glass, zMid), M.glass));
+    // Side panels (separate groups so Exploded View slides them cleanly outward)
+    const leftSide = new THREE.Group();
+    const lp = trim([[xL, xL + P, yB + 2, yT - 2, zA, zB]], zMid);
+    if (lp.length) leftSide.add(boxes(lp, M.panel));
+    g.add(leftSide); sidePanelGroups.push({ grp: leftSide, dir: -1 });
 
-    // Floor glow and outline under the current rack, and a name tag above every rack.
+    const rightSide = new THREE.Group();
+    const rp = trim([[xR - P, xR, yB + 2, yT - 2, zA, zB]], zMid);
+    if (rp.length) rightSide.add(boxes(rp, M.panel));
+    g.add(rightSide); sidePanelGroups.push({ grp: rightSide, dir: 1 });
+
+    // Top roof panel
+    const topP = trim([[xL, xR, yT - 6, yT, zF + 2, zR - 2]], zMid);
+    if (topP.length) g.add(boxes(topP, M.panel));
+
+    // Hinged Front & Rear Doors (swing open smoothly around left/right hinge posts)
+    const mid = (yP + yT) / 2;
+    const s = Math.min(24, Math.max(10, D.W * 0.03));
+    const buildDoor = (side, z0, z1) => {
+      if ((side === 'f' && cut === 'r') || (side === 'r' && cut === 'f')) return;
+      const hingeX = side === 'f' ? xL + 4 : xR - 4;
+      const hingeZ = -(z0 + z1) / 2;
+      const piv = new THREE.Group();
+      piv.position.set(hingeX, 0, hingeZ);
+      const local = b => [b[0] - hingeX, b[1] - hingeX, b[2], b[3], b[4] + hingeZ, b[5] + hingeZ];
+      const dPanels = [
+        local([xL + 4, xL + 4 + s, yP + 2, yT - 10, z0 - 1, z1 + 1]),
+        local([xR - 4 - s, xR - 4, yP + 2, yT - 10, z0 - 1, z1 + 1]),
+        local([xL + 4, xR - 4, yT - 10 - s, yT - 10, z0 - 1, z1 + 1]),
+        local([xL + 4, xR - 4, yP + 2, yP + 2 + s, z0 - 1, z1 + 1]),
+      ];
+      if (side === 'f') {
+        dPanels.push(local([xR - 4 - s * 0.75, xR - 4 - s * 0.35, mid - 80, mid + 80, zF - 10, zF - 1]));
+      } else {
+        dPanels.push(local([xL + 4 + s * 0.35, xL + 4 + s * 0.75, mid - 80, mid + 80, zR + 1, zR + 10]));
+      }
+      const dGlass = [local([xL + 4 + s, xR - 4 - s, yP + 2 + s, yT - 10 - s, z0, z1])];
+      piv.add(boxes(dPanels, M.panel), boxes(dGlass, M.glass));
+      g.add(piv);
+      doorPivots.push({ piv, side });
+    };
+    buildDoor('f', zF, zF + 4);
+    buildDoor('r', zR - 4, zR);
+
+    // Ground contact shadow plane underneath every cabinet (grounds it visually)
+    const cshad = new THREE.Mesh(PLANE, bm(new THREE.MeshBasicMaterial({
+      map: tex('cshadow', paintContactShadow),
+      transparent: true,
+      depthWrite: false,
+      opacity: theme3 === 'light' ? 0.36 : 0.65,
+    })));
+    cshad.rotation.x = -Math.PI / 2;
+    cshad.position.set(rw / 2, yB + 0.3, -(zF + zR) / 2);
+    cshad.scale.set(D.W * 1.48, D.dep * 1.42, 1);
+    g.add(cshad);
+
+    // Floor glow and outline under the current rack
     if (isCur) {
       const glow = new THREE.Mesh(PLANE, bm(new THREE.MeshBasicMaterial({ map: tex('glow', paintGlow), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
-      glow.rotation.x = -Math.PI / 2; glow.position.set(rw / 2, yB + 0.5, -(zF + zR) / 2); glow.scale.set(D.W * 2.2, D.dep * 2, 1);
-      const o = 25, pts = [[xL - o, zF - o], [xR + o, zF - o], [xR + o, zR + o], [xL - o, zR + o]].map(([x, z]) => new THREE.Vector3(x, yB + 1, -z));
+      glow.rotation.x = -Math.PI / 2; glow.position.set(rw / 2, yB + 0.6, -(zF + zR) / 2); glow.scale.set(D.W * 2.1, D.dep * 1.9, 1);
+      const o = 24, pts = [[xL - o, zF - o], [xR + o, zF - o], [xR + o, zR + o], [xL - o, zR + o]].map(([x, z]) => new THREE.Vector3(x, yB + 1.2, -z));
       g.add(glow, new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), M.cur));
     }
     const name = `${r.name || r.id}  ·  ${r.size}U ${r.std || ''}${r.std ? '"' : ''}`;
-    const tc = tex(`rack|${name}|${isCur}`, () => paintText(name, 64, isCur ? CYAN : '#9fb0bb', 'rgba(6,18,27,.72)'));
-    // Depth tested, so a nearer cabinet hides the tags behind it; tags float above the tops anyway.
+    const tc = tex(`rack|${name}|${isCur}|${theme3}`, () => paintText(name, 64, isCur ? CYAN : (theme3 === 'light' ? '#1e293b' : '#9fb0bb'), theme3 === 'light' ? 'rgba(255,255,255,.88)' : 'rgba(8,14,22,.82)'));
     const tag = new THREE.Sprite(bm(new THREE.SpriteMaterial({ map: tc, transparent: true, depthWrite: false, toneMapped: false })));
-    const th = Math.max(36, Math.min(60, D.W * 0.08));
+    const th = Math.max(36, Math.min(58, D.W * 0.08));
     tag.scale.set(th * tc.image.width / tc.image.height, th, 1);
-    tag.position.set(rw / 2, yT + TAG_LIFT + th / 2, -(zF + zR) / 2);   // centred so it shows from every side
+    tag.position.set(rw / 2, yT + TAG_LIFT + th / 2, -(zF + zR) / 2);
     g.add(tag);
   }
 
@@ -672,88 +795,127 @@ export function mount(el, bridge, opts = {}) {
     let y = +u.y || 0;
     if (!(w > 0 && h > 0)) return;
     const onShelf = !!u.onShelf;
-    // Shelf kit given at the shelf's own y (inside its plate) is lifted onto the plate.
     if (onShelf) for (const s of e.shelves) if (x < s.x1 && x + w > s.x0 && y >= s.y - 0.01 && y < s.y + SHELF_T) y = s.y + SHELF_T;
-    const rear = u.face === 'r';                         // rear-rail kit, and kit on a rear shelf
+    const rear = u.face === 'r';
     const known = u.d > 0;
     const dd = known ? +u.d : D.use * 0.6;
-    // Shelf kit starts just behind the shelf's lip (front, or rear for a rear shelf), so the two faces never share a plane.
-    // lookR: the face points to the rear. Kit turned to face into the rack (inw) has its body outside its rails.
     const lookR = (u.look || u.face) === 'r', inw = !onShelf && lookR !== rear;
-    const z0 = onShelf ? (rear ? D.use - 3 - dd : 3) : inw ? (rear ? D.use : -dd) : rear ? D.use - dd : 0, z1 = onShelf ? (rear ? D.use - 3 : 3 + dd) : inw ? (rear ? D.use + dd : 0) : rear ? D.use : dd;
+    const z0 = onShelf ? (rear ? D.use - 3 - dd : 3) : inw ? (rear ? D.use : -dd) : rear ? D.use - dd : 0;
+    const z1 = onShelf ? (rear ? D.use - 3 : 3 + dd) : inw ? (rear ? D.use + dd : 0) : rear ? D.use : dd;
     const sel = !!u.sel || (selId != null && u.id === selId);
     const shelf = u.draw === 'shelf';
-    const fh = shelf ? Math.min(h, SHELF_LIP) : h;      // a shelf shows only its front lip
-    const parts = [];
-    // A shelf's plate sits at the bottom of its U and its kit stands on it, inside the shelf's own U (as in 2D).
+    const fh = shelf ? Math.min(h, SHELF_LIP) : h;
     const yf = y;
+
+    // Dedicated group per unit so Exploded View can smoothly translate units along Z
+    const ug = new THREE.Group();
+    g.add(ug);
+    unitGroups.push({ grp: ug, face: rear ? 'r' : 'f' });
+
+    // Record world-space Box3 for focusUnit()
+    const worldX = g.position.x;
+    unitBoxMap.set(u.id, new THREE.Box3(
+      new THREE.Vector3(worldX + x, yf, -z1),
+      new THREE.Vector3(worldX + x + w, yf + (shelf ? fh : h), -z0)
+    ));
+
+    const parts = [];
     const FS = typeof window !== 'undefined' && window.RACK_FACES && u.faceId && window.RACK_FACES[u.faceId];
     const rel = shelf ? null : reliefOf(u, w, fh);
     const bodyMat = !known ? M.bodyUnknown : (FS && FIN[FS.finish]) || M.body;
-    const fz = lookR ? z1 : z0;                          // the plane of the face, in depth from the front rails
+    const fz = lookR ? z1 : z0;
     const toXr = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
     if (shelf) {
       const t = SHELF_T, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
       parts.push([x, x + w, y, y + t, z0, z1], [x, x + w, y, y + fh, zl, zl + t], [x, x + w, y, y + fh * 0.6, zb, zb + t],
         [x, x + t, y, y + 8, z0, z1], [x + w - t, x + w, y, y + 8, z0, z1]);
     } else parts.push([x, x + w, y, y + h, z0, z1]);
-    // where the face has openings, the body's own front is left off so the cavities behind them show
-    const cut = rel && rel.holes.length ? (() => { const a = Array(6).fill(bodyMat); a[lookR ? 5 : 4] = R.none; return a; })() : null;
+
+    const cutMat = rel && rel.holes.length ? (() => { const a = Array(6).fill(bodyMat); a[lookR ? 5 : 4] = R.none; return a; })() : null;
     for (const b of parts) {
-      const m = cut ? setBox(new THREE.Mesh(BOX, cut), b) : boxMesh(bodyMat, b);
-      m.userData.unitId = u.id; g.add(m); picks.push(m);
+      const m = cutMat ? setBox(new THREE.Mesh(BOX, cutMat), b) : boxMesh(bodyMat, b);
+      m.userData.unitId = u.id; ug.add(m); picks.push(m);
     }
-    // Rack ears: plates over the rails either side of the face, in its finish, with two mounting slots per U.
+
+    // Rack ears
     if (rel && rel.earL && !u.ears) {
       const zA = lookR ? fz : fz - 2.5, zB = lookR ? fz + 2.5 : fz, zs = lookR ? [zB, zB + 0.3] : [zA - 0.3, zA];
       const sw = Math.min(9, rel.earL * 0.45), sh = 6.2, n = Math.max(1, Math.round(h / 44.45));
       for (const [f0, f1] of [[rel.fx0 - rel.earL, rel.fx0], [rel.fx1, rel.fx1 + rel.earR]]) {
         const X0 = toXr(f0, f1 - f0), X1 = X0 + (f1 - f0);
         const m = boxMesh(bodyMat, [X0, X1, y, y + h, zA, zB]);
-        m.userData.unitId = u.id; g.add(m); picks.push(m);
-        const sx = (X0 + X1) / 2 + (X0 < x ? -1 : 1) * (f1 - f0) * 0.12;   // slots sit towards the outer edge
+        m.userData.unitId = u.id; ug.add(m); picks.push(m);
+        const sx = (X0 + X1) / 2 + (X0 < x ? -1 : 1) * (f1 - f0) * 0.12;
         for (let i = 0; i < n; i++) for (const yy of [6.35, 38.1])
-          e.slots.push([sx - sw / 2, sx + sw / 2, y + i * 44.45 + yy - sh / 2, y + i * 44.45 + yy + sh / 2, zs[0], zs[1]]);
+          ug.add(boxMesh(R.slot, [sx - sw / 2, sx + sw / 2, y + i * 44.45 + yy - sh / 2, y + i * 44.45 + yy + sh / 2, zs[0], zs[1]]));
       }
     }
-    // Kit on a rack kit, bracket or custom ears: a black plate fills the rest of the rack width (and height) around it.
     if (u.ears && !shelf) {
       const E = u.ears, ex0 = +E.x, ex1 = ex0 + +E.w, ey0 = +E.y, ey1 = ey0 + +E.h, t = 2.5;
       const pz0 = rear ? D.use - t : 0, pz1 = rear ? D.use : t;
       for (const b of [[ex0, x, ey0, ey1], [x + w, ex1, ey0, ey1], [x, x + w, ey0, y], [x, x + w, y + h, ey1]]) {
         if (b[1] - b[0] < 0.5 || b[3] - b[2] < 0.5) continue;
         const m = boxMesh(M.ear, [b[0], b[1], b[2], b[3], pz0, pz1]);
-        m.userData.unitId = u.id; g.add(m); picks.push(m);
+        m.userData.unitId = u.id; ug.add(m); picks.push(m);
       }
     }
 
-    // Faceplate texture on a plane just proud of the mounting face.
-    // Keyed by what is painted (not the unit id), so identical blanks, vents etc. share one texture.
-    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+    // Physical rear IEC / DC power inlets rendered on the back of powered units
+    if (u.inlets && u.inlets.length && !shelf) {
+      const bz = lookR ? z0 : z1;
+      const dir = lookR ? -1 : 1;
+      for (const inl of u.inlets) {
+        const ix = inl.x, iy = inl.y;
+        const sw = 24, sh = 16;
+        ug.add(boxMesh(M.inletSocket, [ix - sw / 2, ix + sw / 2, iy - sh / 2, iy + sh / 2, bz - (dir < 0 ? 4 : 0), bz + (dir > 0 ? 4 : 0)]));
+        // Brass prongs inside inlet
+        for (const px of [-5, 0, 5]) {
+          ug.add(boxMesh(M.inletPin, [ix + px - 1, ix + px + 1, iy - 3, iy + 3, bz + dir * 2, bz + dir * 5]));
+        }
+      }
+    }
+
+    // Faceplate texture
+    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
       (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
     const map = tex(key, () => paintFace(u, w, fh));
-    const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.2, ...DECAL }));
+    const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.24, roughness: 0.48, metalness: 0.25, ...DECAL }));
     faceMats.push(fm);
     if (rel && rel.holes.length) {
       fm.alphaMap = tex('alpha|' + key, () => paintAlpha(u, w, fh, rel.holes));
       fm.alphaTest = 0.5;
-      // Cavities and proud parts, in rack mm. Face x runs right to left on kit facing the rear (it's seen from behind).
       const toX = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
+      const cavLocal = new Map();
       for (const o of rel.holes) {
         const X0 = toX(o.x, o.w), k2 = o.kind + '|' + (lookR ? 1 : 0) + '|' + o.pins;
-        (e.cav.get(k2) || e.cav.set(k2, []).get(k2)).push([X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz - o.dep : fz, lookR ? fz : fz + o.dep]);
+        (cavLocal.get(k2) || cavLocal.set(k2, []).get(k2)).push([X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz - o.dep : fz, lookR ? fz : fz + o.dep]);
+      }
+      for (const [k2, list] of cavLocal) {
+        const [kind, rf, pins] = k2.split('|');
+        ug.add(boxes(list, cavMat(kind, rf === '1', pins)));
       }
     }
-    if (rel) for (const [list, dst] of [[rel.lens, e.lens], [rel.glass, e.glass], [rel.knobs, e.knobs]])
-      for (const o of list) { const X0 = toXr(o.x, o.w); dst.push([X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz + 0.4 : fz - 0.4 - o.t, lookR ? fz + 0.4 + o.t : fz - 0.4]); }
+    if (rel) {
+      const addRel = (list, mat) => {
+        if (!list.length) return;
+        const arr = list.map(o => {
+          const X0 = toXr(o.x, o.w);
+          return [X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz + 0.4 : fz - 0.4 - o.t, lookR ? fz + 0.4 + o.t : fz - 0.4];
+        });
+        ug.add(boxes(arr, mat));
+      };
+      addRel(rel.lens, R.lens);
+      addRel(rel.glass, R.glass);
+      addRel(rel.knobs, R.knob);
+    }
+
     const face = new THREE.Mesh(PLANE, fm);
     face.position.set(x + w / 2, yf + fh / 2, lookR ? -(z1 + 0.4) : -(z0 - 0.4));
     face.scale.set(w, fh, 1);
-    if (lookR) face.rotation.y = Math.PI;              // reads correctly from behind
+    if (lookR) face.rotation.y = Math.PI;
     face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
-    g.add(face); picks.push(face);
+    ug.add(face); picks.push(face);
 
-    // Edges: cyan when selected, status colour, dashed when the depth is unknown.
     const eh = shelf ? fh : h;
     const tmp = new THREE.BoxGeometry(w, eh, dd);
     const em = sel ? M.edge.sel : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
@@ -761,12 +923,57 @@ export function mount(el, bridge, opts = {}) {
     tmp.dispose();
     lines.position.set(x + w / 2, yf + eh / 2, -(z0 + z1) / 2);
     if (lines.material.isLineDashedMaterial) lines.computeLineDistances();
-    g.add(lines);
-    if (sel) g.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
-    // Too deep: a red plate at the far end of the unit.
+    ug.add(lines);
+    if (sel) ug.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
     if (u.deep) {
       const zb = lookR ? z0 : z1;
-      g.add(boxMesh(M.deep, [x - 1, x + w + 1, yf - 1, yf + eh + 1, zb - 1.5, zb + 1.5]));
+      ug.add(boxMesh(M.deep, [x - 1, x + w + 1, yf - 1, yf + eh + 1, zb - 1.5, zb + 1.5]));
+    }
+
+    // Thermal & Airflow Overlay per unit (hidden unless thermalOn is toggled)
+    if (!shelf) {
+      const thGrp = new THREE.Group();
+      const tCol = thermalColor(u.watts);
+      const tMat = bm(new THREE.MeshBasicMaterial({ color: tCol, transparent: true, opacity: u.watts > 0 ? 0.34 : 0.14, depthWrite: false }));
+      thGrp.add(boxMesh(tMat, [x - 1.5, x + w + 1.5, yf - 1.5, yf + eh + 1.5, z0 - 1.5, z1 + 1.5]));
+
+      // Cold intake (front) and hot exhaust (rear) 3D streamlines for active powered units
+      if ((u.watts || 0) >= 15) {
+        const streams = u.watts >= 200 ? 3 : 2;
+        for (let i = 0; i < streams; i++) {
+          const sx = x + w * ((i + 1) / (streams + 1));
+          const sy = yf + eh * 0.5;
+          // Cold intake arrow entering front (+z -> 0)
+          const cCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(sx, sy - 18, -(z0 - 135)),
+            new THREE.Vector3(sx, sy - 6, -(z0 - 65)),
+            new THREE.Vector3(sx, sy, -(z0 - 8)),
+          ]);
+          thGrp.add(new THREE.Mesh(new THREE.TubeGeometry(cCurve, 14, 3.2, 6, false), M.airflowCold));
+          const cTip = new THREE.Mesh(CONE, M.airflowCold);
+          cTip.scale.set(8, 18, 8);
+          cTip.rotation.x = -Math.PI / 2;
+          cTip.position.set(sx, sy, -(z0 - 10));
+          thGrp.add(cTip);
+
+          // Hot rising exhaust plume exiting rear (-z)
+          const hCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(sx, sy, -(z1 + 8)),
+            new THREE.Vector3(sx, sy + 18, -(z1 + 78)),
+            new THREE.Vector3(sx, sy + 58 + Math.min(60, u.watts * 0.15), -(z1 + 150)),
+          ]);
+          const hotMat = u.watts >= 220 ? bm(basic(0xef4444, { transparent: true, opacity: 0.8 })) : M.airflowHot;
+          thGrp.add(new THREE.Mesh(new THREE.TubeGeometry(hCurve, 16, 3.6, 6, false), hotMat));
+          const hTip = new THREE.Mesh(CONE, hotMat);
+          hTip.scale.set(8.5, 20, 8.5);
+          hTip.rotation.x = -Math.PI * 0.36;
+          hTip.position.set(sx, sy + 62 + Math.min(60, u.watts * 0.15), -(z1 + 154));
+          thGrp.add(hTip);
+        }
+      }
+      thGrp.visible = thermalOn;
+      ug.add(thGrp);
+      thermalOverlayGroups.push(thGrp);
     }
   }
 
@@ -780,7 +987,27 @@ export function mount(el, bridge, opts = {}) {
       if (o.geometry && !shared.has(o.geometry) && !o.isSprite) o.geometry.dispose();
     });
     for (const m of buildMats) m.dispose();
-    buildMats = []; faceMats = []; picks = []; trayGroups = []; rackBoxes = []; content = null;
+    buildMats = []; faceMats = []; picks = []; trayGroups = []; rackBoxes = [];
+    unitBoxMap.clear(); unitGroups = []; sidePanelGroups = []; doorPivots = [];
+    dataLeadGroups = []; powerLeadGroups = []; thermalOverlayGroups = [];
+    gridHelper = null;
+    content = null;
+  }
+
+  function applyThemeVisuals() {
+    if (theme3 === 'light') {
+      hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0xd4dce6); hemi.intensity = 1.65;
+      key.intensity = 1.35; rim.color.setHex(0x38bdf8); rim.intensity = 0.35;
+      renderer.toneMappingExposure = 1.18;
+    } else if (theme3 === 'blueprint') {
+      hemi.color.setHex(0x7dd3fc); hemi.groundColor.setHex(0x041220); hemi.intensity = 1.25;
+      key.intensity = 1.2; rim.color.setHex(0x38bdf8); rim.intensity = 0.9;
+      renderer.toneMappingExposure = 1.08;
+    } else {
+      hemi.color.setHex(0xdceeff); hemi.groundColor.setHex(0x0c1520); hemi.intensity = 1.35;
+      key.intensity = 1.55; rim.color.setHex(0x7dd3fc); rim.intensity = 0.6;
+      renderer.toneMappingExposure = 1.12;
+    }
   }
 
   function build() {
@@ -799,10 +1026,10 @@ export function mount(el, bridge, opts = {}) {
     let cursor = 0, maxDep = 0;
     for (const r of racks) {
       const D = rackDims(r), g = new THREE.Group();
-      g.position.x = cursor - D.xL;                     // cabinets side by side, left to right
+      g.position.x = cursor - D.xL;
       content.add(g);
-      byId.set(r.id, { g, r, D, shelves: [], cav: new Map(), lens: [], glass: [], knobs: [], slots: [] });
-      rackBoxes.push({ id: r.id, box: new THREE.Box3(new THREE.Vector3(cursor, D.yB, -D.zR), new THREE.Vector3(cursor + D.W, D.yT + TAG_LIFT + 60, -D.zF)) });   // framing includes the name tag
+      byId.set(r.id, { g, r, D, shelves: [] });
+      rackBoxes.push({ id: r.id, box: new THREE.Box3(new THREE.Vector3(cursor, D.yB, -D.zR), new THREE.Vector3(cursor + D.W, D.yT + TAG_LIFT + 60, -D.zF)) });
       buildCabinet(g, r, D, r.id === snap.cur);
       cursor += D.W + GAP; maxDep = Math.max(maxDep, D.dep);
     }
@@ -810,23 +1037,26 @@ export function mount(el, bridge, opts = {}) {
     const units = (snap.units || []).filter(u => u && cutHalf(u.face));
     for (const u of units) {
       const e = u?.draw === 'shelf' && byId.get(u.rack), x = +u.x || 0;
-      if (e && u.w > 0) e.shelves.push({ x0: x, x1: x + +u.w, y: +u.y || 0 });   // the plate, at the bottom of its U
+      if (e && u.w > 0) e.shelves.push({ x0: x, x1: x + +u.w, y: +u.y || 0 });
     }
     for (const u of units) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
-    // The relief, one instanced draw per kind of cavity and per proud part, per rack.
+
+    // Data patch leads
+    const leadMats = new Map();
     for (const e of byId.values()) {
-      for (const [k, list] of e.cav) { const [kind, rf, pins] = k.split('|'); e.g.add(boxes(list, cavMat(kind, rf === '1', pins))); }
-      if (e.lens.length) e.g.add(boxes(e.lens, R.lens));
-      if (e.glass.length) e.g.add(boxes(e.glass, R.glass));
-      if (e.knobs.length) e.g.add(boxes(e.knobs, R.knob));
-      if (e.slots.length) e.g.add(boxes(e.slots, R.slot));
+      const lg = new THREE.Group();
+      e.g.add(lg);
+      e.dataLeads = lg;
+      dataLeadGroups.push(lg);
+      const pg = new THREE.Group();
+      e.g.add(pg);
+      e.powerLeads = pg;
+      powerLeadGroups.push(pg);
     }
 
-    // Leads: tubes along the route with every corner rounded like a real cable (see leadCurve).
-    const leadMats = new Map();
     for (const l of snap.leads || []) {
       const e = byId.get(l?.rack); if (!e) continue;
-      if (cut !== 'all' && Array.isArray(l.ends) && !l.ends.some(cutHalf)) continue;   // both ends in the hidden half
+      if (cut !== 'all' && Array.isArray(l.ends) && !l.ends.some(cutHalf)) continue;
       const pts = [];
       for (const p of l.pts || []) {
         if (!Array.isArray(p) || p.length < 3 || !p.every(Number.isFinite)) continue;
@@ -834,14 +1064,47 @@ export function mount(el, bridge, opts = {}) {
         if (!pts.length || pts[pts.length - 1].distanceTo(v) > 0.5) pts.push(v);
       }
       if (pts.length < 2) continue;
-      const curve = l.direct && pts.length >= 2 ? hangCurve(pts[0], pts[pts.length - 1], pts[1]) : leadCurve(pts);
-      const segs = Math.round(Math.min(800, Math.max(16, curve.getLength() / 3)));
-      const col = /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#3ad1ff';
-      if (!leadMats.has(col)) leadMats.set(col, bm(std(col, 0.05, 0.32)));
-      e.g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 3, 8, false), leadMats.get(col)));
+      const isSameRowLoop = l.direct && pts.length <= 4 && Math.abs(pts[0].y - pts[pts.length - 1].y) < 3;
+      const curve = isSameRowLoop ? hangCurve(pts[0], pts[pts.length - 1], pts[1]) : leadCurve(pts, 24);
+      const segs = Math.round(Math.min(700, Math.max(16, curve.getLength() / 3.5)));
+      const col = /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#38bdf8';
+      const radius = l.media === 'fibre' ? 2.1 : l.media === 'dac' ? 3.8 : 3.0;
+      const mk = col + '|' + (l.media || 'cat6');
+      if (!leadMats.has(mk)) leadMats.set(mk, bm(std(col, l.media === 'dac' ? 0.25 : 0.06, 0.34)));
+      e.dataLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 8, false), leadMats.get(mk)));
     }
 
-    // Cable management, grouped per rack so it can be hidden in one go.
+    // Physical 3D Power Cables (heavy-gauge insulated cords + IEC/UK plug boots)
+    const pwrMats = new Map();
+    for (const pl of snap.powerLeads || []) {
+      const e = byId.get(pl?.rack); if (!e) continue;
+      const pts = [];
+      for (const p of pl.pts || []) {
+        if (!Array.isArray(p) || p.length < 3 || !p.every(Number.isFinite)) continue;
+        const v = new THREE.Vector3(p[0], p[1], -p[2]);
+        if (!pts.length || pts[pts.length - 1].distanceTo(v) > 0.5) pts.push(v);
+      }
+      if (pts.length < 2) continue;
+      const curve = leadCurve(pts, 48);
+      const segs = Math.round(Math.min(500, Math.max(20, curve.getLength() / 4.5)));
+      const col = /^#[0-9a-f]{6}$/i.test(pl.color) ? pl.color : '#f59e0b';
+      if (!pwrMats.has(col)) pwrMats.set(col, bm(std(col, 0.1, 0.56)));
+      e.powerLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 4.8, 9, false), pwrMats.get(col)));
+
+      // Moulded IEC/UK plug boots at both endpoints
+      for (const ep of [pts[0], pts[pts.length - 1]]) {
+        const boot = new THREE.Mesh(BOX, M.plugBoot);
+        boot.position.copy(ep);
+        boot.scale.set(16, 13, 24);
+        e.powerLeads.add(boot);
+        const collar = new THREE.Mesh(BOX, pwrMats.get(col));
+        collar.position.copy(ep);
+        collar.scale.set(11, 10, 29);
+        e.powerLeads.add(collar);
+      }
+    }
+
+    // Cable management trays
     const traysByRack = new Map();
     for (const t of snap.trays || []) { if (!traysByRack.has(t?.rack)) traysByRack.set(t?.rack, []); traysByRack.get(t?.rack).push(t); }
     for (const { g, r, D } of byId.values()) {
@@ -855,20 +1118,25 @@ export function mount(el, bridge, opts = {}) {
       g.add(grp); trayGroups.push(grp);
     }
 
-    // Faint floor grid for a sense of scale.
+    // Architectural raised-floor tile grid
     if (racks.length) {
-      const size = Math.ceil((Math.max(cursor, maxDep) + 3000) / 500) * 500;
-      const grid = new THREE.GridHelper(size, size / 250, 0x1d6a8e, 0x10324a);
-      Object.assign(grid.material, { transparent: true, opacity: 0.32, depthWrite: false });
-      bm(grid.material);
-      grid.position.set((cursor - GAP) / 2, -61, -(maxDep / 2 - 45));
-      content.add(grid);
+      const size = Math.ceil((Math.max(cursor, maxDep) + 3200) / 500) * 500;
+      const c1 = theme3 === 'light' ? 0x94a3b8 : theme3 === 'blueprint' ? 0x38bdf8 : 0x1e5c80;
+      const c2 = theme3 === 'light' ? 0xcbd5e1 : theme3 === 'blueprint' ? 0x0c3454 : 0x10283c;
+      gridHelper = new THREE.GridHelper(size, size / 300, c1, c2);
+      Object.assign(gridHelper.material, { transparent: true, opacity: theme3 === 'light' ? 0.45 : 0.32, depthWrite: false });
+      bm(gridHelper.material);
+      gridHelper.position.set((cursor - GAP) / 2, -61.5, -(maxDep / 2 - 45));
+      content.add(gridHelper);
     }
 
     for (const [k, t] of texCache) if (!usedTex.has(k)) { t.dispose(); texCache.delete(k); }
-    applyXray(); applyCM();
+    applyThemeVisuals();
+    applyXray();
+    applyCM();
+    applyVisibility();
+    applyTransforms();
 
-    // Keep the camera unless the set of racks (or their sizes) changed.
     const sig = racks.map(r => [r.id, r.size, r.mm, r.dep, r.use, r.rw].join(',')).join('|');
     if (rackSig === null) frame(view, [snap.cur], false);
     else if (sig !== rackSig) frame(view, null, true);
@@ -879,19 +1147,59 @@ export function mount(el, bridge, opts = {}) {
 
   function applyXray() {
     const set = (m, o, dw) => { m.opacity = o; m.transparent = o < 1; m.depthWrite = dw; m.needsUpdate = true; };
-    set(M.panel, xray ? 0.06 : 0.85, !xray);
-    set(M.glass, xray ? 0.06 : 0.25, false);
-    set(M.body, xray ? 0.55 : 1, !xray);
-    for (const m of Object.values(FIN)) set(m, xray ? 0.55 : 1, !xray);
-    set(M.bodyUnknown, xray ? 0.4 : 0.72, !xray);
-    for (const m of faceMats) set(m, xray ? 0.9 : 1, true);   // labels stay readable
+    const bp = theme3 === 'blueprint';
+    set(M.panel, xray || bp ? 0.06 : 0.86, !(xray || bp));
+    set(M.glass, xray || bp ? 0.05 : 0.22, false);
+    set(M.body, xray ? 0.42 : bp ? 0.68 : 1, !xray && !bp);
+    for (const m of Object.values(FIN)) set(m, xray ? 0.45 : bp ? 0.72 : 1, !xray && !bp);
+    set(M.bodyUnknown, xray ? 0.35 : 0.72, !xray);
+    for (const m of faceMats) set(m, xray ? 0.88 : 1, true);
   }
   function applyCM() { for (const g of trayGroups) g.visible = !!showCM; }
+  function applyVisibility() {
+    for (const g of dataLeadGroups) g.visible = !!showLeads3;
+    for (const g of powerLeadGroups) g.visible = !!showPower3;
+    for (const g of thermalOverlayGroups) g.visible = !!thermalOn;
+  }
+  function applyTransforms() {
+    const angle = doorAngleCur * Math.PI * 0.58; // up to ~105 deg open
+    for (const d of doorPivots) {
+      d.piv.rotation.y = d.side === 'f' ? -angle : -angle;
+    }
+    const dz = explodeCur * 280;
+    const dx = explodeCur * 210;
+    for (const u of unitGroups) {
+      u.grp.position.z = u.face === 'r' ? -dz : dz;
+    }
+    for (const sp of sidePanelGroups) {
+      sp.grp.position.x = sp.dir * dx;
+    }
+  }
 
   // ------------------------------------------------------------ camera
 
-  /** Frame racks (ids, or all when null) from a preset direction, or from `along` (a direction from the target to
-   *  the camera) to re-centre without changing the angle. */
+  function frameBox(box, dirVec, animate, margin = 1.08) {
+    const dir = dirVec.clone().normalize();
+    const target = box.getCenter(new THREE.Vector3());
+    const right = new THREE.Vector3(0, 1, 0).cross(dir);
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    right.normalize();
+    const up = dir.clone().cross(right).normalize();
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), tanH = tanV * camera.aspect;
+    let dist = 0;
+    for (let i = 0; i < 8; i++) {
+      const c = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(target);
+      const z = c.dot(dir);
+      dist = Math.max(dist, z + Math.abs(c.dot(right)) / tanH, z + Math.abs(c.dot(up)) / tanV);
+    }
+    dist = Math.min(controls.maxDistance, Math.max(controls.minDistance, dist * margin));
+    const pos = target.clone().addScaledVector(dir, dist);
+    if (!animate || reduceMotion) { anim = null; camera.position.copy(pos); controls.target.copy(target); controls.update(); requestRender(); return; }
+    const d0 = camera.position.clone().sub(controls.target);
+    anim = { t0: controls.target.clone(), t1: target, r0: d0.length(), r1: dist, q: new THREE.Quaternion().setFromUnitVectors(d0.normalize(), dir), d0, start: performance.now(), ms: 620 };
+    requestRender();
+  }
+
   function frame(name, ids, animate, along) {
     if (!along) { view = VIEWS[name] ? name : 'iso'; freeCam = false; }
     pendingFrame = (el.clientWidth && el.clientHeight) ? null : { ids };
@@ -900,27 +1208,9 @@ export function mount(el, bridge, opts = {}) {
     for (const rb of rackBoxes) if (!ids || ids.includes(rb.id)) box.union(rb.box);
     if (box.isEmpty()) for (const rb of rackBoxes) box.union(rb.box);
     if (box.isEmpty()) box.set(new THREE.Vector3(-400, -60, -1000), new THREE.Vector3(400, 2000, 50));
-    const target = box.getCenter(new THREE.Vector3());
-    const right = new THREE.Vector3(0, 1, 0).cross(dir);
-    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
-    right.normalize();
-    const up = dir.clone().cross(right).normalize();
-    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), tanH = tanV * camera.aspect;
-    // Distance so every corner of the box fits inside the view, with a little margin.
-    let dist = 0;
-    for (let i = 0; i < 8; i++) {
-      const c = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(target);
-      const z = c.dot(dir);
-      dist = Math.max(dist, z + Math.abs(c.dot(right)) / tanH, z + Math.abs(c.dot(up)) / tanV);
-    }
-    dist = Math.min(controls.maxDistance, Math.max(controls.minDistance, dist * 1.08));
-    const pos = target.clone().addScaledVector(dir, dist);
-    if (!animate || reduceMotion) { anim = null; camera.position.copy(pos); controls.target.copy(target); controls.update(); requestRender(); return; }
-    // Swing round the target (not straight through the cabinet).
-    const d0 = camera.position.clone().sub(controls.target);
-    anim = { t0: controls.target.clone(), t1: target, r0: d0.length(), r1: dist, q: new THREE.Quaternion().setFromUnitVectors(d0.normalize(), dir), d0, start: performance.now(), ms: 700 };
-    requestRender();
+    frameBox(box, dir, animate, 1.08);
   }
+
   let anim = null;
   const qtmp = new THREE.Quaternion();
   function stepAnim() {
@@ -933,23 +1223,40 @@ export function mount(el, bridge, opts = {}) {
 
   // ------------------------------------------------------------ rendering, input, resizing
 
-  let raf = 0;
+  let raf = 0, lastT = 0;
   function requestRender() { if (!raf && !dead) raf = requestAnimationFrame(renderFrame); }
-  function renderFrame() {
+  function renderFrame(now) {
     raf = 0;
     if (dead || lost) return;
+    const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60;
+    lastT = now;
+
     if (anim) stepAnim();
     const moving = stepKeys();
-    controls.update();                  // with damping this fires 'change' (and so another frame) until it settles
+
+    // Smooth exponential damping for hinged doors and exploded-depth separation
+    let morphing = false;
+    const dTarget = doorsOpen ? 1 : 0;
+    if (Math.abs(doorAngleCur - dTarget) > 0.002) {
+      doorAngleCur = reduceMotion ? dTarget : THREE.MathUtils.damp(doorAngleCur, dTarget, 8, dt);
+      if (Math.abs(doorAngleCur - dTarget) <= 0.002) doorAngleCur = dTarget;
+      morphing = true;
+    }
+    if (Math.abs(explodeCur - explodeTarget) > 0.002) {
+      explodeCur = reduceMotion ? explodeTarget : THREE.MathUtils.damp(explodeCur, explodeTarget, 8, dt);
+      if (Math.abs(explodeCur - explodeTarget) <= 0.002) explodeCur = explodeTarget;
+      morphing = true;
+    }
+    if (morphing) applyTransforms();
+
+    controls.update();
     renderer.render(scene, camera);
-    if (anim || moving) requestRender();
+    if (anim || moving || morphing) requestRender();
   }
 
-  // Keyboard: W A S D or the arrow keys move the view up, left, down and right; Q and E turn the rack left and
-  // right about its upright. Held keys move smoothly; speed scales with the zoom so it feels the same close up.
   const KEYS = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', q: 'rotL', e: 'rotR' };
   const held = new Set(), pressT = new Map(); let keyT = 0;
-  const TAP_MS = 140;   // a quick tap still moves the view a little: a key counts as held for at least this long
+  const TAP_MS = 140;
   const vR = new THREE.Vector3(), vU = new THREE.Vector3(), vO = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
   function keyTarget(ev) {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || !el.isConnected || !el.offsetParent) return null;
@@ -982,7 +1289,7 @@ export function mount(el, bridge, opts = {}) {
     if (held.has('down')) vO.addScaledVector(vU, -step);
     camera.position.add(vO); controls.target.add(vO);
     const turn = (held.has('rotR') ? 1 : 0) - (held.has('rotL') ? 1 : 0);
-    if (turn) {   // the rack turns, so the camera goes round the other way
+    if (turn) {
       const off = camera.position.clone().sub(controls.target).applyAxisAngle(yAxis, turn * 1.4 * dt);
       camera.position.copy(controls.target).add(off);
       camera.lookAt(controls.target);
@@ -1004,18 +1311,36 @@ export function mount(el, bridge, opts = {}) {
     const hit = ray.intersectObjects(picks, false)[0];
     return hit ? hit.object.userData.unitId : null;
   }
-  let down = null;
-  // Only the primary pointer counts, so a two-finger gesture can't end in a stray click.
-  const onDown = ev => { if (ev.isPrimary !== false) down = ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null; };
+  let down = null, panning = false;
+  const onMouseDown = ev => {
+    // Prevent browser autoscroll when holding middle mouse button to hand-pan
+    if (ev.button === 1) ev.preventDefault();
+  };
+  const onAuxClick = ev => { if (ev.button === 1) ev.preventDefault(); };
+  const onDown = ev => {
+    if (ev.button === 1 || ev.button === 2) {
+      if (ev.button === 1) ev.preventDefault();
+      panning = true;
+      canvas.style.cursor = 'grabbing';
+      down = null;
+      return;
+    }
+    if (ev.isPrimary !== false) down = ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null;
+  };
   const onUp = ev => {
+    if (panning && (ev.button === 1 || ev.button === 2)) {
+      panning = false;
+      canvas.style.cursor = '';
+      return;
+    }
     if (!down || ev.button !== 0 || ev.isPrimary === false) return;
     const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
     down = null;
-    if (moved < 5) bridge.select?.(hitUnit(ev));       // a click, not a drag
+    if (moved < 5) bridge.select?.(hitUnit(ev));
   };
-  // Hover: which port is under the pointer (face planes carry their port rectangles in mm), reported to the page.
+  const onWinUp = () => { if (panning) { panning = false; canvas.style.cursor = ''; } };
   function hoverPort() {
-    hovFrame = 0; const ev = hovEv; if (!ev) return;
+    hovFrame = 0; const ev = hovEv; if (!ev || panning) return;
     const r = canvas.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -1024,7 +1349,6 @@ export function mount(el, bridge, opts = {}) {
     let port = null, unit = null;
     if (hit && hit.uv && hit.object.userData.fports) {
       const { fports, fw, fh } = hit.object.userData, x = hit.uv.x * fw, y = hit.uv.y * fh;
-      // the port under the point, or else the nearest within 1 mm (ports can sit closer than 2 mm apart)
       let k = -1, best = 1.0001;
       fports.forEach((p, j) => { const dx = Math.max(p.x - x, 0, x - p.x - p.w), dy = Math.max(p.y - y, 0, y - p.y - p.h), dd = Math.hypot(dx, dy); if (dd < best) { best = dd; k = j; } });
       if (k >= 0) { unit = hit.object.userData.unitId; port = fports[k].i != null ? fports[k].i : k; }
@@ -1033,15 +1357,17 @@ export function mount(el, bridge, opts = {}) {
     if (key || hovKey) bridge.hover?.(key ? { unit, port, x: ev.clientX, y: ev.clientY } : null);
     hovKey = key;
   }
-  // the camera moved or the scene was rebuilt under a still pointer: check what's under it again
   function rehover() { if (hovEv && !hovFrame) hovFrame = requestAnimationFrame(hoverPort); }
   const onMove = ev => {
     if (ev.buttons || ev.pointerType !== 'mouse') return;
     hovEv = ev; if (!hovFrame) hovFrame = requestAnimationFrame(hoverPort);
   };
   const onLeave = () => { hovEv = null; if (hovKey) { hovKey = ''; bridge.hover?.(null); } };
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('auxclick', onAuxClick);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
+  window.addEventListener('pointerup', onWinUp);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerleave', onLeave);
   const onLost = ev => { ev.preventDefault(); lost = true; };
@@ -1054,7 +1380,7 @@ export function mount(el, bridge, opts = {}) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    if (pendingFrame) frame(view, pendingFrame.ids, false);   // first framing ran at the wrong aspect
+    if (pendingFrame) frame(view, pendingFrame.ids, false);
     requestRender();
   }
   const ro = new ResizeObserver(resize);
@@ -1063,8 +1389,6 @@ export function mount(el, bridge, opts = {}) {
 
   build();
 
-  // Webfonts may arrive after the first paint: repaint the labels once they do (only if
-  // the font wasn't already loaded, to avoid painting everything twice at start-up).
   const fontReady = () => { try { return document.fonts.check('600 20px "IBM Plex Sans Condensed"'); } catch { return true; } };
   if (document.fonts?.load && !fontReady()) {
     Promise.all([600, 700].map(wt => document.fonts.load(`${wt} 20px "IBM Plex Sans Condensed"`)))
@@ -1076,19 +1400,35 @@ export function mount(el, bridge, opts = {}) {
     update() { if (!dead) build(); },
     setXray(on) { xray = !!on; applyXray(); requestRender(); },
     setShowCM(on) { showCM = !!on; applyCM(); requestRender(); },
-    /** 'all', or 'f' / 'r': show only the front or back half of each rack. */
+    setShowLeads(on) { showLeads3 = !!on; applyVisibility(); requestRender(); },
+    setShowPower(on) { showPower3 = !!on; applyVisibility(); requestRender(); },
+    setThermal(on) { thermalOn = !!on; applyVisibility(); requestRender(); },
+    setDoorsOpen(on) { doorsOpen = !!on; requestRender(); },
+    setExplode(v) { explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); requestRender(); },
+    setTheme(t) { if (['dark', 'light', 'blueprint'].includes(t) && t !== theme3 && !dead) { theme3 = t; build(); } },
     setCut(c) { c = ['f', 'r'].includes(c) ? c : 'all'; if (c !== cut && !dead) { cut = c; build(); } },
     setView(name) { if (!dead) frame(name, null, true); },
-    /** Bring the racks back to the middle of the view, keeping the angle the user has turned to. */
+    focusUnit(id) {
+      if (dead || !id) return false;
+      const box = unitBoxMap.get(id);
+      if (!box) return false;
+      const along = camera.position.clone().sub(controls.target);
+      if (along.lengthSq() < 1e-6) along.set(...VIEWS.iso);
+      frameBox(box, along, true, 1.85);
+      return true;
+    },
+    capturePNG() {
+      if (dead || lost) return null;
+      renderer.render(scene, camera);
+      return canvas.toDataURL('image/png');
+    },
     recenter() {
       if (dead) return;
       const along = camera.position.clone().sub(controls.target);
       if (along.lengthSq() < 1e-6) along.set(...VIEWS[view]);
       frame(view, null, true, along);
     },
-    /** The last preset view, or null once the user has moved the camera freely. */
     get view() { return freeCam ? null : view; },
-    /** Renderer memory counts, for leak checks. */
     info() { const m = renderer.info.memory; return { geometries: m.geometries, textures: m.textures, cached: texCache.size, calls: renderer.info.render.calls }; },
     destroy() {
       if (dead) return;
@@ -1098,8 +1438,11 @@ export function mount(el, bridge, opts = {}) {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
+      canvas.removeEventListener('mousedown', onMouseDown);
+      canvas.removeEventListener('auxclick', onAuxClick);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', onWinUp);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
       if (hovFrame) cancelAnimationFrame(hovFrame);
@@ -1108,11 +1451,12 @@ export function mount(el, bridge, opts = {}) {
       canvas.removeEventListener('webglcontextrestored', onRestored);
       controls.dispose();
       teardown();
+      envRT.dispose();
       for (const t of texCache.values()) t.dispose();
       texCache.clear();
       for (const m of sharedMats) m.dispose();
       for (const t of Object.values(pinTex)) t.dispose();
-      BOX.dispose(); PLANE.dispose();
+      BOX.dispose(); PLANE.dispose(); CONE.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

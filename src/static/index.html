@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Comms Rack Planner</title>
+<title>RackPlanner Studio</title>
+<meta name="description" content="Interactive 2D and 3D network rack planner with power cabling, cable management, thermal visualization, and BOM auditing.">
+<meta property="og:title" content="RackPlanner Studio">
+<meta property="og:description" content="Interactive 2D and 3D network rack planner with power cabling, cable management, thermal visualization, and BOM auditing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a planning tool for an IT team taking over a comms rack
    IDEA a rack elevation sheet, the drawing a cabling contractor hands over, made live
@@ -677,27 +680,37 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   body.printing #print{position:static;width:auto;padding:0 2px}
 }
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <header class="top">
   <div class="brandbox">
-    <svg class="brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="1"/><path d="M7 7h10M7 11h10M7 15h10M7 19h6"/></svg>
-    <h1>Comms rack plan</h1>
-    <button class="crumb planb" id="plan-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="plans" title="Switch plan, or start a new one"><span>/ <b id="plan-n">Rack plan</b></span></button>
+    <svg class="brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M7.5 7h9M7.5 11.5h9M7.5 16h6"/><circle cx="16" cy="16" r="1" fill="currentColor"/></svg>
+    <h1>RackPlanner Studio</h1>
+    <button class="crumb planb" id="plan-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="plans" title="Switch plan, load a template, or start a new one"><span>/ <b id="plan-n">Rack plan</b></span></button>
   </div>
   <div class="plans" id="plans" hidden role="dialog" aria-label="Rack plans">
     <h2>Rack plans</h2>
     <div class="plist2" id="plan-list"></div>
     <div class="tools"><button id="pl-new" class="pri">New plan</button><button id="pl-copy">Save a copy</button><button id="pl-ren">Rename</button><button id="pl-del" class="danger">Delete</button></div>
     <div class="tools"><button data-px="exp" title="Save this plan as a file to send to someone, or keep as a backup">Export plan</button><button data-px="imp" title="Open a plan file someone sent you, as a new plan">Import plan</button></div>
+    <div class="tpl-sep">Quick-start showcase templates</div>
+    <div class="tpl-grid">
+      <button type="button" class="tpl-btn" data-tplplan="enterprise42"><strong>Enterprise 42U Core Rack</strong><small>HA firewalls, dual 48P switches, servers, NAS, dual APC PDUs, 3000VA UPS, patched &amp; A/B power-wired</small></button>
+      <button type="button" class="tpl-btn" data-tplplan="branch12"><strong>12U Edge Branch Cabinet</strong><small>FortiGate 60F, 24P PoE switch, patch panel, ISP ONT on shelf, 1U PDU &amp; 1500VA UPS</small></button>
+      <button type="button" class="tpl-btn" data-tplplan="homelab10"><strong>10" Homelab Mini Rack</strong><small>Compact 9U 10" rack with 12P patch panel, router, switch, mini PC on shelf &amp; 10" PDU</small></button>
+    </div>
   </div>
   <input type="file" id="px-in" accept=".json,application/json" hidden>
-  <nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav>
+  <nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a><a href="#audit" id="t-audit">Audit &amp; BOM</a></nav>
   <div class="tbar">
+    <button id="b-cmdk" class="cmdbtn" title="Quick find equipment, units, and commands (Ctrl+K or Cmd+K)"><span>Search…</span><kbd>⌘K</kbd></button>
     <button id="b-undo" class="ic" style="--i:var(--i-undo)">Undo</button>
     <span class="sep"></span>
     <button id="b-lead" class="pri ic" style="--i:var(--i-lead)">Plan a lead</button>
+    <button id="b-pwr" class="pwrbtn" title="Click power inlets and PDU/UPS sockets to wire power cables visually">Wire power</button>
     <button id="b-print" class="ic" style="--i:var(--i-print)">Print…</button>
+    <button id="b-theme" class="icon-only" title="Switch between Dark Studio and Light theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg></button>
   </div>
   <span class="sync" id="sync">Loading…</span>
 </header>
@@ -710,10 +723,19 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       <h2>Library</h2>
       <div class="lfilt"><select id="lib-b" aria-label="Brand"></select><select id="lib-t" aria-label="Type of equipment"></select></div>
       <div class="lsize" id="lib-w" role="group" aria-label="Rack size"><button data-w="any">Any size</button><button data-w="10" title="Has a 10-inch mount, or sits on a 10-inch shelf">10" rack</button><button data-w="19" title="Mounts in a 19-inch rack">19" rack</button></div>
-      <div class="lsearch"><input id="lib-q" type="search" placeholder="Search name or part number" aria-label="Search the equipment library"></div>
+      <div class="lchips" id="lib-chips" role="group" aria-label="Quick spec filter">
+        <button data-chip="all" aria-pressed="true">All</button>
+        <button data-chip="poe">PoE</button>
+        <button data-chip="sfp">SFP / 10G</button>
+        <button data-chip="power">Power</button>
+        <button data-chip="patch">Patch &amp; CM</button>
+        <button data-chip="fav">★ Starred</button>
+        <button data-chip="recent">Recent</button>
+      </div>
+      <div class="lsearch"><input id="lib-q" type="search" placeholder="Search model, SKU, brand…" aria-label="Search the equipment library"></div>
       <p class="note lcount" id="lib-n" aria-live="polite"></p>
       <div class="pals" id="pals"></div>
-      <p class="note">Drag into the rack, or tap to put it in the tray.</p>
+      <p class="note">Drag into the rack, hover for faceplate &amp; specs, or click + to add to tray.</p>
       <details id="own-d"><summary>Add your own equipment</summary>
         <p class="note" style="margin:0">Saved with the layout, so the whole team gets it.</p>
         <div class="ownf">
@@ -744,9 +766,11 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 
   <div class="plan">
     <div class="vtop"><div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
-      <div class="vbar" id="vmode" role="group" aria-label="View"><button data-v="f" title="Front view: build the rack here">Front</button><button data-v="r" title="Rear view, as seen from behind the rack">Rear</button><button data-v="s" title="Side view: how deep each unit is">Side</button><button data-v="3" title="3D view: drag to turn it, scroll to zoom">3D</button></div>
+      <div class="vbar" id="vmode" role="group" aria-label="View"><button data-v="f" title="Front view: build the rack here">Front</button><button data-v="r" title="Rear view, as seen from behind the rack">Rear</button><button data-v="s" title="Side view: how deep each unit is">Side</button><button data-v="3" title="3D Studio view: drag to orbit, scroll to zoom, WASD to fly">3D Studio</button></div>
       <div class="vbar" id="v3cam" role="group" aria-label="3D camera" hidden><button data-cam="iso">Angled</button><button data-cam="front">Front</button><button data-cam="rear">Rear</button><button data-cam="left">Left</button><button data-cam="right">Right</button><button data-cam="center" title="Bring the rack back to the middle of the view">Re-center</button></div>
-      <label class="vtog" title="Show the cabinet's cable management and cable routes"><input type="checkbox" id="v-cm">Cable management</label><label class="vtog" id="v-pk-l" hidden title="Fade the kit on the near rails so you can reach kit on the far rails that faces into the rack"><input type="checkbox" id="v-pk">Look past near kit</label>
+      <label class="vtog" id="v-cm-l" title="Show the cabinet's cable management and cable routes"><input type="checkbox" id="v-cm">Cable management</label>
+      <label class="vtog" id="v-pwr-l" title="Show visual power cables between PDUs, UPSs, and unit power inlets"><input type="checkbox" id="v-pwr" checked>Power cables</label>
+      <label class="vtog" id="v-pk-l" hidden title="Fade the kit on the near rails so you can reach kit on the far rails that faces into the rack"><input type="checkbox" id="v-pk">Look past near kit</label>
       <label class="vtog" id="v-xr-l" hidden title="See-through cabinet and kit"><input type="checkbox" id="v-xr">X-ray</label>
       <div class="vbar" id="v3cut" role="group" aria-label="Show part of the rack" hidden><button data-cut="all" title="The whole rack">Whole rack</button><button data-cut="f" title="Only kit on the front rails: the back half of the cabinet is cut away, so turn round to see behind the front kit">Front half</button><button data-cut="r" title="Only kit on the rear rails: the front half of the cabinet and its kit are taken away">Back half</button></div>
       <div class="vbar" id="vbar" role="group" aria-label="Zoom"><button data-z="out" aria-label="Zoom out" title="Zoom out">−</button><span id="zv" aria-live="polite">100%</span><button data-z="in" aria-label="Zoom in" title="Zoom in">+</button><button data-z="1" title="Actual size (100%)">Actual</button><button data-z="fit" title="Fit the rack to the screen">Fit</button></div></div>
@@ -774,21 +798,65 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       </div>
       <div class="ipane" id="ip-leads" role="tabpanel" aria-labelledby="it-leads" hidden>
         <div class="card">
-          <label class="chk2"><input type="checkbox" id="show-leads" checked>Show leads on the rack</label>
+          <details class="cb-wrap" id="cb-wrap" open>
+            <summary><span class="cb-sum-l"><span class="cb-chev">▸</span>Build a data cable</span><small id="cb-ucnt"></small></summary>
+            <div class="cb-body" id="cb-body">
+              <div class="cb-step">
+                <div class="cb-step-h"><span><span class="cb-num">01</span>Source</span><small id="cb-a-side"></small></div>
+                <div class="cb-grid">
+                  <label class="f">Unit<select id="cb-au"></select></label>
+                  <label class="f" id="cb-ap-wrap">Port<select id="cb-ap"></select></label>
+                  <label class="f" id="cb-ax-wrap" hidden>External label<input id="cb-ax" maxlength="40" placeholder="e.g. ISP Fibre Demarc"></label>
+                </div>
+                <div class="cb-meta" id="cb-a-meta"></div>
+              </div>
+              <div class="cb-step" id="cb-s2">
+                <div class="cb-step-h"><span id="cb-s2-title"><span class="cb-num">02</span>Target</span><small id="cb-b-side"></small></div>
+                <div class="cb-grid">
+                  <label class="f">Unit<select id="cb-bu"></select></label>
+                  <label class="f" id="cb-bp-wrap">Port<select id="cb-bp"></select></label>
+                  <label class="f" id="cb-bx-wrap" hidden>External label<input id="cb-bx" maxlength="40" placeholder="e.g. Wall Outlet / ISP"></label>
+                </div>
+                <div class="cb-meta" id="cb-b-meta"></div>
+              </div>
+              <div class="cb-step" id="cb-s3" hidden>
+                <div class="cb-step-h"><span><span class="cb-num">03</span>Target (other side of rack)</span><small id="cb-c-side"></small></div>
+                <div class="cb-grid">
+                  <label class="f">Unit<select id="cb-cu"></select></label>
+                  <label class="f" id="cb-cp-wrap">Port<select id="cb-cp"></select></label>
+                  <label class="f" id="cb-cx-wrap" hidden>External label<input id="cb-cx" maxlength="40" placeholder="e.g. External / ISP Feed"></label>
+                </div>
+                <div class="cb-meta" id="cb-c-meta"></div>
+              </div>
+              <div class="cb-prev" id="cb-prev"><strong>Select two endpoints</strong><span>Vertical-first orthogonal routing</span></div>
+              <div class="cb-actions">
+                <button type="button" id="cb-go" class="pri">Create lead</button>
+                <select id="cb-med" aria-label="Cable media" style="min-height:36px;padding:0 8px;font-size:12px"><option value="cat6">Cat6</option><option value="cat6a">Cat6a 10G</option><option value="fibre">OM4 Fibre</option><option value="dac">SFP+ DAC</option></select>
+              </div>
+            </div>
+          </details>
+          <div class="tools" style="justify-content:space-between;margin-bottom:6px">
+            <label class="chk2" style="min-height:32px"><input type="checkbox" id="show-leads" checked>Show leads on rack</label>
+            <button id="b-bpatch" class="pri" title="Patch a consecutive block of ports between two units in one click">Batch patch…</button>
+          </div>
           <div class="scroll" id="leads" style="margin-top:6px"></div>
           <div class="shop" id="shop"></div>
           <div class="tools" style="margin-top:8px"><button id="b-lexp" title="A spreadsheet of every lead, by unit label and port, that another copy of RackPlanner can import">Export leads (CSV)</button><button id="b-limp" title="Add leads from a CSV exported by RackPlanner or filled in by hand">Import leads</button><input type="file" id="limp-in" accept=".csv,text/csv,text/plain" hidden></div>
           <div class="note" id="limp-msg" hidden style="margin-top:6px"></div>
           <details style="margin-top:8px"><summary>How the length is estimated</summary>
-            <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Units up to 4U apart are patched directly through the cable manager between them. Units further apart go out to the nearest side of the rack, along it, and back in. Every lead gets 180 mm for the plugs, bend radius and stand-off at both ends, plus 5% slack, and is then rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up). Leads between racks assume 600 mm wide racks side by side, routed over the top. Check a couple of runs with a tape measure before ordering in bulk.</p>
+            <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Patch leads route vertically first with neat orthogonal bends through cable managers, brush panels, or side channels. Every lead gets 180 mm for plugs, bend radius and stand-off, plus 5% slack, rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up).</p>
           </details>
         </div>
       </div>
       <div class="ipane" id="ip-power" role="tabpanel" aria-labelledby="it-power" hidden>
         <div class="card">
-          <p class="note" style="margin:0 0 8px">Every unit's power inlet, as its datasheet gives it. Pick the PDU, UPS or wall socket each one plugs into: it works out the lead it needs and warns when a plug won't fit. The number on the tab counts inlets not plugged in yet.</p>
-          <div id="pwlist"></div>
+          <div class="pw-actions">
+            <button id="b-pwr2" class="pwrbtn">Wire visually on rack</button>
+            <button id="b-autowire" class="pri" title="Automatically connect PDUs to UPSs and balance unit PSUs across separate A/B sources">Auto-wire A/B power</button>
+          </div>
+          <p class="note" style="margin:0 0 8px">Click inlets &amp; PDU/UPS sockets directly in Front/Rear views, use Auto-wire for balanced A/B feeds, or pick sockets below. Power cords render in both 2D and 3D.</p>
           <div id="pwsum"></div>
+          <div id="pwlist" style="margin-top:12px"></div>
         </div>
       </div>
       <div class="ipane" id="ip-rack" role="tabpanel" aria-labelledby="it-rack" hidden>
@@ -864,6 +932,37 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     </div>
   </div>
 </section>
+<section class="view" id="v-audit" hidden>
+  <div class="audit-shell">
+    <div class="audit-head">
+      <div>
+        <h2>Rack Engineering Audit &amp; Bill of Materials</h2>
+        <p id="audit-sub">Real-time design validation, thermal &amp; power budget, and procurement schedule.</p>
+      </div>
+      <div class="tools">
+        <button id="b-audit-auto" class="pwrbtn">Auto-wire A/B power</button>
+        <button id="b-audit-csv" class="pri">Export Full BOM (CSV)</button>
+      </div>
+    </div>
+    <div class="kpi-grid" id="audit-kpis"></div>
+    <div class="audit-cols">
+      <div class="audit-panel">
+        <h3>Design Health Checks <small id="audit-score"></small></h3>
+        <div class="check-list" id="audit-checks"></div>
+      </div>
+      <div style="display:grid;gap:20px">
+        <div class="audit-panel">
+          <h3>Hardware Equipment BOM <small id="audit-eq-n"></small></h3>
+          <div class="scroll" id="audit-eq"></div>
+        </div>
+        <div class="audit-panel">
+          <h3>Patch Leads &amp; Power Cords Schedule <small id="audit-cb-n"></small></h3>
+          <div class="scroll" id="audit-cb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 </main>
 <footer class="status" aria-label="Rack figures"><dl class="stats" id="stats"></dl><dl class="poe" id="poe"></dl><button type="button" class="ver" id="ver" hidden disabled></button></footer>
 <div class="pick" id="pick" hidden role="dialog" aria-labelledby="pick-h">
@@ -887,7 +986,10 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <div class="tools"><button id="pick-clear">Clear port</button><button class="pri" id="pick-done">Done</button></div>
 </div>
 <div class="pcard" id="pcard" hidden role="tooltip"></div>
-<div class="leadbar" id="leadbar" hidden role="status"><span id="leadmsg"></span><button id="lead-cancel">Cancel</button></div>
+<div class="libpop" id="libpop" hidden role="tooltip"></div>
+<div class="leadbar" id="leadbar" hidden role="status"><span id="leadmsg"></span><button id="lead-view">Switch Front/Rear</button><button id="lead-ext" hidden>End as External</button><button id="lead-cancel">Cancel</button></div>
+<div class="pwrbar" id="pwrbar" hidden role="status"><span id="pwrmsg"></span><button id="pwr-view">Switch Front/Rear</button><button id="pwr-cancel">Done</button></div>
+<div class="lselbar" id="lselbar" hidden role="status"><span class="lsel-txt" id="lsel-txt"></span><button id="lsel-flip">Switch Front/Rear</button><button id="lsel-auto" hidden>Auto route</button><button id="lsel-del" class="danger">Delete</button><button id="lsel-done">Done</button></div>
 <div class="toast" id="toast" role="status"></div>
 
 <dialog id="pd" aria-labelledby="pd-h">
@@ -937,9 +1039,34 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <p id="ask-t" style="margin:0"></p>
   <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="ask-x">Cancel</button><button id="ask-ears">No, use rack ears</button><button id="ask-shelf" class="pri">Put it on a shelf</button></div>
 </dialog>
+<dialog id="bpatch" aria-labelledby="bp-h">
+  <h2 id="bp-h">Batch patch ports</h2>
+  <p class="note" style="margin:0 0 12px">Connect a block of consecutive ports between two rack units in a single step.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <label class="f">From unit<select id="bp-da"></select></label>
+    <label class="f">To unit<select id="bp-db"></select></label>
+    <label class="f">Start port (From)<input id="bp-pa" type="number" min="1" value="1" inputmode="numeric"></label>
+    <label class="f">Start port (To)<input id="bp-pb" type="number" min="1" value="1" inputmode="numeric"></label>
+    <label class="f">Number of leads<input id="bp-cnt" type="number" min="1" max="48" value="12" inputmode="numeric"></label>
+    <label class="f">Pattern<select id="bp-pat"><option value="1:1">1 : 1 sequential (1→1, 2→2…)</option><option value="odd">Odd ports only (1, 3, 5…)</option><option value="even">Even ports only (2, 4, 6…)</option></select></label>
+    <label class="f" style="grid-column:1/-1">Cable media<select id="bp-med"><option value="cat6">Cat6 UTP Patch Lead</option><option value="cat6a">Cat6a Shielded 10G</option><option value="fibre">OM4 LC-LC Fibre</option><option value="dac">SFP+ / SFP28 Twinax DAC</option></select></label>
+  </div>
+  <p class="note" id="bp-prev" style="margin:10px 0 0"></p>
+  <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="bp-x">Cancel</button><button id="bp-go" class="pri">Create leads</button></div>
+</dialog>
+<dialog id="cmdk" aria-label="Quick find">
+  <div class="cmdk-top">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute);flex:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="cmdk-q" type="search" placeholder="Search 460+ devices, placed units, views, or actions…" autocomplete="off">
+    <button id="cmdk-x" style="min-height:26px;padding:0 8px;font-size:11px">Esc</button>
+  </div>
+  <div class="cmdk-list" id="cmdk-list"></div>
+  <div class="cmdk-foot"><span>↑↓ Navigate · Enter Select</span><span id="cmdk-n"></span></div>
+</dialog>
 <div id="print"></div>
 
 <script src="catalog.js"></script>
+<script src="catalog_extra.js"></script>
 <script src="faces.js"></script>
 <script>
 {
@@ -1293,8 +1420,9 @@ function sockSel(d,i){const cur=(d.pwr||{})[i.k],v=cur?(cur.d==='wall'?'wall':cu
 // what the lead for inlet i of d needs to be, as it is plugged in now
 function plugNote(d,i){const c=(d.pwr||{})[i.k];if(!c)return null;const s=c.d==='wall'?null:byId(c.d);if(c.d!=='wall'&&!s)return null;
   const kind=s?(socketsOf(s).find(k=>k.p===c.p)||{}).kind:'wall';return kind?leadNeed(i.t,kind):null}
-// A brush panel has BRUSHN entry points along its strip, so a lead can come in from outside the rack anywhere along it
+// A brush panel has BRUSHN entry points along its strip, so cables pass cleanly from front to rear (or external)
 const BRUSHN=24,isBrush=t=>!!t&&t.draw==='brush';
+const EXT_ID='__ext__',isExtEnd=e=>!!e&&e.d===EXT_ID;
 const REARP=1000,pk=p=>p>=REARP?p-REARP:p;// a patch panel's rear-side jack i is port REARP+i (it shares jack i's settings)
 // a unit's back panel ports: a patch panel's rear-side jacks, and ports its researched face puts on the back
 function backPorts(d){const t=T[d.type];if(t.draw==='patch')return Array.from({length:t.ports||0},(_,i)=>REARP+i);if(t.draw==='net'&&!t.face)return geoOf(d).map.map((m,i)=>m.back?i:-1).filter(i=>i>=0);return t.fports?Object.values(t.fports).filter(r=>r.rear).map(r=>r.i):[]}
@@ -1316,7 +1444,9 @@ function portGeo(d,p){
   if(t.draw==='net')return geoOf(d).map[p]||null;
   return null;
 }
-function portName(d,p){const t=T[d.type];if(p>=REARP)return `${d.label} port ${p-REARP+1} (rear)`;if(isBrush(t))return `${d.label} (through the brush, point ${p+1})`;if(t.draw==='net'){const m=geoOf(d).map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1+(m.o||0)}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
+function portName(d,p){if(!d)return 'External (outside rack)';const t=T[d.type];if(p>=REARP)return `${d.label} port ${p-REARP+1} (rear)`;if(isBrush(t))return `${d.label} (brush point ${p+1})`;if(t.draw==='net'){const m=geoOf(d).map[p];return m&&m.name?`${d.label} ${m.name} ${m.i+1+(m.o||0)}`:`${d.label} port ${p+1}`}if(t.draw==='switch'&&p>=48)return `${d.label} SFP ${p-47}`;if(t.draw==='mx'&&p>=8)return `${d.label} SFP ${p-7}`;return `${d.label} port ${p+1}`}
+function endLabel(e){if(!e)return '–';if(isExtEnd(e))return e.label?`External · ${e.label}`:'External (outside rack)';const d=byId(e.d);return d?portName(d,e.p):'Unknown'}
+function endShort(e){if(!e)return '–';if(isExtEnd(e))return e.label?`EXT/${e.label}`:'External';const d=byId(e.d);return d?portShort(d,e.p):'?'}
 let uid=0;const nid=()=>'d'+Date.now().toString(36)+(uid++).toString(36);
 
 // Per-port data: t/note (what a patch port feeds, its label) and the port's settings: name, VLAN (untagged),
@@ -1400,12 +1530,15 @@ function normalize(o){
       if(!Object.keys(x.pwr).length)delete x.pwr}}
   const np=Object.fromEntries(devices.map(d=>[d.id,nports(T[d.type])]));
   const isPP=Object.fromEntries(devices.map(d=>[d.id,T[d.type].draw==='patch']));
-  const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&(e.p>=0&&e.p<np[String(e.d)]||isPP[String(e.d)]&&e.p>=REARP&&e.p<REARP+np[String(e.d)]);
+  const okEnd=e=>e&&(e.d===EXT_ID||(ids.has(String(e.d))&&Number.isInteger(e.p)&&(e.p>=0&&e.p<np[String(e.d)]||isPP[String(e.d)]&&e.p>=REARP&&e.p<REARP+np[String(e.d)])));
+  const cleanEnd=e=>e.d===EXT_ID?{d:EXT_ID,p:0,...(typeof e.label==='string'&&e.label.trim()?{label:e.label.trim().slice(0,40)}:{})}:{d:String(e.d),p:e.p};
   const rawLeads=Array.isArray(o.leads)?o.leads:[];
   const unkLeads=rawLeads.filter(l=>l&&l.a&&l.b&&(uids.has(String(l.a.d))||uids.has(String(l.b.d)))&&(uids.has(String(l.a.d))||okEnd(l.a))&&(uids.has(String(l.b.d))||okEnd(l.b))).slice(0,2000);
-  const leads=rawLeads.filter(l=>l&&okEnd(l.a)&&okEnd(l.b)).map(l=>{const o={id:String(l.id||nid()),n:Number.isInteger(l.n)&&l.n>0&&l.n<100000?l.n:0,a:{d:String(l.a.d),p:l.a.p},b:{d:String(l.b.d),p:l.b.p}};
+  const leads=rawLeads.filter(l=>l&&okEnd(l.a)&&okEnd(l.b)&&!(l.a.d===EXT_ID&&l.b.d===EXT_ID)).map(l=>{const o={id:String(l.id||nid()),n:Number.isInteger(l.n)&&l.n>0&&l.n<100000?l.n:0,a:cleanEnd(l.a),b:cleanEnd(l.b)};
     // a route set by hand: the snap points it goes through
-    if(Array.isArray(l.via))o.via=l.via.filter(v=>typeof v==='string'&&/^[\w:.-]{1,80}$/.test(v)).slice(0,16);return o});
+    if(Array.isArray(l.via))o.via=l.via.filter(v=>typeof v==='string'&&/^[\w:.-]{1,80}$/.test(v)).slice(0,16);
+    if(['cat6','cat6a','fibre','dac'].includes(l.media))o.media=l.media;
+    return o});
   // every lead keeps a number for its cable labels; give old leads (and duplicates) the next free ones
   const taken=new Set(unkLeads.map(l=>l.n).filter(Number.isInteger));leads.forEach(l=>{if(l.n&&!taken.has(l.n))taken.add(l.n);else l.n=0});
   let nx=Math.max(0,...taken);leads.forEach(l=>{if(!l.n)l.n=++nx});
@@ -1883,7 +2016,11 @@ function face(d){
   if(t.draw==='mgr'){return '<div class="mg">'+'<em></em>'.repeat(14)+'</div>'}
   if(t.draw==='hook'){const n=hooksOf(d);return '<div class="hk">'+'<em></em>'.repeat(n)+'</div>'}
   if(t.draw==='fibre'){return '<div class="fb">'+'<i></i>'.repeat(12)+'</div>'}
-  if(t.draw==='pdu'){return '<div class="so">'+'<i></i>'.repeat(t.so||8)+'</div>'}
+  if(t.draw==='pdu'){const ks=socketsOf(d),n=ks.length||8,fw=frame(d).fw;
+    const hotS=powerMode&&powerMode.kind==='socket'&&powerMode.d===d.id?powerMode.p:null;
+    const ov=`<span class="psocks">${ks.map((k,i)=>{const o=pwAt(d.id,k.p),x0=fw*0.20+i*(fw*0.76/Math.max(1,n)),sw=fw*0.70/Math.max(1,n);
+      return `<i data-pwsock="${esc(d.id)}:${k.p}" class="${o?'used':''}${hotS===k.p?' hot':''}" style="left:${(x0/fw*100).toFixed(2)}%;width:${(sw/fw*100).toFixed(2)}%;top:16%;height:68%" title="${esc(d.label)} socket ${k.p+1} (${SOCKN[k.kind]||k.kind})${o?' · '+esc(o.d.label):' · free'}"></i>`}).join('')}</span>`;
+    return '<div class="so">'+'<i></i>'.repeat(t.so||8)+'</div>'+ov}
   if(t.draw==='ups'){return '<span class="lcd"></span><span class="led"></span>'}
   if(t.draw==='server'){return '<span class="led"></span><div class="bay">'+'<i></i>'.repeat(MT(d).shelf?2:4*H(d))+'</div>'}
   return '';
@@ -1921,10 +2058,17 @@ function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
   if(t.draw==='net'){const g=geoOf(d);x=Math.min(g.lk,...g.map.map(p=>p.x))}
   else if(t.draw==='switch')x=146;else if(t.draw==='mx')x=270;else if(t.draw==='patch')x=t.w===10?64:120;
   return x==null?null:Math.max(22,Math.min(70,x/f.fw*100-2)).toFixed(1)+'%'}
-// a unit's power inlets on its back panel (2.7), at the left as seen from behind; green when plugged in
+// a unit's power inlets on its back panel (2.7), clickable to wire power visually; green when plugged in
 function pinHTML(d){const ins=inletsOf(d);if(!ins.length)return '';const fw=frame(d).fw,hm=frame(d).hm,w=Math.min(26,fw*.08),gap=5;
   return `<span class="pins">${ins.map((i,j)=>{const c=(d.pwr||{})[i.k],s=c&&c.d!=='wall'?byId(c.d):null,to=c?(c.d==='wall'?'a wall socket':s?sockName(s,c.p):'another unit'):'not plugged in';
-    return `<i class="${c?'on':''}" style="left:${((8+j*(w+gap))/fw*100).toFixed(2)}%;width:${(w/fw*100).toFixed(2)}%;bottom:${(hm*.22/hm*100).toFixed(2)}%;height:${Math.min(56,(26/hm)*100).toFixed(2)}%" title="${esc(d.label)} ${esc(inletName(d,i))}: ${esc(to)}">${esc(PSH[i.t]||'')}</i>`}).join('')}</span>`}
+    const hot=powerMode&&powerMode.kind==='inlet'&&powerMode.d===d.id&&powerMode.k===i.k?' hot':'';
+    return `<i data-pwin="${esc(d.id)}:${esc(i.k)}" class="${c?'on':''}${hot}" style="left:${((8+j*(w+gap))/fw*100).toFixed(2)}%;width:${(w/fw*100).toFixed(2)}%;bottom:${(hm*.22/hm*100).toFixed(2)}%;height:${Math.min(56,(26/hm)*100).toFixed(2)}%" title="${esc(d.label)} ${esc(inletName(d,i))}: ${esc(to)} (click to wire power)">${esc(PSH[i.t]||'')}</i>`}).join('')}</span>`}
+// clickable rear power output sockets on a UPS or USP-RPS back panel
+function backSockHTML(d){const t=T[d.type];if(!t||(t.draw==='pdu'))return '';const ks=socketsOf(d);if(!ks.length)return '';
+  const fw=frame(d).fw,n=ks.length,hotS=powerMode&&powerMode.kind==='socket'&&powerMode.d===d.id?powerMode.p:null;
+  const xStart=fw*0.36,span=fw*0.58,step=span/Math.max(1,n),sw=Math.min(24,step*0.82);
+  return `<span class="psocks">${ks.map((k,i)=>{const o=pwAt(d.id,k.p),x=xStart+i*step+(step-sw)/2;
+    return `<i data-pwsock="${esc(d.id)}:${k.p}" class="${o?'used':''}${hotS===k.p?' hot':''}" style="left:${(x/fw*100).toFixed(2)}%;width:${(sw/fw*100).toFixed(2)}%;bottom:20%;height:56%" title="${esc(d.label)} socket ${k.p+1} (${SOCKN[k.kind]||k.kind})${o?' · '+esc(o.d.label):' · free (click to wire power)'}"></i>`}).join('')}</span>`}
 function devHTML(d,rk,o={}){
   const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),rear=o.face==='r',lws=(lw?`--lw:${lw};`:'')+(t.face?(L=>`--lx:${(L.l/frame(d).fw*100).toFixed(1)}%;--ly:${(L.y*100).toFixed(1)}%;`+(L.f<1?`--lf:${L.f.toFixed(2)};`:''))(faceLab(d)):'');
   if(o.behind){// kit on the other side of the rack: a faded block you can't pick up from this view
@@ -1932,16 +2076,24 @@ function devHTML(d,rk,o={}){
     const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${(rk.size-(d.u-1)-plateOf(d)/MMU).toFixed(3)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
       :`top:calc(var(--u) * ${rk.size-(d.u+h-1)});height:calc(var(--u) * ${h})`;
     const wd=!sh&&m.std===10&&RW(rk)===WMM?' w10 ear':'';
+    // Rear of a brush panel: show the brush bristle pass-through strip + mirrored 24 entry points so cables can be seen & moved from either view
+    if(o.back&&isBrush(t)){
+      const fw=frame(d).fw,hm=frame(d).hm;
+      const ps=Array.from({length:BRUSHN},(_,p)=>{const g=portGeo(d,p);if(!g)return '';
+        const ppos=`left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/hm*100).toFixed(2)}%`;
+        return `<i data-p="${p}" class="bz" style="${ppos}" title="${esc(d.label)} · rear pass-through point ${p+1}"></i>`}).join('');
+      return `<div class="dev behind back is-brush${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (rear side — drag cables through the brush)"><div class="face"><div class="br-strip" aria-hidden="true"></div><div class="pa">${ps}</div><span class="labs"><span class="lab">${esc(d.label)} · rear</span></span></div></div>`;
+    }
     // seen from behind: its back panel's ports (a patch panel's rear jacks, a UPS's outlets...) can take leads
-    const bp=o.back?backPorts(d):[],bf=o.back&&!sh&&t.backFace,pins=o.back&&!sh?pinHTML(d):'';
-    if(bp.length||bf||pins){const fw=frame(d).fw,hm=frame(d).hm,linked=new Set((S.leads||[]).flatMap(l=>[l.a,l.b]).filter(x=>x.d===d.id).map(x=>x.p));
+    const bp=o.back?backPorts(d):[],bf=o.back&&!sh&&t.backFace,pins=o.back&&!sh?pinHTML(d):'',bsocks=o.back&&!sh?backSockHTML(d):'';
+    if(bp.length||bf||pins||bsocks){const fw=frame(d).fw,hm=frame(d).hm,linked=new Set((S.leads||[]).flatMap(l=>[l.a,l.b]).filter(x=>x.d===d.id).map(x=>x.p));
       const hotP=leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
       const ps=bp.map(p=>{const g=portGeo(d,p);if(!g)return '';const v=(d.ports||{})[pk(p)],pp=t.draw==='patch';
         const pos=`left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/hm*100).toFixed(2)}%`;
         // a patch panel's rear jacks carry the same numbers as the front, under each jack
         const num=pp?`<b class="bn" style="left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(Math.max(0,g.y0-5.4)/hm*100).toFixed(2)}%;height:${(4.6/hm*100).toFixed(2)}%">${p-REARP+1}</b>`:'';
         return num+`<i data-p="${p}" class="${pp?'pp':KCLS[g.kind]||(g.sfp?'sf':'sp')}${pp&&v&&PT[v.t]?' on':''}${linked.has(p)?' ld':''}${hotP===p?' hot':''}" style="${pos}${pp&&v&&PT[v.t]?`;--c:${PT[v.t].c}`:''}" title="${esc(portName(d,p))}"></i>`}).join('');
-      return `<div class="dev behind back${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (back, ${side})"><div class="face">${bf?`<div class="fsvg" style="left:0;width:100%;bottom:2%;height:${(43/hm*100).toFixed(2)}%">${window.RACK_FACE.svg(bf,{})}</div>`:''}<div class="pa">${ps}</div>${pins}</div></div>`}
+      return `<div class="dev behind back${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (back, ${side})"><div class="face">${bf?`<div class="fsvg" style="left:0;width:100%;bottom:2%;height:${(43/hm*100).toFixed(2)}%">${window.RACK_FACE.svg(bf,{})}</div>`:''}<div class="pa">${ps}</div>${pins}${bsocks}</div></div>`}
     return `<div class="dev behind${wd}" style="${pos}" aria-hidden="true" title="${esc(d.label)} · ${esc(t.name)} (at the ${side})"><div class="face"><span class="labs"><span class="lab">${esc(d.label)} · ${side}</span></span></div></div>`;
   }
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
@@ -2001,13 +2153,23 @@ function sideHTML(r){
 /* ---- patch leads ---- */
 /* ---- lead routes, in 3D. Every point is in its rack's mm: x across the front frame from the left rail, y up from the
    bottom of U1, z back from the front rails (0 at the front faces, useOf(r) at the rear faces). ---- */
-function endPt(e){const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;
-  // f: the rails it's fixed to (the port plane z), lk: the way its face points (x is mirrored for kit facing the
-  // rear, and the cable leaves the port that way: zc). sd: the side of the rack the cable starts on.
-  // A port on the unit's back panel (g.back) sits a unit's depth behind its face and points the other way.
+function endPt(e){if(!e||isExtEnd(e))return null;const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;
   const f=faceOf(d),L=lookOf(d),x0=ox(d,r),fw=frame(d).fw,use=useOf(r),zf=f==='r'?use:0,dep=depOf(d.type)||(T[d.type].draw==='patch'?120:250);
   const dir=g.back?(L==='r'?'f':'r'):L,z=g.back?zf+(L==='r'?-dep:dep):zf,zc=z+(dir==='r'?STUB:-STUB);
   return {d,r,g,f,lk:dir,sd:f+L+(g.back?'b':''),zone:zc<0?'F':zc>use?'B':'I',p:e.p,ri:S.racks.indexOf(r),x:L==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z,zc,port:1}}
+// Synthetic external termination point on the opposite side of a brush pass-through (or top-rear cabinet entry)
+function extEndPt(e,other,via,anc){
+  const r=other.r,use=useOf(r),byA=Object.fromEntries(anc.map(a=>[a.id,a]));
+  const brId=(via||[]).find(id=>byA[id]&&byA[id].pass);
+  const br=brId?byA[brId]:null;
+  // External side sits opposite the internal port when passing through a brush panel, else rear exit
+  const dir=br?(other.lk==='f'?'r':'f'):'r';
+  const bx=br?br.x:other.x;
+  const topY=r.size*MMU-8;
+  const by=br?Math.min(topY,br.y+MMU*1.35):topY;
+  const z=dir==='r'?use+34:-34,zc=dir==='r'?use+STUB:-STUB;
+  return {d:null,r,g:{x:bx,w:8,y0:by-4,y1:by+4,ext:1},f:dir,lk:dir,sd:dir+dir,zone:dir==='r'?'B':'F',p:0,ri:other.ri,x:bx,y:by,z,zc,ext:1,label:e.label||''};
+}
 // Snap points a lead can be routed through: side rings/fingers/tray (front) and rear bars, when the rack's cable
 // management is on; and the fingers of any cable manager, and brush panels (to pass from front to back).
 const SIDEX=r=>({L:-24,R:RW(r)+24}),STUB=14;
@@ -2021,99 +2183,266 @@ function anchors(r){
   // front and the back of the rack (pass: 1), with cable management on or off
   S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null||d.on)return;const t=T[d.type];if(t.draw!=='mgr'&&t.draw!=='brush'&&t.draw!=='hook')return;
     const f=faceOf(d),fw=frame(d).fw,x0=XO(d,r),y=(d.u-1)*MMU+H(d)*MMU/2;
-    if(t.draw==='brush'){for(let i=0;i<BRUSHN;i++){const p=endPt({d:d.id,p:i});if(p)out.push({id:`${d.id}:b${i}`,x:p.x,y:p.y,z:f==='r'?use:0,f,kind:'brush',pass:1,dev:d.id})}return}
+    if(t.draw==='brush'){for(let i=0;i<BRUSHN;i++){const p=endPt({d:d.id,p:i});if(p)out.push({id:`${d.id}:b${i}`,x:p.x,y:p.y,z:f==='r'?use:0,f,kind:'brush',pass:1,dev:d.id,p:i})}return}
     const n=t.draw==='hook'?hooksOf(d):Math.max(4,Math.round(fw/40));
     for(let i=0;i<n;i++){const x=x0+(i+.5)*fw/n;
-      out.push(t.draw==='mgr'?{id:`${d.id}:m${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'mgr'}:{id:`${d.id}:h${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'hook',pass:1,dev:d.id})}});
+      out.push(t.draw==='mgr'?{id:`${d.id}:m${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'mgr'}:{id:`${d.id}:h${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'hook',pass:1,dev:d.id,p:i})}});
   return out;
 }
-// A neat route through the snap points (anchor ids), or null for the simple route. Only when cable management is on.
+// A neat vertical-first route through snap points (anchor ids), or null for the orthogonal default route.
 function autoVia(A,B,r,anc){
-  if(!cmOf(r).on)return null;
   const near=(list,x,y)=>list.reduce((b,a)=>{const c=Math.abs(a.x-x)+(y==null?0:Math.abs(a.y-y));return !b||c<b.c?{a,c}:b},null);
   const side=(sd,f,y)=>{const n=near(anc.filter(a=>a.kind==='side'&&a.side===sd&&a.f===f),0,y);return n&&n.a};
   const sides=f=>['L','R'].filter(sd=>anc.some(a=>a.kind==='side'&&a.side===sd&&a.f===f));
   const pick=(f)=>{const ss=sides(f);if(ss.length<2)return ss[0];const sx=SIDEX(r);return Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L)<=Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R)?'L':'R'};
-  const dy=Math.abs(A.y-B.y);
+  const dy=Math.abs(A.y-B.y),dx=Math.abs(A.x-B.x);
   if(A.sd===B.sd){const f=A.f;
-    if(dy<MMU*1.5)return [];// next to each other: straight across
-    const lo=Math.min(A.y,B.y)-MMU,hi=Math.max(A.y,B.y)+MMU;
-    const ys=[...new Set(anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y>=lo&&a.y<=hi).map(a=>a.y))].sort((a,b)=>Math.abs(a-A.y)-Math.abs(b-A.y));
+    // Vertically aligned ports within 4U: drop straight vertically without side detours
+    if(dx<=10&&dy<=4.2*MMU)return null;
+    // Same-row horizontal loop on same unit
+    if(dy<3&&A.d&&B.d&&A.d===B.d)return [];
+    // Prefer a horizontal cable manager between the two units (even if vertical side CM is off!)
+    const lo=Math.min(A.y,B.y)-MMU*.8,hi=Math.max(A.y,B.y)+MMU*.8;
+    const ys=[...new Set(anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y>=lo&&a.y<=hi).map(a=>a.y))].sort((a,b)=>Math.abs(a-(A.y+B.y)/2)-Math.abs(b-(A.y+B.y)/2));
     if(ys.length&&dy<=6*MMU){const fs=anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y===ys[0]),a1=near(fs,A.x).a,b1=near(fs,B.x).a;return a1===b1?[a1.id]:[a1.id,b1.id]}
+    if(!cmOf(r).on)return null;
+    if(dy<MMU*1.5)return null;
     const sd=pick(f);if(sd){const a1=side(sd,f,A.y),b1=side(sd,f,B.y);return a1===b1?[a1.id]:[a1.id,b1.id]}
     return null;
   }
-  // front to back with no brush panel or tidy plate (leadRoute tries those first): along a side, front bars to rear bars
+  if(!cmOf(r).on)return null;
   const sd=['L','R'].find(x=>sides('f').includes(x)&&sides('r').includes(x));
   if(sd){const a1=side(sd,A.f,A.y),b1=side(sd,B.f,B.y);return [a1.id,b1.id]}
   return null;
 }
-// The brush panel or tidy plate that makes the shortest route between ends on different sides of the rack.
-function passVia(A,B,anc){
-  // zones: F in front of the front rails, I between the rails, B behind the rear rails. A panel on the front rails
-  // joins F and I, one on the rear rails joins I and B; F to B can use either.
+// Pick the brush panel or tidy plate entry point that maximizes vertical alignment (avoiding diagonal lines!)
+function passVia(A,B,anc,skipLeadId){
+  const used=new Set();
+  (S.leads||[]).forEach(x=>{if(x.id!==skipLeadId&&Array.isArray(x.via))x.via.forEach(v=>used.add(v))});
+  const pool=anc.filter(a=>a.pass&&(byId(a.dev)||{}).status!=='remove');
+  if(!pool.length)return null;
+  if(!B||B.ext){
+    const best=pool.reduce((b,a)=>{const c=Math.abs(A.x-a.x)*2.4+Math.abs(A.y-a.y)*0.85+(used.has(a.id)?14:0);return !b||c<b.c?{a,c}:b},null);
+    return best?[best.a.id]:null;
+  }
   const zs=A.zone+B.zone,plane=/F/.test(zs)&&/B/.test(zs)?null:/F/.test(zs)?'f':'r';
-  const best=anc.filter(a=>a.pass&&(!plane||a.f===plane)&&(byId(a.dev)||{}).status!=='remove').reduce((b,a)=>{const c=Math.abs(A.x-a.x)+Math.abs(A.y-a.y)+Math.abs(B.x-a.x)+Math.abs(B.y-a.y);return !b||c<b.c?{a,c}:b},null);
+  const cand=pool.filter(a=>!plane||a.f===plane);
+  const list=cand.length?cand:pool;
+  // Weight vertical alignment heavily so cables drop cleanly vertical into the brush bristles
+  const best=list.reduce((b,a)=>{
+    const vx=Math.min(Math.abs(A.x-a.x),Math.abs(B.x-a.x))*2.2+Math.abs(A.x-a.x)+Math.abs(B.x-a.x);
+    const vy=(Math.abs(A.y-a.y)+Math.abs(B.y-a.y))*0.85;
+    const c=vx+vy+(used.has(a.id)?14:0);
+    return !b||c<b.c?{a,c}:b;
+  },null);
   return best?[best.a.id]:null;
 }
-// Corner points between two route points so cables run square: out of a port, along, then into the next point.
+// Orthogonal vertical-first corner points between two route points so cables NEVER run diagonally.
 function legs(P,Q){
   const pz=k=>k==='brush'||k==='hook';
-  const o=Q.kind==='side'?'xzy':P.kind==='side'?'yzx':pz(P.kind)?'zxy':pz(Q.kind)?'yxz':P.stub?'yxz':'xyz';
-  const out=[];let c=[P.x,P.y,P.z];for(const k of o){const i='xyz'.indexOf(k),v=[Q.x,Q.y,Q.z][i];if(c[i]!==v){c=c.slice();c[i]=v;out.push(c)}}
+  const o=Q.kind==='side'?'xzy':P.kind==='side'?'yzx':pz(P.kind)?'zxy':pz(Q.kind)?'xyz':P.stub?'yxz':'yxz';
+  const out=[];let c=[P.x,P.y,P.z];for(const k of o){const i='xyz'.indexOf(k),v=[Q.x,Q.y,Q.z][i];if(Math.abs(c[i]-v)>0.05){c=c.slice();c[i]=v;out.push(c)}}
   return out;
 }
-// Where a lead clears its unit's face (2.6.5): a port in the top half goes up over the top edge, one in the bottom
-// half down under the bottom edge, so it never runs across the other ports. A single row goes the way it's heading.
+// Where a lead clears its unit's face: top-row ports exit upwards, bottom-row ports exit downwards, single-row goes toward target.
 const EXITC=4;
-function exitY(E,toward){const y0=baseY(E.d),h=frame(E.d).hm,mid=y0+h/2;
+function exitY(E,toward){if(!E||!E.d)return E?E.y:0;const y0=baseY(E.d),h=frame(E.d).hm,mid=y0+h/2;
   const up=E.y>mid+0.5?true:E.y<mid-0.5?false:toward>=E.y;return up?y0+h+EXITC:y0-EXITC}
 const plen=pts=>pts.reduce((a,p,i)=>i?a+Math.abs(p[0]-pts[i-1][0])+Math.abs(p[1]-pts[i-1][1])+Math.abs(p[2]-pts[i-1][2]):0,0);
 function leadRoute(l){
-  const A=endPt(l.a),B=endPt(l.b);if(!A||!B)return null;
-  let run,pts=null,mode,via=null,hand=false;
-  if(A.r!==B.r){run=(A.r.size*MMU-A.y)+(B.r.size*MMU-B.y)+Math.abs(A.ri-B.ri)*600+Math.min(A.x,RW(A.r)-A.x)+Math.min(B.x,RW(B.r)-B.x)+300+(A.f==='r'?useOf(A.r):0)+(B.f==='r'?useOf(B.r):0);mode='Between racks'}
-  else{
-    const r=A.r,anc=anchors(r),byA=Object.fromEntries(anc.map(a=>[a.id,a]));
-    // a cable manager that's now a tidy plate (2.6) keeps its hand routes: its points were :mN, now :hN
+  const aExt=isExtEnd(l.a),bExt=isExtEnd(l.b);
+  if(aExt&&bExt)return null;
+  let A=aExt?null:endPt(l.a),B=bExt?null:endPt(l.b);
+  if((!aExt&&!A)||(!bExt&&!B))return null;
+  const laneOff=(((l.n||1)%5)-2)*3.2; // subtle parallel ribbon staggering (mm)
+  let run,pts=null,mode,via=null,hand=false,passIdx=-1,passPt=null;
+  if(A&&B&&A.r!==B.r){
+    run=(A.r.size*MMU-A.y)+(B.r.size*MMU-B.y)+Math.abs(A.ri-B.ri)*600+Math.min(A.x,RW(A.r)-A.x)+Math.min(B.x,RW(B.r)-B.x)+300+(A.f==='r'?useOf(A.r):0)+(B.f==='r'?useOf(B.r):0);
+    mode='Between racks';
+  }else{
+    const r=(A||B).r,anc=anchors(r),byA=Object.fromEntries(anc.map(a=>[a.id,a]));
     const vid=id=>byA[id]?id:id.replace(/:m(\d+)$/,':h$1');
-    if(Array.isArray(l.via)&&(cmOf(r).on||l.via.some(id=>byA[vid(id)]&&byA[vid(id)].pass))){via=l.via.map(vid).filter(id=>byA[id]);hand=true;if(l.via.length&&!via.length){via=null;hand=false}}
-    if(!hand)via=A.zone!==B.zone&&passVia(A,B,anc)||autoVia(A,B,r,anc);
-    if(via&&via.length){// through snap points: port, a short stub out of it, the points, a stub, port
-      const sa={x:A.x,y:A.y,z:A.zc,stub:1},sb={x:B.x,y:B.y,z:B.zc,stub:1},v0=byA[via[0]],v1=byA[via[via.length-1]];
-      // out of the stub, over or under the unit before heading off (and the same on the way in)
-      const ea={x:A.x,y:exitY(A,v0.y),z:A.zc},eb={x:B.x,y:exitY(B,v1.y),z:B.zc};
-      const seq=[A,sa,ea,...via.map(id=>byA[id]),eb,sb,B];pts=[[A.x,A.y,A.z]];
-      for(let i=1;i<seq.length;i++)pts.push(...legs(seq[i-1],seq[i]));
-      run=plen(pts);const k=byA[via[0]].kind;
-      mode=hand&&via.length===1&&byA[via[0]].pass?`Through ${(byId(byA[via[0]].dev)||{}).label||'the panel'}`:hand?'Set by hand':k==='brush'?'Through the brush panel':k==='hook'?'Through the cable tidy plate':k==='mgr'?'Through the cable manager':`Via the ${byA[via[0]].side==='L'?'left':'right'} ${A.sd!==B.sd?'side, front to back':byA[via[0]].look==='tray'?'cable tray':byA[via[0]].look==='fingers'?'finger duct':'rings'}`;
-    }else if(A.sd===B.sd){// the simple route, as before
-      const dy=Math.abs(A.y-B.y),z=A.zc;
-      // straight across at the edge of a face, when both ends leave their faces towards each other (or, on one unit,
-      // the same way); otherwise round by the side, so a lead never crosses the other row of ports
-      const ea=exitY(A,B.y),eb=exitY(B,A.y),same=A.d===B.d,ok=same?(ea>A.y)===(eb>B.y):(ea>A.y)===(B.y>A.y)&&(eb>B.y)===(A.y>B.y);
-      if(dy<=4*MMU&&ok){const ym=same||Math.abs(ea-B.y)<=Math.abs(eb-A.y)?ea:eb;
-        pts=[[A.x,A.y,A.z],[A.x,ym,z],[B.x,ym,z],[B.x,B.y,B.z]];run=plen(pts);mode='Direct'}
-      else{const sl=10,sr=RW(r)-10,sd=(Math.abs(A.x-sl)+Math.abs(B.x-sl))<=(Math.abs(A.x-sr)+Math.abs(B.x-sr))?sl:sr;
-        pts=[[A.x,A.y,A.z],[A.x,ea,z],[sd,ea,z],[sd,eb,z],[B.x,eb,z],[B.x,B.y,B.z]];run=plen(pts);mode=sd===sl?'Via left side':'Via right side'}
+    if(Array.isArray(l.via)&&(cmOf(r).on||l.via.some(id=>byA[vid(id)]&&(byA[vid(id)].pass||byA[vid(id)].kind==='mgr')))){
+      via=l.via.map(vid).filter(id=>byA[id]);hand=true;
+      if(l.via.length&&!via.length){via=null;hand=false}
+    }
+    // External ends auto-pick a brush panel if available and none set
+    if((aExt||bExt)&&(!via||!via.some(id=>byA[id]&&byA[id].pass))){
+      const pv=passVia(A||B,null,anc,l.id);
+      if(pv)via=pv;
+    }
+    if(aExt)A=extEndPt(l.a,B,via,anc);
+    if(bExt)B=extEndPt(l.b,A,via,anc);
+    if(!hand&&!(via&&via.length))via=(A.zone!==B.zone&&passVia(A,B,anc,l.id))||autoVia(A,B,r,anc);
+
+    if(via&&via.length){
+      const viaObjs=via.map(id=>byA[id]);
+      const brObj=viaObjs.find(a=>a&&a.pass)||null;
+      const v0=viaObjs[0],v1=viaObjs[viaObjs.length-1];
+      const sa={x:A.x,y:A.y,z:A.zc,stub:1},sb={x:B.x,y:B.y,z:B.zc,stub:1};
+      const ya=A.ext?A.y:exitY(A,v0.y)+(v0.kind==='mgr'?0:laneOff*0.5);
+      const yb=B.ext?B.y:exitY(B,v1.y)+(v1.kind==='mgr'?0:laneOff*0.5);
+      pts=[[A.x,A.y,A.z]];
+      const add=(x,y,z)=>{const prev=pts[pts.length-1];if(Math.abs(prev[0]-x)>0.05||Math.abs(prev[1]-y)>0.05||Math.abs(prev[2]-z)>0.05)pts.push([x,y,z])};
+      // Build strictly orthogonal path: vertical-first out of port A -> via points -> vertical-first into port B
+      if(brObj&&viaObjs.length===1){
+        // Pure brush pass-through: vertical-first on Side A -> straight through brush Z -> vertical-first on Side B
+        const use=useOf(r);
+        const zIn=A.lk==='r'?use+STUB:-STUB;
+        const zOut=B.lk==='r'?use+STUB:-STUB;
+        add(A.x,A.y,A.zc);
+        if(Math.abs(A.x-brObj.x)>4){
+          // Stay strictly vertical from port to clean horizontal lane, then straight across to brush X, then straight vertically into bristles!
+          const laneA=A.ext?brObj.y:ya;
+          add(A.x,laneA,zIn);
+          add(brObj.x,laneA,zIn);
+        }
+        add(brObj.x,brObj.y,zIn);
+        add(brObj.x,brObj.y,brObj.z);
+        passIdx=pts.length-1;passPt=brObj;
+        add(brObj.x,brObj.y,zOut);
+        if(B.ext){
+          add(brObj.x,B.y,zOut);
+          add(B.x,B.y,B.z);
+        }else{
+          if(Math.abs(B.x-brObj.x)>4){
+            add(brObj.x,yb,zOut);
+            add(B.x,yb,zOut);
+          }
+          add(B.x,B.y,B.zc);
+          add(B.x,B.y,B.z);
+        }
+      }else{
+        const ea={x:A.x,y:ya,z:A.zc},eb={x:B.x,y:yb,z:B.zc};
+        // Stagger side-channel X slightly per lead so vertical bundles run cleanly side-by-side
+        const viaAdj=viaObjs.map(v=>v.kind==='side'?{...v,x:v.x+(v.side==='L'?-1:1)*laneOff}:v.kind==='mgr'?{...v,y:v.y+laneOff*0.7}:v);
+        const seq=[A,sa,ea,...viaAdj,eb,sb,B];
+        for(let i=1;i<seq.length;i++){
+          const seg=legs(seq[i-1],seq[i]);
+          seg.forEach(p=>add(p[0],p[1],p[2]));
+          if(brObj&&seq[i].id===brObj.id){passIdx=pts.length-1;passPt=brObj}
+        }
+      }
+      run=plen(pts);const k=v0.kind;
+      const brLabel=brObj?(byId(brObj.dev)||{}).label||'brush':'the panel';
+      mode=brObj?`Through ${brLabel} (pt ${(brObj.p||0)+1})`:hand?'Set by hand':k==='mgr'?'Through cable manager':`Via ${v0.side==='L'?'left':'right'} ${A.sd!==B.sd?'side, front to back':v0.look==='tray'?'cable tray':v0.look==='fingers'?'finger duct':'rings'}`;
+    }else if(A.sd===B.sd){
+      const dy=Math.abs(A.y-B.y),dx=Math.abs(A.x-B.x),z=A.zc;
+      const ea=exitY(A,B.y),eb=exitY(B,A.y),same=!!(A.d&&B.d&&A.d===B.d);
+      if(same&&dy<3){
+        // Same-row horizontal port patch: short neat loop
+        pts=[[A.x,A.y,A.z],[A.x,ea,z],[B.x,ea,z],[B.x,B.y,B.z]];run=plen(pts);mode='Direct';
+      }else if(dx<=9&&dy<=4.5*MMU){
+        // Vertically aligned ports: crisp straight vertical drop!
+        const mx=(A.x+B.x)/2;
+        pts=[[A.x,A.y,A.z],[A.x,A.y,z],[mx,A.y,z],[mx,B.y,z],[B.x,B.y,z],[B.x,B.y,B.z]];run=plen(pts);mode='Vertical direct';
+      }else if(dy<=4.2*MMU){
+        // Orthogonal vertical-horizontal-vertical (NEVER diagonal!)
+        const ym=((A.y+B.y)/2)+laneOff*0.75;
+        const ok=same?(ea>A.y)===(eb>B.y):(ea>A.y)===(B.y>A.y)&&(eb>B.y)===(A.y>B.y);
+        const yLane=ok?(Math.abs(ea-B.y)<=Math.abs(eb-A.y)?ea:eb)+laneOff*0.45:ym;
+        pts=[[A.x,A.y,A.z],[A.x,A.y,z],[A.x,yLane,z],[B.x,yLane,z],[B.x,B.y,z],[B.x,B.y,B.z]];run=plen(pts);mode='Orthogonal direct';
+      }else{
+        // Route vertically out to clean lane, horizontally to nearer side channel, vertically along side, back in
+        const sl=10-laneOff*0.6,sr=RW(r)-10+laneOff*0.6,sd=(Math.abs(A.x-sl)+Math.abs(B.x-sl))<=(Math.abs(A.x-sr)+Math.abs(B.x-sr))?sl:sr;
+        const ya=ea+laneOff*0.4,yb=eb+laneOff*0.4;
+        pts=[[A.x,A.y,A.z],[A.x,A.y,z],[A.x,ya,z],[sd,ya,z],[sd,yb,z],[B.x,yb,z],[B.x,B.y,z],[B.x,B.y,B.z]];run=plen(pts);mode=sd<RW(r)/2?'Via left side':'Via right side';
+      }
       if(via&&!via.length&&hand)mode='Set by hand';
-    }else{// front to back without cable management: out to the nearer side inside the rails and through
-      const sd=Math.min(A.x,RW(r)-A.x)<=Math.min(B.x,RW(r)-B.x)?(A.x<RW(r)/2?10:RW(r)-10):(B.x<RW(r)/2?10:RW(r)-10),za=A.zc,zb=B.zc;
-      const ya=exitY(A,B.y),yb=exitY(B,A.y);
-      pts=[[A.x,A.y,A.z],[A.x,A.y,za],[A.x,ya,za],[sd,ya,za],[sd,ya,zb],[sd,yb,zb],[B.x,yb,zb],[B.x,B.y,zb],[B.x,B.y,B.z]];run=plen(pts);mode='Front to back'}
+    }else{// front to back without brush/CM: out to the nearer side inside the rails and through
+      const sd=(Math.min(A.x,RW(r)-A.x)<=Math.min(B.x,RW(r)-B.x)?(A.x<RW(r)/2?10:RW(r)-10):(B.x<RW(r)/2?10:RW(r)-10))+(A.x<RW(r)/2?-laneOff*0.5:laneOff*0.5);
+      const za=A.zc,zb=B.zc,ya=exitY(A,B.y)+laneOff*0.4,yb=exitY(B,A.y)+laneOff*0.4;
+      pts=[[A.x,A.y,A.z],[A.x,A.y,za],[A.x,ya,za],[sd,ya,za],[sd,ya,zb],[sd,yb,zb],[B.x,yb,zb],[B.x,B.y,zb],[B.x,B.y,B.z]];run=plen(pts);mode='Front to back';
+    }
   }
-  // a cable in through a brush panel runs on to a device outside the rack: only the part inside is known, and it isn't a stock patch lead
-  const direct=!!pts&&pts.length===4&&(mode==='Direct'||!!(via&&!via.length));
-  const out=isBrush(T[A.d.type])||isBrush(T[B.d.type]);if(out&&!hand)mode='In through the brush panel';
+  // Only same-row horizontal loops use a hanging loop Bezier — all other cables stay strictly orthogonal!
+  const direct=!!pts&&pts.length===4&&mode==='Direct'&&Math.abs(A.y-B.y)<3;
+  const out=aExt||bExt||(A.d&&isBrush(T[A.d.type]))||(B.d&&isBrush(T[B.d.type]));
+  if(out&&!passPt&&!hand)mode='External run';
   const est=(run+(out?0:ALLOW))*1.05/1000,size=SIZES.find(x=>x>=est)||Math.ceil(est);
-  return {A,B,pts,mode,est,size,via,hand,out,direct};
+  return {A,B,pts,mode,est,size,via,hand,out,direct,passIdx,passPt};
 }
 const leadNo=l=>'L'+String(l.n||0).padStart(3,'0');
-const leadColour=l=>{for(const e of [l.a,l.b]){const d=byId(e.d);const v=d&&d.ports&&d.ports[pk(e.p)];if(v&&PT[v.t])return PT[v.t].c}return '#e6e6e1'};
+const leadColour=l=>{for(const e of [l.a,l.b]){if(isExtEnd(e))continue;const d=byId(e.d);const v=d&&d.ports&&d.ports[pk(e.p)];if(v&&PT[v.t])return PT[v.t].c}return l.media==='fibre'?'#38bdf8':l.media==='dac'?'#f59e0b':l.media==='cat6a'?'#a855f7':'#e6e6e1'};
 const fmtM=m=>m<1?Math.round(m*1000)+' mm':m.toFixed(2)+' m';
 const fmtSize=m=>m<1?(m*100).toFixed(0)+' cm':m+' m';
+/* ---- Visual Power Cabling (2D & 3D geometry and routing) ---- */
+const PWRK='pgi-rack-planner-showpwr';
+let showPower=true,powerMode=null;
+try{showPower=localStorage.getItem(PWRK)!=='0'}catch(e){}
+const MEDIA_N={cat6:'Cat6',cat6a:'Cat6a 10G',fibre:'OM4 Fibre',dac:'SFP+ DAC'};
+function inletPt(d,k){
+  const r=rackOf(d.rack);if(!r||d.u==null)return null;
+  const ins=inletsOf(d),j=ins.findIndex(x=>x.k===k);if(j<0)return null;
+  const f=frame(d),fw=f.fw,hm=f.hm,w=Math.min(26,fw*0.08),gap=5;
+  const lx=8+j*(w+gap)+w/2; // left-aligned when viewed from behind -> fw - lx in front-frame x
+  const look=lookOf(d),x0=ox(d,r),x=look==='r'?x0+lx:x0+fw-lx;
+  const y=baseY(d)+hm*0.44;
+  const use=useOf(r),fc=faceOf(d),dep=Math.min(use-16,tdep(T[d.type])||260);
+  const z=fc==='r'?use-dep:dep;
+  const side=look==='r'?'f':'r'; // back of unit faces opposite to look
+  return {d,r,x,y,z,side,dir:side==='r'?1:-1};
+}
+function socketPt(s,p){
+  const r=rackOf(s.rack);if(!r||s.u==null)return null;
+  const t=T[s.type],ks=socketsOf(s);if(!ks.length||p<0||p>=ks.length)return null;
+  const f=frame(s),fw=f.fw,hm=f.hm,n=ks.length,use=useOf(r),fc=faceOf(s),look=lookOf(s),x0=ox(s,r);
+  if(t.draw==='pdu'){
+    const sx=fw*0.20+(p+0.5)*(fw*0.76/Math.max(1,n));
+    const x=look==='r'?x0+fw-sx:x0+sx,y=baseY(s)+hm*0.5;
+    const z=fc==='r'?use:0;
+    return {d:s,r,x,y,z,side:look,dir:look==='r'?1:-1};
+  }
+  // UPS or USP-RPS sockets are on the back panel
+  const xStart=fw*0.36,span=fw*0.58,step=span/Math.max(1,n),lx=xStart+(p+0.5)*step;
+  const x=look==='r'?x0+lx:x0+fw-lx,y=baseY(s)+hm*0.48;
+  const dep=Math.min(use-16,tdep(t)||340),z=fc==='r'?use-dep:dep;
+  const side=look==='r'?'f':'r';
+  return {d:s,r,x,y,z,side,dir:side==='r'?1:-1};
+}
+function pwrColor(d,k,sid){
+  if(k==='r')return '#a855f7';
+  if(sid==='wall')return '#94a3b8';
+  const s=byId(sid);
+  if(s&&T[s.type].cat==='ups'&&isSource(d))return '#ef4444';
+  if(+k===1)return '#38bdf8';
+  const srcs=S.devices.filter(x=>x.rack===d.rack&&isSource(x)&&x.status!=='remove').sort((a,b)=>(b.u||0)-(a.u||0));
+  const idx=srcs.findIndex(x=>x.id===sid);
+  return idx%2===1?'#38bdf8':'#f59e0b';
+}
+function powerLeadsOf(rid){
+  const r=rackOf(rid);if(!r)return [];
+  const out=[],use=useOf(r),rw=RW(r),sx=SIDEX(r);
+  let laneL=0,laneR=0;
+  for(const d of S.devices){
+    if(d.rack!==rid||d.u==null||d.status==='remove'||!d.pwr)continue;
+    for(const [k,v] of Object.entries(d.pwr)){
+      const A=inletPt(d,k);if(!A)continue;
+      const color=pwrColor(d,k,v.d);
+      if(v.d==='wall'){
+        const right=A.x>rw/2,chX=(right?sx.R:sx.L)+(right?laneR++:-laneL++)*3;
+        const zCh=use-28,za=Math.min(use-12,A.z+22);
+        const pts=[[A.x,A.y,A.z],[A.x,A.y,za],[chX,A.y,zCh],[chX,18,zCh],[chX,18,use+24]];
+        out.push({id:`pw:${d.id}:${k}`,rack:rid,color,kind:'wall',pts,A,B:null,fromSide:A.side,toSide:'r'});
+        continue;
+      }
+      const s=byId(v.d);if(!s||s.rack!==rid||s.u==null)continue;
+      const B=socketPt(s,v.p);if(!B)continue;
+      const isB=+k===1||color==='#38bdf8';
+      const right=isB?true:(+k===0&&inletsOf(d).length>1?false:(A.x+B.x)/2>rw/2);
+      const off=(right?(laneR++%5):(laneL++%5))*3.5;
+      const chX=(right?sx.R-2:sx.L+2)+(right?off:-off);
+      const zRear=use-24-(right?4:0);
+      const za=A.side==='r'?Math.min(use+18,A.z+22):Math.max(-22,A.z-22);
+      const zb=B.side==='r'?Math.min(use+18,B.z+22):Math.max(-22,B.z-22);
+      const pts=[[A.x,A.y,A.z],[A.x,A.y,za],[chX,A.y,A.side==='r'?zRear:za],[chX,B.y,B.side==='r'?zRear:zb],[B.x,B.y,zb],[B.x,B.y,B.z]];
+      out.push({id:`pw:${d.id}:${k}`,rack:rid,color,kind:k==='r'?'rps':'mains',pts,A,B,fromSide:A.side,toSide:B.side});
+    }
+  }
+  return out;
+}
 function leadSVG(r){
-  return showLeads&&(S.leads||[]).length||cmOf(r).on&&showCM?`<svg class="leads" data-rack="${esc(r.id)}" aria-hidden="true"></svg>`:'';
+  return (showLeads&&(S.leads||[]).length)||(showPower&&powerLeadsOf(r.id).length)||(cmOf(r).on&&showCM)?`<svg class="leads" data-rack="${esc(r.id)}" aria-hidden="true"></svg>`:'';
 }
 // Shade a #rrggbb colour towards black (f<0) or white (f>0).
 function shade(h,f){const n=parseInt(String(h).slice(1),16)||0,m=f<0?0:255,a=Math.abs(f),c=v=>Math.round(v+(m-v)*a);return `rgb(${c(n>>16)},${c(n>>8&255)},${c(n&255)})`}
@@ -2139,152 +2468,280 @@ function drawLeads(root=$('#racks'),o={}){
     const r=rackOf(sv.dataset.rack),sl=sv.parentElement,w=sl.clientWidth,h=sl.clientHeight;if(!r||!w||!h)continue;
     const F=sl.dataset.face||'f',top=r.size*MMU,sx=w/RW(r),sy=h/top,u=MMU*sy;
     const VX=x=>lxpx(sl,r,F,x),P=q=>[VX(q[0]),(top-q[1])*sy];
-    const cw=Math.max(3,u*.17),bl=u*.42;let s='',cmS='',dots='';
-    const anc=anchors(r),cm=cmOf(r);
+    const cw=Math.max(3,u*.17);let s='',cmS='',dots='';
+    const anc=anchors(r),cm=cmOf(r),byA=Object.fromEntries(anc.map(a=>[a.id,a]));
     // cabinet cable management, drawn in the side space: rings, finger duct or a tray at the front; rear bars in the rear view
     if(cm.on&&showCM){for(const sd of ['L','R']){const look=F==='r'?(cm.rear?'bar':'none'):(sd==='L'?cm.left:cm.right);if(look==='none')continue;
         const x=VX(SIDEX(r)[sd]),bw=Math.max(10,u*.55);
         if(look==='tray'||look==='bar')cmS+=`<rect class="cmt${look==='bar'?' bar':''}" x="${(x-bw/2).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>`;
         else for(let k=0;k<r.size;k++){const yc=(k+.5)*u;cmS+=look==='rings'?`<rect class="cmr" x="${(x-bw/2).toFixed(1)}" y="${(yc-u*.32).toFixed(1)}" width="${bw.toFixed(1)}" height="${(u*.64).toFixed(1)}" rx="${(bw/2).toFixed(1)}"/>`
           :`<path class="cmf" d="M${(x-bw/2).toFixed(1)} ${(k*u+1).toFixed(1)}h${bw.toFixed(1)}M${(x-bw/2).toFixed(1)} ${(k*u+1).toFixed(1)}v${(u-2).toFixed(1)}"/>`}}}
-    // route dots and cable hit areas only where a route can be changed: this rack's cable management on, not printing or planning a lead
-    const live=!o.print&&showCM&&cm.on&&!leadMode;
-    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
-      const vA=q.A.lk===F,vB=q.B.lk===F;if(!vA&&!vB)return;
-      // the simple direct route keeps its 4 points (level ports hang in a loop); other routes drop repeated points
-      const c=leadColour(l),raw=q.pts.map(P),direct=raw.length===4&&q.direct,
-        pts=direct?raw:raw.filter((p,i)=>!i||Math.abs(p[0]-raw[i-1][0])>.5||Math.abs(p[1]-raw[i-1][1])>.5),n=pts.length;
-      if(n<2)return;
-      const far=!(vA&&vB),on=!o.print&&selL===l.id;
-      // The flat views look straight at the ports, as in 3D seen head-on: each plug is seen end-on over its port and
-      // the cable leaves from its middle (2.6.1; before, plugs were drawn lying flat and covered the ports below).
-      const da=1,db=1;
-      const end=(E,dir)=>{const g=E.g;let x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
-        // kit drawn at its own shape (on ears or a shelf) isn't drawn to the rack's scale: take the port where it's drawn
+    // Leads are ALWAYS clickable & selectable when not printing or actively planning a new lead!
+    const live=!o.print&&!leadMode;
+    const list=(showLeads?S.leads||[]:[]).slice().sort((a,b)=>(a.id===selL?1:0)-(b.id===selL?1:0));
+    list.forEach(l=>{
+      const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
+      const vA=q.A.lk===F,vB=q.B.lk===F,hasPass=q.passIdx>0&&!!q.passPt;
+      if(!vA&&!vB&&!hasPass)return;
+      const c=leadColour(l),on=!o.print&&selL===l.id;
+      const end=(E)=>{
+        if(E.ext){const [ex,ey]=P([E.x,E.y]);return {x:ex,y0:ey-4,y1:ey+4,pw:8,ey,ext:1,label:E.label||''}}
+        const g=E.g;let x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
         if(E.lk===F&&(E.d.on||bodyOf(E.d))){const el=sl.querySelector(`.dev[data-id="${CSS.escape(E.d.id)}"] i[data-p="${E.p}"]`);
           if(el){const a=el.getBoundingClientRect(),b=sl.getBoundingClientRect(),kx=b.width?w/b.width:1,ky=b.height?h/b.height:1;
             if(a.width){x=(a.left+a.width/2-b.left)*kx;y0=(a.top-b.top)*ky;y1=(a.bottom-b.top)*ky;pw=a.width*kx}}}
-        if(E.g.brush)return {x,y0,y1,pw,ey:(y0+y1)/2,dir,br:1};// out of the bristles: no plug
-        return {x,y0,y1,pw,ey:(y0+y1)/2,dir}};
-      const A=end(q.A,da),B=end(q.B,db);
+        if(E.g.brush)return {x,y0,y1,pw,ey:(y0+y1)/2,br:1};
+        return {x,y0,y1,pw,ey:(y0+y1)/2};
+      };
+      const A=end(q.A),B=end(q.B);
+
+      // For cables passing through a brush panel, draw ONLY the side facing the current view (Front or Rear) solid!
+      // That way on Front you see it go into the brush, and on Rear you see it come out the back of the brush!
+      let seg3d=q.pts,isSubA=false,isSubB=false,far=!(vA&&vB);
+      if(hasPass&&vA!==vB){
+        if(vA){seg3d=q.pts.slice(0,q.passIdx+1);isSubA=true;far=false}
+        else if(vB){seg3d=q.pts.slice(q.passIdx);isSubB=true;far=false}
+      }
+      const raw=seg3d.map(P);
+      const pts=raw.filter((p,i)=>!i||Math.abs(p[0]-raw[i-1][0])>.5||Math.abs(p[1]-raw[i-1][1])>.5);
+      const n=pts.length;if(n<2)return;
+
       let path;
-      if(direct){// direct: the cable runs between the plugs, easing out of each; level ports hang in a loop below them
-        const dy=B.ey-A.ey,lvl=Math.abs(dy)<1,sag=Math.max(u*.55,Math.abs(B.x-A.x)*.22),k=Math.abs(dy)*.38;
-        path=lvl?`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`
-          :`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+Math.sign(dy)*k).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey-Math.sign(dy)*k).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
-      }else{const p2=pts.slice(),ax=pts[0][0],bx=pts[n-1][0];p2[0]=[A.x,A.ey];p2[n-1]=[B.x,B.ey];
-        // a plug taken from the drawn port (kit at its own shape): its first straight run follows it
-        if(Math.abs(A.x-ax)>.5)for(let i=1;i<n-1&&Math.abs(p2[i][0]-ax)<.5;i++)p2[i]=[A.x,p2[i][1]];
-        if(Math.abs(B.x-bx)>.5)for(let i=n-2;i>0&&Math.abs(p2[i][0]-bx)<.5;i--)p2[i]=[B.x,p2[i][1]];
-        path=roundPath(p2,u*.75)}
+      if(q.direct&&!hasPass&&Math.abs(A.ey-B.ey)<2){
+        const sag=Math.max(u*.52,Math.abs(B.x-A.x)*.20);
+        path=`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
+      }else{
+        const p2=pts.slice();
+        if(!isSubB){const ax=p2[0][0];p2[0]=[A.x,A.ey];if(Math.abs(A.x-ax)>.5)for(let i=1;i<n-1&&Math.abs(p2[i][0]-ax)<.5;i++)p2[i]=[A.x,p2[i][1]]}
+        if(!isSubA){const bx=p2[n-1][0];p2[n-1]=[B.x,B.ey];if(Math.abs(B.x-bx)>.5)for(let i=n-2;i>0&&Math.abs(p2[i][0]-bx)<.5;i--)p2[i]=[B.x,p2[i][1]]}
+        path=roundPath(p2,Math.min(u*.34,9));
+      }
       const op=far?' stroke-dasharray="7 5" opacity=".55"':'';
-      // cable: shadow, dark edge, coloured jacket, sheen
-      s+=`<g class="ld${on?' on':''}"${op}>`+`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".5" stroke-width="${(cw+2).toFixed(1)}" transform="translate(1.5 2.5)" filter="url(#ldsh-${esc(r.id)})"/>`
+      s+=`<g class="ld${on?' on':''}"${op}>`
+        +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".5" stroke-width="${(cw+2).toFixed(1)}" transform="translate(1.5 2.5)" filter="url(#ldsh-${esc(r.id)})"/>`
         +`<path class="cb" d="${path}" stroke="${shade(c,-.55)}" stroke-width="${(cw+1.4).toFixed(1)}"/>`
         +`<path class="cb" d="${path}" stroke="${c}" stroke-width="${cw.toFixed(1)}"/>`
         +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".32" stroke-width="${(cw*.3).toFixed(1)}"/>`
-        +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(8,cw*2.2).toFixed(1)}"/>`:'')+'</g>';
-      // plug and boot at each end on this side of the rack
-      // plug seen end-on: the moulded boot (the lead's colour) over the port, with the cable coming out of its middle
-      for(const [E,vis] of [[A,vA],[B,vB]]){if(!vis||E.br)continue;
+        +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(10,cw*2.6).toFixed(1)}"/>`:'')+'</g>';
+
+      // Draw plugs (for internal ports) or External exit tag (for external ends)
+      for(const [E,vis] of [[A,vA],[B,vB]]){
+        if(!vis||E.br)continue;
+        if(E.ext){
+          const tag=E.label?E.label:'External';
+          const tx=Math.max(32,Math.min(w-32,E.x)),ty=Math.max(14,E.ey-4);
+          s+=`<circle cx="${E.x.toFixed(1)}" cy="${E.ey.toFixed(1)}" r="${(cw*.75).toFixed(1)}" fill="#0f172a" stroke="${c}" stroke-width="1.6"/>`
+            +`<text x="${tx.toFixed(1)}" y="${(ty-5).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="600" font-family="system-ui,sans-serif" style="pointer-events:none">${esc(tag.slice(0,22))}</text>`;
+          continue;
+        }
         const ph=E.y1-E.y0,bw=Math.max(E.pw*1.08,cw+3),bh=Math.max(ph*1.08,cw+3),bx=E.x-bw/2,by=E.ey-bh/2;
         s+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(3,bw*.2).toFixed(1)}" fill="${shade(c,-.08)}" stroke="${shade(c,-.6)}" stroke-width=".9"/>`
           +`<rect x="${(bx+bw*.14).toFixed(1)}" y="${(by+bh*.14).toFixed(1)}" width="${(bw*.72).toFixed(1)}" height="${(bh*.72).toFixed(1)}" rx="${Math.min(2,bw*.15).toFixed(1)}" fill="${shade(c,.12)}" fill-opacity=".55"/>`
           +`<circle cx="${E.x.toFixed(1)}" cy="${E.ey.toFixed(1)}" r="${(cw*.62).toFixed(1)}" fill="${c}" stroke="${shade(c,-.55)}" stroke-width=".8"/>`
           +`<circle cx="${(E.x-cw*.18).toFixed(1)}" cy="${(E.ey-cw*.18).toFixed(1)}" r="${(cw*.2).toFixed(1)}" fill="#fff" fill-opacity=".35"/>`;
       }
-      // the selected lead's route dots, to drag onto other snap points
-      if(on&&live&&q.via){const byA=Object.fromEntries(anc.map(a=>[a.id,a]));
-        q.via.forEach((id,k)=>{const a=byA[id];if(!a||(a.f!==F&&!a.pass))return;const [x,y]=P([a.x,a.y]);
-          dots+=`<circle class="lh" data-lh="${k}" data-l="${esc(l.id)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(6,u*.22).toFixed(1)}"/>`})}
+
+      // Draw amber brush pass-through ring on BOTH Front and Rear views (always draggable!)
+      if(hasPass&&live){
+        const [bx,by]=P([q.passPt.x,q.passPt.y]);
+        const vi=q.via?q.via.indexOf(q.passPt.id):0;
+        if(on){
+          dots+=`<circle class="lh br-dot" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(7,u*.24).toFixed(1)}"><title>Drag left or right to move cable along the brush panel</title></circle>`;
+        }else{
+          dots+=`<circle class="br-pass" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(4.8,u*.16).toFixed(1)}"><title>Brush pass-through · Click to select or drag left/right to slide</title></circle>`;
+        }
+      }
+
+      // Selected lead's additional route dots (CM rings / horizontal managers)
+      if(on&&live&&q.via){
+        q.via.forEach((id,k)=>{const a=byA[id];if(!a||a.pass||(a.f!==F&&!cm.on))return;if(a.f!==F)return;
+          const [x,y]=P([a.x,a.y]);
+          dots+=`<circle class="lh" data-lh="${k}" data-l="${esc(l.id)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(6,u*.22).toFixed(1)}"/>`});
+      }
     });
-    // while a route dot is being dragged: every snap point it can go to
-    if(!o.print&&lhDrag&&lhDrag.rack===r.id)anc.forEach(a=>{if(a.f!==F&&!a.pass)return;const [x,y]=P([a.x,a.y]);dots=`<circle class="anc${lhDrag.hot===a.id?' hot':''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(3,u*.1).toFixed(1)}"/>`+dots});
+    // Draw visual 2D Power Cables (heavy-gauge insulated cords + moulded boots)
+    if(showPower){
+      const pls=powerLeadsOf(r.id),pwW=Math.max(4.2,u*0.21);
+      pls.forEach(pl=>{
+        const visA=pl.fromSide===F,visB=pl.toSide===F;
+        if(!visA&&!visB)return;
+        const pts=pl.pts.map(P).filter((p,i,arr)=>!i||Math.hypot(p[0]-arr[i-1][0],p[1]-arr[i-1][1])>0.8);
+        if(pts.length<2)return;
+        const path=roundPath(pts,u*0.65);
+        const partial=!(visA&&visB),op=partial?' stroke-dasharray="9 5" opacity=".72"':' opacity=".92"';
+        s+=`<g class="pw-ld"${op}>`
+          +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".55" stroke-width="${(pwW+2.4).toFixed(1)}" transform="translate(1.5 2.5)" filter="url(#ldsh-${esc(r.id)})"/>`
+          +`<path class="cb" d="${path}" stroke="#090d14" stroke-width="${(pwW+1.8).toFixed(1)}"/>`
+          +`<path class="cb" d="${path}" stroke="${pl.color}" stroke-width="${pwW.toFixed(1)}"/>`
+          +`<path class="cb" d="${path}" stroke="#ffffff" stroke-opacity=".28" stroke-width="${(pwW*0.26).toFixed(1)}"/>`
+          +'</g>';
+        for(const [pt,vis] of [[pts[0],visA],[pts[pts.length-1],visB]]){
+          if(!vis)continue;
+          const rBoot=Math.max(4.5,pwW*0.85);
+          s+=`<rect x="${(pt[0]-rBoot).toFixed(1)}" y="${(pt[1]-rBoot*0.85).toFixed(1)}" width="${(rBoot*2).toFixed(1)}" height="${(rBoot*1.7).toFixed(1)}" rx="2.5" fill="#181c24" stroke="${pl.color}" stroke-width="1.4"/>`
+            +`<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="${(pwW*0.42).toFixed(1)}" fill="${pl.color}"/>`;
+        }
+      });
+    }
+    // while dragging a brush handle or route dot: show snap points (all 24 brush points when dragging a brush!)
+    if(!o.print&&lhDrag&&lhDrag.rack===r.id){
+      anc.forEach(a=>{
+        if(lhDrag.brushOnly&&a.dev!==lhDrag.brushDev)return;
+        if(!lhDrag.brushOnly&&a.f!==F&&!a.pass)return;
+        const [x,y]=P([a.x,a.y]);
+        dots=`<circle class="anc${lhDrag.hot===a.id?' hot':''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(3.2,u*.11).toFixed(1)}"/>`+dots;
+      });
+    }
     sv.setAttribute('viewBox',`0 0 ${w} ${h}`);
     sv.innerHTML=`<defs><filter id="ldsh-${esc(r.id)}" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><g class="cm">${cmS}</g>${s}${dots}`;
   }
 }
-/* ---- dragging a lead's route dots onto snap points ---- */
+/* ---- selecting patch leads & dragging brush pass-throughs / route dots ---- */
 let lhDrag=null;
-function leadPick(l){selL=l;drawLeads();if(l){const q=leadRoute(byLead(l));toast(q&&q.via!=null?`${q.mode}, about ${fmtM(q.est)}. Drag its dots onto the rings or cable managers to re-route it; double-click a dot to remove it.`:'Turn on cable management for this rack (Rack tab) to route leads through it.')}}
+function updateLeadSelBar(){
+  const bar=$('#lselbar');if(!bar)return;
+  const l=selL?byLead(selL):null;
+  if(!l||leadMode){bar.hidden=true;return}
+  const q=leadRoute(l);
+  bar.hidden=false;
+  $('#lsel-txt').textContent=`${leadNo(l)} · ${endLabel(l.a)} → ${endLabel(l.b)}${q?` · ${q.mode} (${fmtM(q.est)})`:''}${q&&q.passPt?' · Drag cable or amber dot to slide along brush':''}`;
+  $('#lsel-auto').hidden=!(q&&q.hand);
+}
+function leadPick(l,silent){
+  selL=l;drawLeads();updateLeadSelBar();
+  document.querySelectorAll('#leads tr[data-lrow]').forEach(tr=>tr.classList.toggle('sel',tr.dataset.lrow===selL));
+  if(l&&!silent){
+    const q=leadRoute(byLead(l));
+    if(q&&q.passPt)toast(`${leadNo(byLead(l))}: ${q.mode} (${fmtM(q.est)}). Drag the cable or amber dot left/right to move it along the brush.`);
+    else if(q&&q.via!=null)toast(`${leadNo(byLead(l))}: ${q.mode} (${fmtM(q.est)}). Drag its dots to re-route; double-click a dot to remove it.`);
+    else if(q)toast(`${leadNo(byLead(l))}: ${q.mode}, about ${fmtM(q.est)}.`);
+  }
+}
 const byLead=id=>(S.leads||[]).find(l=>l.id===id);
 let lhLast=null;// the last route dot pressed, to spot a double press (which removes it)
 document.addEventListener('pointerdown',e=>{
   const hd=e.target.closest('circle[data-lh]'),hit=e.target.closest('path.lhit');if(!hd&&!hit)return;
-  // a port under the cable still gets the press (port picker, planning a lead)
   if(hit&&document.elementsFromPoint(e.clientX,e.clientY).some(el=>el.matches&&el.matches('i[data-p]')))return;
-  e.preventDefault();e.stopPropagation();const l=byLead((hd||hit).dataset.l);if(!l)return;
-  if(hit&&selL!==l.id){leadPick(l.id);return}
-  const q=leadRoute(l);if(!q||q.via==null)return;
+  e.preventDefault();e.stopPropagation();
+  const l=byLead((hd||hit).dataset.l);if(!l)return;
   const sv=(hd||hit).closest('svg.leads'),r=rackOf(sv.dataset.rack),face=sv.parentElement.dataset.face||'f';
-  if(hd){const k=+hd.dataset.lh,now=Date.now();
-    if(lhLast&&lhLast.l===l.id&&lhLast.k===k&&now-lhLast.t<450){lhLast=null;snap();l.via=q.via.filter((x,i)=>i!==k);render();toast('Dot removed');return}
-    lhLast={l:l.id,k,t:now}}
+  const q=leadRoute(l);
+  const wasSel=selL===l.id;
+  if(!wasSel)leadPick(l.id,true);
+  if(!q)return;
+
+  // Double-click a non-brush route dot to remove it
+  if(hd&&!hd.dataset.br){
+    const k=+hd.dataset.lh,now=Date.now();
+    if(lhLast&&lhLast.l===l.id&&lhLast.k===k&&now-lhLast.t<450){lhLast=null;snap();l.via=(q.via||[]).filter((x,i)=>i!==k);render();toast('Route dot removed');return}
+    lhLast={l:l.id,k,t:now};
+  }
+
+  // Case 1: Dragging a brush pass-through dot OR dragging directly on a patch lead that passes through a brush panel!
+  if((hd&&hd.dataset.br)||(hit&&q.passPt)){
+    const via=(q.via&&q.via.length?q.via.slice():[q.passPt.id]);
+    let idx=via.indexOf(q.passPt.id);if(idx<0){via.push(q.passPt.id);idx=via.length-1}
+    lhDrag={l,via,idx,rack:r.id,sv,face,orig:l.via?l.via.slice():undefined,hot:q.passPt.id,moved:false,sx:e.clientX,sy:e.clientY,brushOnly:true,brushDev:q.passPt.dev,wasSel};
+    snap();return;
+  }
+
+  // Case 2: Dragging a CM route dot or adding a dot on a cable when CM is enabled
+  if(!cmOf(r).on||q.via==null){if(!wasSel)leadPick(l.id);return}
   let via=q.via.slice(),idx;
-  if(hd)idx=+hd.dataset.lh;else{// pressing the cable itself adds a dot there: in the stretch of route nearest the press
+  if(hd)idx=+hd.dataset.lh;
+  else{
+    if(!wasSel){leadPick(l.id);return}
     const rc=sv.getBoundingClientRect(),v=(e.clientX-rc.left)/(rc.width/RW(r)),px=face==='r'?RW(r)-v:v,py=(rc.bottom-e.clientY)/(rc.height/(r.size*MMU));
-    const anc=Object.fromEntries(anchors(r).map(a=>[a.id,a])),seq=[q.A,...via.map(id=>anc[id]),q.B];let best=1,bd=1e12;
+    const anc=Object.fromEntries(anchors(r).map(a=>[a.id,a])),seq=[q.A,...via.map(id=>anc[id]).filter(Boolean),q.B];let best=1,bd=1e12;
     const sd=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/L)):0,x=a.x+t*dx-px,y=a.y+t*dy-py;return x*x+y*y};
     for(let k=1;k<seq.length;k++){const dd=sd(seq[k-1],seq[k]);if(dd<bd){bd=dd;best=k}}
-    idx=best-1;via.splice(idx,0,null)}
-  lhDrag={l,via,idx,rack:r.id,sv,face,orig:l.via,hot:hd?q.via[idx]:null,moved:false};snap();
+    idx=best-1;via.splice(idx,0,null);
+  }
+  lhDrag={l,via,idx,rack:r.id,sv,face,orig:l.via?l.via.slice():undefined,hot:hd?q.via[idx]:null,moved:false,sx:e.clientX,sy:e.clientY,brushOnly:false,wasSel};
+  snap();
 },true);
 window.addEventListener('pointermove',e=>{
-  if(!lhDrag)return;const {sv,face}=lhDrag,r=rackOf(lhDrag.rack),rc=sv.getBoundingClientRect(),sx=rc.width/RW(r),sy=rc.height/(r.size*MMU);
-  let best=null,bd=40;
-  for(const a of anchors(r)){if(a.f!==face&&!a.pass)continue;const x=rc.left+lxpx(sv.parentElement,r,face,a.x),y=rc.top+(r.size*MMU-a.y)*sy,dd=Math.hypot(e.clientX-x,e.clientY-y);if(dd<bd){bd=dd;best=a}}
-  if(!lhDrag.moved){lhDrag.moved=true;drawLeads()}// show the snap points once it really moves
+  if(!lhDrag)return;
+  if(!lhDrag.moved&&Math.hypot(e.clientX-lhDrag.sx,e.clientY-lhDrag.sy)<5)return;
+  const {sv,face}=lhDrag,r=rackOf(lhDrag.rack),rc=sv.getBoundingClientRect(),sy=rc.height/(r.size*MMU);
+  let best=null,bd=lhDrag.brushOnly?1e9:44;
+  for(const a of anchors(r)){
+    if(lhDrag.brushOnly){
+      if(a.dev!==lhDrag.brushDev)continue;
+      const x=rc.left+lxpx(sv.parentElement,r,face,a.x),dd=Math.abs(e.clientX-x);
+      if(dd<bd){bd=dd;best=a}
+    }else{
+      if(a.f!==face&&!a.pass)continue;
+      const x=rc.left+lxpx(sv.parentElement,r,face,a.x),y=rc.top+(r.size*MMU-a.y)*sy,dd=Math.hypot(e.clientX-x,e.clientY-y);
+      if(dd<bd){bd=dd;best=a}
+    }
+  }
+  if(!lhDrag.moved){lhDrag.moved=true;drawLeads()}
   const id=best?best.id:null;if(id===lhDrag.hot)return;lhDrag.hot=id;
-  const v=lhDrag.via.slice();v[lhDrag.idx]=id;lhDrag.l.via=v.filter(Boolean);drawLeads();
+  const v=lhDrag.via.slice();v[lhDrag.idx]=id;lhDrag.l.via=v.filter(Boolean);drawLeads();updateLeadSelBar();
 });
-// put a route back as it was (dropped away from any snap point, a press without a move, or a cancelled touch)
-function lhUndo(d){if(d.orig===undefined)delete d.l.via;else d.l.via=d.orig;hist.pop();drawLeads()}
+function lhUndo(d){if(d.orig===undefined)delete d.l.via;else d.l.via=d.orig;hist.pop();drawLeads();updateLeadSelBar()}
 window.addEventListener('pointercancel',()=>{if(lhDrag){const d=lhDrag;lhDrag=null;lhUndo(d)}});
+let dragJustEnded=0;
 window.addEventListener('pointerup',()=>{
   if(!lhDrag)return;const d=lhDrag;lhDrag=null;
-  if(!d.moved||!d.hot){lhUndo(d);return}
-  const v=d.via.slice();v[d.idx]=d.hot;d.l.via=v.filter((x,i,a)=>x&&a.indexOf(x)===i);render();
-  const q=leadRoute(d.l);if(q)toast(q.out?`Re-routed: about ${fmtM(q.est)} inside the rack`:`Re-routed: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`);
+  if(d.moved)dragJustEnded=Date.now();
+  if(!d.moved||!d.hot){lhUndo(d);if(!d.moved&&!d.wasSel)leadPick(d.l.id);return}
+  const v=d.via.slice();v[d.idx]=d.hot;d.l.via=v.filter((x,i,a)=>x&&a.indexOf(x)===i);render();updateLeadSelBar();
+  const q=leadRoute(d.l);if(q)toast(q.passPt?`Moved pass-through to ${q.mode} (${fmtM(q.est)})`:q.out?`Re-routed: about ${fmtM(q.est)} inside the rack`:`Re-routed: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`);
 });
 document.addEventListener('dblclick',e=>{if(e.target.closest('circle[data-lh],path.lhit'))e.stopPropagation()},true);
-document.addEventListener('click',e=>{if(selL&&!e.target.closest('svg.leads,#leads,#ip-leads'))leadPick(null)});
-function leadAt(d,p){return (S.leads||[]).find(l=>(l.a.d===d&&l.a.p===p)||(l.b.d===d&&l.b.p===p))}
+document.addEventListener('click',e=>{
+  if(Date.now()-dragJustEnded<250)return;
+  if(selL&&!e.target.closest('svg.leads,#leads,#ip-leads,#lselbar'))leadPick(null);
+  if(S&&S.sel&&!pick&&!e.target.closest('.dev,.sdev,.ins,.lib,.v3,#pick,#cmdk,dialog,button,a,input,select,textarea,label,[data-p],[data-pwin],[data-pwsock],[data-sid],[data-locate],[data-lrow],[data-lsel],#lselbar,#leadbar,#pwrbar,.planmenu,.rackhead,svg.leads path.lhit,svg.leads circle'))select(null);
+});
+function leadAt(d,p){if(d===EXT_ID)return null;return (S.leads||[]).find(l=>(l.a.d===d&&l.a.p===p)||(l.b.d===d&&l.b.p===p))}
 function otherEnd(l,d,p){return l.a.d===d&&l.a.p===p?l.b:l.a}
 function badge(sel,n){const b=$(sel);b.hidden=!n;b.textContent=n||''}
 function renderLeads(){
-  const ls=(S.leads||[]).filter(l=>byId(l.a.d)&&byId(l.b.d));S.leads=ls;badge('#bd-leads',ls.length);
-  if(!ls.length){$('#leads').innerHTML='<p class="note" style="margin:0">No leads planned yet. Press "Plan a lead", then click the two ports, for example PP-01 port 1 and then MS150-1 port 1. Both units need to be in a rack.</p>';$('#shop').innerHTML='';return}
+  const ls=(S.leads||[]).filter(l=>(isExtEnd(l.a)||byId(l.a.d))&&(isExtEnd(l.b)||byId(l.b.d))&&!(isExtEnd(l.a)&&isExtEnd(l.b)));
+  S.leads=ls;badge('#bd-leads',ls.length);
+  if(selL&&!byLead(selL))selL=null;
+  updateLeadSelBar();
+  if(typeof renderCableBuilder==='function')renderCableBuilder();
+  if(!ls.length){$('#leads').innerHTML='<p class="note" style="margin:0">No leads planned yet. Use "Build a data cable" above, click "Plan a lead" on the toolbar, or "Batch patch…".</p>';$('#shop').innerHTML='';return}
   const shop={};
-  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),a=byId(l.a.d),b=byId(l.b.d);if(q&&!q.out)shop[q.size]=(shop[q.size]||0)+1;
-    return `<tr><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(portName(a,l.a.p))}</td><td class="w">${esc(portName(b,l.b.p))}</td><td>${q?(q.via!=null?`<button class="lroute" data-lsel="${esc(l.id)}" title="Show it in the rack with its route dots">${esc(q.mode)}</button>`:esc(q.mode))+(q.hand?` <button class="lauto" data-lauto="${esc(l.id)}" title="Let it route itself again">Auto</button>`:''):'Not in a rack'}</td><td class="n">${q?fmtM(q.est)+(q.out?' in rack':''):'–'}</td><td class="n"><b>${q?q.out?'Cable run':fmtSize(q.size):'–'}</b></td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td></tr>`}).join('')}</tbody></table>`;
-  const sizes=Object.keys(shop).map(Number).sort((x,y)=>x-y);
-  $('#shop').innerHTML=sizes.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+sizes.map(z=>`<span><b>${shop[z]}</b> × ${fmtSize(z)}</span>`).join(''):'';
+  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6';if(q&&!q.out){const sk=q.size+'|'+med;shop[sk]=(shop[sk]||0)+1}
+    return `<tr data-lrow="${esc(l.id)}" class="${selL===l.id?'sel':''}"><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(endLabel(l.a))}</td><td class="w">${esc(endLabel(l.b))}</td><td>${q?`<button class="lroute" data-lsel="${esc(l.id)}" title="Select lead on rack">${esc(q.mode)}</button>`+(q.hand?` <button class="lauto" data-lauto="${esc(l.id)}" title="Reset to automatic route">Auto</button>`:''):'Not in a rack'}</td><td class="n">${q?fmtM(q.est)+(q.out?' in rack':''):'–'}</td><td class="n"><b>${q?q.out?'External run':fmtSize(q.size):'–'}</b>${l.media&&l.media!=='cat6'?` <small style="color:var(--mute)">${esc(med)}</small>`:''}</td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td></tr>`}).join('')}</tbody></table>`;
+  const keys=Object.keys(shop).sort((a,b)=>{const [sa,ma]=a.split('|'),[sb,mb]=b.split('|');return (+sa)-(+sb)||ma.localeCompare(mb)});
+  $('#shop').innerHTML=keys.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+keys.map(k=>{const [z,m]=k.split('|');return `<span><b>${shop[k]}</b> × ${fmtSize(+z)} ${esc(m)}</span>`}).join(''):'';
 }
-// the lead already in port b that stops a new lead a->b going in (none for a brush, whose bristles take many cables)
-function busyFor(a,b){const bd=byId(b.d);if(!bd||isBrush(T[bd.type]))return null;
-  const own=leadAt(a.d,a.p),hit=e=>l=>(l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p);
-  const l=(S.leads||[]).find(hit(b));if(l&&l!==own){const o=otherEnd(l,b.d,b.p);return {d:byId(o.d),p:o.p}}
+// the lead already in port b that stops a new lead a->b going in (none for External or a brush)
+function busyFor(a,b){if(isExtEnd(b))return null;const bd=byId(b.d);if(!bd||isBrush(T[bd.type]))return null;
+  const own=isExtEnd(a)?null:leadAt(a.d,a.p),hit=e=>l=>(l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p);
+  const l=(S.leads||[]).find(hit(b));if(l&&l!==own){const o=otherEnd(l,b.d,b.p);return {d:isExtEnd(o)?null:byId(o.d),p:o.p,ext:isExtEnd(o),e:o}}
   return (S.unkLeads||[]).some(hit(b))?{d:null}:null}
-function createLead(a,b,via){
-  if(a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return false}
-  // a port takes one lead: the far end must be free (or already be this lead's other end, when re-planning from a)
-  const busy=busyFor(a,b);if(busy){toast(`${portName(byId(b.d),b.p)} already has a lead${busy.d?` to ${portName(busy.d,busy.p)}`:''}. Remove that lead first, or pick a free port.`);return false}
-  // many cables can come through the same bristles: a brush point already in use moves to the nearest free one
-  for(const e of [a,b]){const bd=byId(e.d);if(!bd||!isBrush(T[bd.type])||!leadAt(e.d,e.p))continue;
+function createLead(a,b,via,media){
+  if(isExtEnd(a)&&isExtEnd(b)){toast('At least one end must connect to a unit inside the rack');return false}
+  if(!isExtEnd(a)&&!isExtEnd(b)&&a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return false}
+  const busyA=isExtEnd(a)?null:busyFor(b,a);if(busyA){toast(`${endLabel(a)} already has a lead. Remove it first or pick a free port.`);return false}
+  const busyB=busyFor(a,b);if(busyB){toast(`${endLabel(b)} already has a lead${busyB.e?` to ${endLabel(busyB.e)}`:''}. Remove that lead first, or pick a free port.`);return false}
+  for(const e of [a,b]){if(isExtEnd(e))continue;const bd=byId(e.d);if(!bd||!isBrush(T[bd.type])||!leadAt(e.d,e.p))continue;
     let best=null;for(let k=0;k<BRUSHN;k++)if(!leadAt(e.d,k)&&!(a.d===b.d&&(k===a.p||k===b.p))&&(best==null||Math.abs(k-e.p)<Math.abs(best-e.p)))best=k;if(best!=null)e.p=best}
-  snap();const same=e=>l=>!((l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p));
+  snap();const same=e=>isExtEnd(e)?()=>true:l=>!((l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p));
   const before=S.leads.length+(S.unkLeads||[]).length;S.leads=S.leads.filter(same(a)).filter(same(b));
   if(S.unkLeads)S.unkLeads=S.unkLeads.filter(same(a)).filter(same(b));const replaced=before-S.leads.length-(S.unkLeads||[]).length;
-  // numbers stay unique across every lead, including ones to kit this copy doesn't know
   const l={id:nid(),n:Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0))+1,a,b};
-  if(via)l.via=[via.h!=null?`${via.d}:h${via.h}`:`${via.d}:b${via.p}`];S.leads.push(l);render();
-  const q=leadRoute(l);toast((q&&q.out?`Cable planned: about ${fmtM(q.est)} inside the rack, plus the run to the device outside`:q?`Lead planned: about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`:'Lead planned. Put both units in a rack to get a length.')+(replaced?` (replaced ${replaced} old lead${replaced>1?'s':''})`:''));
+  if(media&&['cat6','cat6a','fibre','dac'].includes(media))l.media=media;
+  if(via)l.via=Array.isArray(via)?via:[via.h!=null?`${via.d}:h${via.h}`:`${via.d}:b${via.p}`];
+  S.leads.push(l);selL=l.id;render();
+  const q=leadRoute(l);toast((q&&q.out?`Cable planned (${q.mode}): about ${fmtM(q.est)} in rack, plus external run`:q?`Lead planned (${q.mode}): about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`:'Lead planned. Put units in a rack to get a length.')+(replaced?` (replaced ${replaced} old lead${replaced>1?'s':''})`:''));
+  return l;
 }
 function setLeadMode(m){
   if(m&&(vmode==='s'||vmode==='3')){vmode='f';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}}
   leadMode=m;document.body.classList.toggle('leadmode',!!m);$('#leadbar').hidden=!m;
-  if(m)$('#leadmsg').textContent=m.via?`From ${portName(byId(m.a.d),m.a.p)} through ${byId(m.via.d).label}. Now click the port on the other side, or ${byId(m.via.d).label} again to end it there.`:m.a?`From ${portName(byId(m.a.d),m.a.p)}. Now click the other end, or a brush panel or tidy plate to go through it.`:'Click the first port: on a patch panel, switch, firewall or any device with ports, or a brush panel for a cable from outside the rack.';
-  renderRack();
+  if(m){
+    $('#lead-ext').hidden=!m.a;
+    $('#leadmsg').textContent=m.via?`From ${endLabel(m.a)} through ${byId(m.via.d).label}. Now click the target port on the other side, or press "End as External".`:m.a?`From ${endLabel(m.a)}. Now click the target port, a brush panel to pass through, or "End as External".`:'Click the source port on any device, or a brush panel to route through.';
+  }
+  updateLeadSelBar();renderRack();
 }
 /* ---- views: 'f' front, 'r' rear (as seen from behind), 's' side (depth), '3' 3D; remembered in this browser ---- */
 const VK='pgi-rack-planner-view',CMK='pgi-rack-planner-showcm';let vmode='f',showCM=true,xray=false,cut3='all',selL=null,peek=false;
@@ -2297,34 +2754,127 @@ function cleanCM(c){if(!c||typeof c!=='object')return null;return {on:!!c.on,lef
 /* ---- 3D view: rack3d.js (and the vendored Three.js) load only when 3D is first chosen. It reads a snapshot of the
    plan through window.RP3D and is for looking: kit and leads are moved in the Front and Rear views. ---- */
 let v3=null,v3busy=false;
+let doors3=false,thermal3=false,explode3=0,theme3=(document.documentElement.dataset.uiTheme==='light'?'light':'dark'),dock3Closed=false;
 function snap3d(){
-  const rs=showAll?S.racks:[R()],units=[],leads=[],trays=[];
+  const rs=showAll?S.racks:[R()],units=[],leads=[],powerLeads=[],trays=[];
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
       // (a brush panel's entry points aren't drawn in 3D: its leads still come out of the brush)
       for(let p=0;p<(isBrush(t)?0:nports(t));p++){const g=portGeo(d,p);if(g&&!g.back)ports.push({i:p,x:g.x,y:g.y0,w:g.w,h:g.y1-g.y0,sfp:!!(g.sfp||(t.draw==='switch'&&p>=48)||(t.draw==='mx'&&p>=8)),used:!!leadAt(d.id,p)})}
       const bd=bodyOf(d);
+      const ins=inletsOf(d).map(i=>{const pt=inletPt(d,i.k);return pt?{x:pt.x,y:pt.y,k:i.k}:null}).filter(Boolean);
+      const usedSocks=t.draw==='pdu'?socketsOf(d).filter(k=>pwAt(d.id,k.p)).map(k=>k.p):[];
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
+        watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),labs:patchLabs(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
-    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice()),direct:q.direct,ends:[l.a,l.b].map(e=>{const d=byId(e.d);return d?faceOf(d):'f'})})});
+    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),media:l.media||'cat6',pts:q.pts.map(p=>p.slice()),direct:q.direct,ends:[q.A,q.B].map(E=>E.lk||'f')})});
+    powerLeadsOf(r.id).forEach(pl=>powerLeads.push({id:pl.id,rack:r.id,color:pl.color,kind:pl.kind,pts:pl.pts}));
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
       if(k!=='none')trays.push({rack:r.id,side:sd,kind:k,x:sx[sd]-20,w:40,y0:0,y1:top,z:15,d:60});
       if(cm.rear)trays.push({rack:r.id,side:sd,kind:'bar',x:sx[sd]-10,w:20,y0:0,y1:top,z:use-60,d:30})}
   });
-  return {racks:rs.map(r=>({id:r.id,name:r.name,size:r.size,std:r.std,mm:r.mm,dep:r.dep,use:useOf(r),rw:RW(r),cm:{...cmOf(r)}})),units,leads,trays,showCM,sel:S.sel,cur:R().id};
+  return {racks:rs.map(r=>({id:r.id,name:r.name,size:r.size,std:r.std,mm:r.mm,dep:r.dep,use:useOf(r),rw:RW(r),cm:{...cmOf(r)}})),units,leads,powerLeads,trays,showCM,sel:S.sel,cur:R().id};
 }
 window.RP3D={snapshot:snap3d,select:id=>select(id&&byId(id)?id:null),hover:h=>window.RP3D_hover&&window.RP3D_hover(h)};
+function mount3dDock(box,stage){
+  box.dataset.theme3=theme3;
+  const leg=document.createElement('div');leg.className='v3-legend';leg.id='v3-legend';leg.hidden=!thermal3;
+  leg.innerHTML='<span><i style="background:#38bdf8"></i>Cold intake</span><span><i style="background:#22c55e"></i>&lt;50W</span><span><i style="background:#f59e0b"></i>50–250W</span><span><i style="background:#ef4444"></i>250W+ Hot exhaust</span>';
+  stage.appendChild(leg);
+  const hint=document.createElement('div');hint.className='v3-hint';
+  hint.textContent='Left drag: Orbit · Middle drag: Pan · Scroll: Zoom';
+  stage.appendChild(hint);
+  const fab=document.createElement('button');fab.type='button';fab.className='v3-fab';fab.id='v3-fab';fab.hidden=!dock3Closed;
+  fab.textContent='▲ Show Controls';
+  stage.appendChild(fab);
+  const bar=document.createElement('div');bar.className='v3bar';bar.id='v3bar';bar.hidden=dock3Closed;
+  bar.innerHTML=`
+    <div class="v3bar-grp" aria-label="Camera">
+      <button data-d3cam="iso" title="Isometric 3/4 view">Iso</button>
+      <button data-d3cam="front">Front</button>
+      <button data-d3cam="rear">Rear</button>
+      <button data-d3cam="left">Left</button>
+      <button data-d3cam="right">Right</button>
+      <button data-d3cam="focus" title="Zoom to selected unit">Focus</button>
+      <button data-d3cam="center" title="Reset camera">Reset</button>
+    </div>
+    <span class="v3bar-sep"></span>
+    <div class="v3bar-grp" aria-label="Cutaway">
+      <button data-d3cut="all" aria-pressed="${cut3==='all'}">Whole</button>
+      <button data-d3cut="f" aria-pressed="${cut3==='f'}">Front ½</button>
+      <button data-d3cut="r" aria-pressed="${cut3==='r'}">Back ½</button>
+    </div>
+    <span class="v3bar-sep"></span>
+    <div class="v3bar-grp" aria-label="Visual layers">
+      <button data-d3tog="doors" aria-pressed="${doors3}" title="Swing open cabinet doors">Doors</button>
+      <button data-d3tog="xray" aria-pressed="${xray}" title="Translucent chassis X-Ray">X-Ray</button>
+      <button data-d3tog="leads" aria-pressed="${showLeads}" title="Show/hide data patch leads">Data</button>
+      <button data-d3tog="power" aria-pressed="${showPower}" title="Show/hide 3D power cables">Power</button>
+      <button data-d3tog="cm" aria-pressed="${showCM}" title="Show/hide cable management">CM</button>
+      <button data-d3tog="thermal" class="th-on" aria-pressed="${thermal3}" title="Thermal heat-load & airflow">Thermal</button>
+    </div>
+    <span class="v3bar-sep"></span>
+    <label class="v3bar-slider" title="Explode cabinet depth for inspecting rear connections">Explode<input type="range" id="v3-exp" min="0" max="100" value="${Math.round(explode3*100)}"></label>
+    <span class="v3bar-sep"></span>
+    <div class="v3bar-grp">
+      <button data-d3act="theme" id="v3-thbtn" title="Cycle 3D studio lighting (Dark / Light / Blueprint)">${theme3==='light'?'Light':theme3==='blueprint'?'Blueprint':'Dark'}</button>
+      <button data-d3act="png" title="Download high-resolution PNG render">PNG</button>
+      <button data-d3act="hide" title="Hide control bar for maximum 3D space">▾ Hide</button>
+    </div>`;
+  box.appendChild(bar);
+  const toggleBar=closed=>{dock3Closed=closed;bar.hidden=closed;fab.hidden=!closed};
+  fab.onclick=()=>toggleBar(false);
+  bar.querySelector('#v3-exp').addEventListener('input',e=>{explode3=(+e.target.value)/100;if(v3&&v3.setExplode)v3.setExplode(explode3)});
+  bar.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||!v3)return;
+    if(b.dataset.d3cam){
+      if(b.dataset.d3cam==='center')v3.recenter();
+      else if(b.dataset.d3cam==='focus'){if(S.sel&&v3.focusUnit)v3.focusUnit(S.sel);else toast('Select a unit first to focus on it')}
+      else v3.setView(b.dataset.d3cam);
+      return;
+    }
+    if(b.dataset.d3cut){
+      cut3=b.dataset.d3cut;
+      bar.querySelectorAll('[data-d3cut]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d3cut===cut3)));
+      v3.setCut(cut3);if(cut3!=='all')v3.setView(cut3==='r'?'front':'rear');return;
+    }
+    if(b.dataset.d3tog){
+      const k=b.dataset.d3tog;
+      if(k==='doors'){doors3=!doors3;b.setAttribute('aria-pressed',String(doors3));if(v3.setDoorsOpen)v3.setDoorsOpen(doors3)}
+      else if(k==='xray'){xray=!xray;b.setAttribute('aria-pressed',String(xray));v3.setXray(xray)}
+      else if(k==='leads'){showLeads=!showLeads;$('#show-leads').checked=showLeads;b.setAttribute('aria-pressed',String(showLeads));if(v3.setShowLeads)v3.setShowLeads(showLeads)}
+      else if(k==='power'){showPower=!showPower;$('#v-pwr').checked=showPower;try{localStorage.setItem(PWRK,showPower?'1':'0')}catch(err){}b.setAttribute('aria-pressed',String(showPower));if(v3.setShowPower)v3.setShowPower(showPower)}
+      else if(k==='cm'){showCM=!showCM;$('#v-cm').checked=showCM;try{localStorage.setItem(CMK,showCM?'1':'0')}catch(err){}b.setAttribute('aria-pressed',String(showCM));v3.setShowCM(showCM)}
+      else if(k==='thermal'){thermal3=!thermal3;b.setAttribute('aria-pressed',String(thermal3));leg.hidden=!thermal3;if(v3.setThermal)v3.setThermal(thermal3)}
+      return;
+    }
+    if(b.dataset.d3act==='theme'){
+      const ord=['dark','light','blueprint'];theme3=ord[(ord.indexOf(theme3)+1)%ord.length];
+      box.dataset.theme3=theme3;b.textContent=theme3==='light'?'Light':theme3==='blueprint'?'Blueprint':'Dark';
+      if(v3.setTheme)v3.setTheme(theme3);
+    }else if(b.dataset.d3act==='png'){
+      const url=v3.capturePNG&&v3.capturePNG();
+      if(url){const a=document.createElement('a');a.href=url;a.download=(planName().replace(/[\\/:*?"<>|]+/g,'-').trim()||'rack')+'-3d.png';document.body.appendChild(a);a.click();a.remove();toast('Saved 3D studio snapshot (PNG)')}
+    }else if(b.dataset.d3act==='hide'){
+      toggleBar(true);
+    }
+  });
+}
 function show3d(){
   const el=$('#racks');
-  if(v3){clearTimeout(show3d.t);show3d.t=setTimeout(()=>{if(v3)v3.update()},120);return}// a burst of edits rebuilds once
-  if(v3busy){if(!$('#v3'))el.innerHTML='<div class="v3" id="v3"><p class="v3msg">Loading the 3D view…</p></div>';return}
-  el.innerHTML='<div class="v3" id="v3"><p class="v3msg">Loading the 3D view…</p></div>';v3busy=true;
+  if(v3){clearTimeout(show3d.t);show3d.t=setTimeout(()=>{if(v3)v3.update()},120);return}
+  if(v3busy){if(!$('#v3'))el.innerHTML='<div class="v3" id="v3"><p class="v3msg">Loading 3D Studio…</p></div>';return}
+  el.innerHTML='<div class="v3" id="v3"><p class="v3msg">Loading 3D Studio…</p></div>';v3busy=true;
   import('./rack3d.js').then(m=>{v3busy=false;if(vmode!=='3')return;const box=$('#v3');if(!box)return;
     if(!m.supported()){box.innerHTML=`<p class="v3msg">3D isn't available on this computer (it needs WebGL, which some remote desktops and older PCs don't have). Everything else works as normal.</p>`;return}
-    box.innerHTML='';v3=m.mount(box,window.RP3D,{cut:cut3});v3.setShowCM(showCM);v3.setXray(xray);
+    box.innerHTML='<div class="v3-stage" id="v3-stage"></div>';
+    const stage=$('#v3-stage');
+    v3=m.mount(stage,window.RP3D,{cut:cut3,theme:theme3,showPower,showLeads,thermal:thermal3,doorsOpen:doors3,explode:explode3});
+    v3.setShowCM(showCM);v3.setXray(xray);
+    mount3dDock(box,stage);
   }).catch(err=>{v3busy=false;const box=$('#v3');if(box)box.innerHTML=`<p class="v3msg">The 3D view couldn't start (${esc(err.message||err)}). Refresh the page to try again.</p>`});
 }
 function stop3d(){if(v3){try{v3.destroy()}catch(e){}v3=null}}
@@ -2372,7 +2922,10 @@ function renderRack(){
   ['cm-left','cm-right','cm-rear','b-tidy'].forEach(id=>$('#'+id).disabled=!cm.on);
   $('#cm-note').textContent=cm.on?`Leads route through the side ${cm.left===cm.right?cm.left:cm.left+' / '+cm.right}${cm.rear?' and the rear bars':''} and any cable managers. Drag a lead's dots to re-route it.`:'Off: leads take simple routes, as before.';
   document.querySelectorAll('#vmode [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===vmode)));
-  $('#v-cm').checked=showCM;$('#v-pk-l').hidden=!(vmode==='f'||vmode==='r')||!S.devices.some(d=>d.u!=null&&d.inw&&!d.on);$('#v-pk').checked=peek;$('#v3cam').hidden=$('#v-xr-l').hidden=$('#v3cut').hidden=vmode!=='3';document.querySelectorAll('#v3cut [data-cut]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cut===cut3)));$('#vbar').hidden=vmode==='3';$('#v-xr').checked=xray;
+  $('#v-cm').checked=showCM;$('#v-cm-l').hidden=vmode==='3';$('#v-pwr').checked=showPower;$('#v-pwr-l').hidden=vmode==='3'||vmode==='s';
+  $('#v-pk-l').hidden=!(vmode==='f'||vmode==='r')||!S.devices.some(d=>d.u!=null&&d.inw&&!d.on);$('#v-pk').checked=peek;
+  $('#v3cam').hidden=true;$('#v-xr-l').hidden=true;$('#v3cut').hidden=true;
+  $('#vbar').hidden=vmode==='3';$('#v-xr').checked=xray;
 }
 function renderTray(){
   const st=S.devices.filter(d=>d.u==null);
@@ -2431,8 +2984,15 @@ function pwBlock(d){const p=pwOf(d),ks=socketsOf(d);if(!p&&!ks.length)return '';
   if(ks.length)h+=srcNote(d);
   return h+'</fieldset>'}
 function srcNote(d){const ks=socketsOf(d),L=pwLoad(d.id),used=ks.filter(k=>pwAt(d.id,k.p)).length,mx=srcMax(d);
-  return `<p class="note" style="margin:0">${esc(d.label||T[d.type].name)}: ${used} of ${ks.length} ${ks[0].kind==='rps'?'RPS outputs':'sockets'} in use${L.w?`, up to ${L.w} W`:''}${mx?` (its supply allows about ${mx} W)`:''}.</p>`
-    +(mx&&L.w>mx?'<p class="note warn" style="margin:0">More than its supply allows if everything ran flat out. Check the real load, or spread the kit out.</p>':'')}
+  const pct=mx?Math.min(100,Math.round(L.w/mx*100)):Math.round(used/Math.max(1,ks.length)*100);
+  const amps=(L.w/230).toFixed(1),btu=Math.round(L.w*3.412);
+  const barCls=mx&&L.w>mx?'over':(mx&&L.w>mx*0.8?'warn':'');
+  return `<div class="pw-meter">
+    <div class="pw-meter-top"><strong>${esc(d.label||T[d.type].name)}</strong><span>${L.w} W${mx?` / ${mx} W (${Math.round(L.w/mx*100)}%)`:''}</span></div>
+    <div class="pw-bar ${barCls}"><i style="width:${pct}%"></i></div>
+    <div class="pw-meter-meta"><span>${used} / ${ks.length} ${ks[0].kind==='rps'?'RPS':'sockets'} used</span><span>${amps} A @ 230V · ${btu.toLocaleString()} BTU/h</span></div>
+    ${mx&&L.w>mx?'<p class="note warn" style="margin:2px 0 0">Overload risk: total max draw exceeds supply rating. Redistribute load across PDUs.</p>':''}
+  </div>`}
 // a unit that goes or loses its sockets takes its plugs with it; inlets the unit no longer has are unplugged
 function prunePwr(){const dv=new Map(S.devices.map(d=>[d.id,d])),uk=new Set((S.unk||[]).map(d=>String(d.id)));
   for(const d of S.devices){if(!d.pwr)continue;const ok=new Set(inletsOf(d).map(i=>i.k));
@@ -2442,8 +3002,10 @@ function prunePwr(){const dv=new Map(S.devices.map(d=>[d.id,d])),uk=new Set((S.u
 function pwUnits(){return S.devices.filter(d=>d.status!=='remove'&&(inletsOf(d).length||pwOf(d)&&pwOf(d).t!=='none')).sort((a,b)=>(a.u==null)-(b.u==null)||byRackPos(a,b))}
 // the leads to buy, by kind: {txt: count}
 function pwShop(){const shop={};for(const d of pwUnits())for(const i of inletsOf(d)){const ln=plugNote(d,i);if(ln&&!ln.bad&&/ lead/.test(ln.txt)&&!/adapter needs/.test(ln.txt)){const k=ln.txt.replace(/[:(].*$/,'').trim();shop[k]=(shop[k]||0)+1}}return shop}
-function renderPower(){const el=$('#pwlist');if(!el)return;prunePwr();const us=pwUnits();let open=0;
+function renderPower(){const el=$('#pwlist');if(!el)return;prunePwr();const us=pwUnits();let open=0;const spof=[];
   const rows=us.map(d=>{const p=pwOf(d),ins=inletsOf(d),t=T[d.type];
+    const mainsIns=ins.filter(x=>!x.opt&&x.t!=='rps'),srcIds=mainsIns.map(x=>(d.pwr||{})[x.k]&&d.pwr[x.k].d).filter(Boolean);
+    if(mainsIns.length>=2&&srcIds.length>=2&&new Set(srcIds).size===1&&srcIds[0]!=='wall')spof.push(d.label||t.name);
     const head=`<div class="pwh"><b>${esc(d.label||t.name)}</b> <small>${esc(t.name)}${d.u==null?' · in the tray':''}</small></div><div class="pwi">${esc(p?PIN[p.t].n+((p.n||1)>1?` × ${p.n}`:'')+(p.alt?', or '+PIN[p.alt].n.toLowerCase():''):'')}${t.watts?` · up to ${t.watts} W`:''}${p&&p.chk?' · <span class="warn">check the datasheet</span>':''}</div>`;
     const lines=ins.map(i=>{const ln=plugNote(d,i),plugged=(d.pwr||{})[i.k];if(!plugged&&!i.opt)open++;
       return `<div class="pwr"><span class="pwk">${esc(inletName(d,i))}${i.opt?' <small>(optional)</small>':''}</span>${sockSel(d,i)}${ln&&ln.txt?`<span class="note${ln.bad||ln.warn?' warn':''}">${esc(ln.txt)}</span>`:''}</div>`}).join('');
@@ -2451,9 +3013,10 @@ function renderPower(){const el=$('#pwlist');if(!el)return;prunePwr();const us=p
   badge('#bd-power',open);
   el.innerHTML=us.length?rows:'<p class="note" style="margin:0">No powered kit in the plan yet.</p>';
   const srcs=S.devices.filter(d=>isSource(d)&&d.status!=='remove'),shop=pwShop(),ks=Object.keys(shop).sort();
-  $('#pwsum').innerHTML=(open?`<p class="note warn">${open} power inlet${open>1?'s are':' is'} not plugged in yet.</p>`:'')
-    +(srcs.length?`<h3>PDUs and UPSs</h3>${srcs.map(srcNote).join('')}`:'<p class="note">No PDU or UPS in the plan: add one from the library (PDUs and power, or UPS) to plug kit into.</p>')
-    +(ks.length?`<h3>Power leads to buy</h3><p class="note" style="margin:0">${ks.map(k=>`${shop[k]} × ${esc(k)}`).join('<br>')}</p>`:'')}
+  $('#pwsum').innerHTML=(open?`<p class="note warn" style="margin:0 0 8px">${open} power inlet${open>1?'s are':' is'} not plugged in yet.</p>`:'')
+    +(spof.length?`<p class="note warn" style="margin:0 0 8px">Redundancy alert: ${esc(spof.join(', '))} ${spof.length>1?'have':'has'} dual PSUs plugged into the same source.</p>`:'')
+    +(srcs.length?`<h3 style="margin:6px 0 4px">PDUs &amp; UPS Telemetry</h3>${srcs.map(srcNote).join('')}`:'<p class="note">No PDU or UPS in the plan: add one from the library (Power filter) to wire power.</p>')
+    +(ks.length?`<h3 style="margin:10px 0 4px">Power cords to order</h3><p class="note" style="margin:0">${ks.map(k=>`${shop[k]} × ${esc(k)}`).join('<br>')}</p>`:'')}
 // The ways a model can be mounted, as choices for the Unit tab: '19', '10' or 's' (on a shelf).
 function mountOpts(t){
   const o=(t.mounts?t.mounts:[]).map(m=>({v:String(m.std),n:`${m.std}" rack, ${m.h}U`+(m.how==='kit'?`, with ${m.kit||'a rack kit'}${m.kit?' (sold separately)':''}`:m.how==='tp'?`, ${m.note||'third-party bracket'}`:', ears included')}));
@@ -2485,50 +3048,73 @@ function renderCounts(){
   const swp=sws.reduce((a,d)=>a+copper(d),0),pn=sws.reduce((a,d)=>a+(T[d.type].poeN||0),0),pw=sws.reduce((a,d)=>a+(T[d.type].poe||0),0);
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${pn} PoE ports${pw?`, ${pw} W`:''}</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,swp-total)} <small>on ${sws.length} switch${sws.length===1?'':'es'}</small></dd></div>`+'';
 }
-function paint(){syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPower();renderPals();renderBuild();renderTopo()}
+function paint(){syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPower();renderPals();renderBuild();renderTopo();if(typeof renderAudit==='function'&&!$('#v-audit').hidden)renderAudit()}
 // A brush entry point only holds data (what it feeds, its label) while a cable comes in there
 function tidyBrush(){for(const d of S.devices){if(!isBrush(T[d.type])||!d.ports)continue;for(const k of Object.keys(d.ports))if(!leadAt(d.id,+k))delete d.ports[k]}}
 function render(){tidyBrush();paint();save()}
 function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads()}
 
-/* ---- the library: brand and type dropdowns plus a search, so a few hundred models stay easy to find ---- */
-const LBRANDS=[['all','All brands'],['general','General'],['unifi','UniFi'],['meraki','Meraki'],['cisco','Cisco'],['mine','Your equipment']];
+/* ---- the library: brand, type, size, spec chips, favorites & hover faceplate preview ---- */
+const LBRANDS=[['all','All brands'],['general','General'],['unifi','UniFi'],['meraki','Meraki'],['cisco','Cisco'],['dell','Dell'],['hpe','HPE'],['synology','Synology'],['fortinet','Fortinet'],['paloalto','Palo Alto'],['mikrotik','MikroTik'],['aruba','Aruba'],['apc','APC'],['mine','Your equipment']];
 const LTYPES=[['switch','Switches',['switch']],['router','Routers and firewalls',['gateway','firewall','router']],['ont','ONTs and 4G/5G',['ont-modem','cellular']],
   ['server','Servers, NAS and mini PCs',['server','nas','nvr','mini-pc','wireless-controller']],['patch','Patch and fibre panels',['patch-panel']],
   ['cable','Brush panels and cable managers',['brush-panel','cable-manager']],['shelf','Shelves',['shelf']],['blank','Blanking panels and vents',['blanking']],
   ['pdu','PDUs and power',['pdu','power-supply']],['ups','UPS',['ups']],['other','Other',[]]];
 const ACC=new Set(['patch','cable','shelf','blank','pdu']);
 const typeOf=t=>(LTYPES.find(x=>x[2].includes(t.cat))||LTYPES[LTYPES.length-1])[0];
-const LIBK='pgi-rack-planner-lib';let lib={b:'general',t:'all',w:'any'},libKey='';
+const LIBK='pgi-rack-planner-lib',FAVK='pgi-rack-planner-favs',RECK='pgi-rack-planner-recent';
+let lib={b:'all',t:'all',w:'any',chip:'all'},libKey='';
+const libFavs=new Set(),libRecent=[];
+try{const f=JSON.parse(localStorage.getItem(FAVK));if(Array.isArray(f))f.forEach(x=>libFavs.add(x));const r=JSON.parse(localStorage.getItem(RECK));if(Array.isArray(r))libRecent.push(...r.slice(0,16))}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem(FAVK,JSON.stringify([...libFavs]))}catch(e){}};
+const pushRecent=k=>{const i=libRecent.indexOf(k);if(i>=0)libRecent.splice(i,1);libRecent.unshift(k);if(libRecent.length>16)libRecent.length=16;try{localStorage.setItem(RECK,JSON.stringify(libRecent))}catch(e){}};
 // rack size filter: '10' = has a 10-inch mount or fits on a 10-inch shelf (222 mm), '19' = has a 19-inch mount
 const sizeOk=t=>lib.w==='19'?mountsOf(t).some(m=>m.std===19):lib.w==='10'?mountsOf(t).some(m=>m.std===10)||!!(t.shelf&&t.shelf.w<=222):true;
+const chipOk=(k,t)=>{
+  if(lib.chip==='poe')return !!(t.poe||t.poeN);
+  if(lib.chip==='sfp')return !!(t.groups&&t.groups.some(g=>g.t==='sfp'))||t.draw==='switch'||t.draw==='fibre'||/sfp|10g|fibre|fiber/i.test(t.name+' '+(t.note||''));
+  if(lib.chip==='power')return t.draw==='pdu'||t.draw==='ups'||t.cat==='pdu'||t.cat==='ups'||t.cat==='power-supply'||!!t.rpsOut;
+  if(lib.chip==='patch')return t.draw==='patch'||t.draw==='brush'||t.draw==='mgr'||t.draw==='hook'||t.draw==='fibre';
+  if(lib.chip==='fav')return libFavs.has(k);
+  if(lib.chip==='recent')return libRecent.includes(k);
+  return true;
+};
 const libOpen=new Set();// library groups left open
-try{const v=JSON.parse(localStorage.getItem(LIBK));if(v&&typeof v.b==='string'&&typeof v.t==='string')lib={b:v.b,t:v.t,w:['10','19'].includes(v.w)?v.w:'any'};if(v&&Array.isArray(v.open))v.open.forEach(k=>typeof k==='string'&&libOpen.add(k))}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(LIBK));if(v&&typeof v.b==='string'&&typeof v.t==='string')lib={b:v.b,t:v.t,w:['10','19'].includes(v.w)?v.w:'any',chip:v.chip||'all'};if(v&&Array.isArray(v.open))v.open.forEach(k=>typeof k==='string'&&libOpen.add(k))}catch(e){}
 const saveLib=()=>{try{localStorage.setItem(LIBK,JSON.stringify({...lib,open:[...libOpen].slice(-200)}))}catch(e){}};
-// the ways a model goes in: 19", 10" and/or on a shelf
-function badges(t){const ms=t.mounts?t.mounts.map(m=>m.std):[t.w===10?10:19],b=[];
-  if(ms.includes(19))b.push('<i>19"</i>');if(ms.includes(10))b.push('<i>10"</i>');if(t.shelf)b.push('<i class="s">Shelf</i>');return b.join('')}
+// clean unboxed spec line for library rows
+function specLine(t){
+  const parts=[],ms=t.mounts?t.mounts.map(m=>m.std):[t.w===10?10:19];
+  if(ms.includes(19)&&ms.includes(10))parts.push('19"/10"');else if(ms.includes(10))parts.push('10"');else if(t.shelf&&!ms.length)parts.push('Shelf');
+  if(t.ports)parts.push(t.ports+'P');
+  else if(t.so)parts.push(t.so+'×'+(SOCKN[t.sock||'uk']||'UK'));
+  else if(t.bso)parts.push(t.bso.n+'×'+(SOCKN[t.bso.sock]||'C13'));
+  if(t.poe)parts.push(t.poe+'W PoE');
+  else if(t.watts)parts.push(t.watts+'W');
+  const dp=tdep(t);if(dp)parts.push(dp+'mm');
+  if(t.sku&&!t.name.includes(t.sku)&&parts.length<3)parts.unshift(t.sku);
+  return parts.slice(0,4).join(' · ');
+}
 function palHTML(k,t){
-  const tip=[t.sku,t.fam,t.note,t.eol&&'End of sale: '+t.eol,t.pw&&t.pw.t!=='none'&&'Power: '+PIN[t.pw.t].n+((t.pw.n||1)>1?` × ${t.pw.n}`:'')+(t.pw.alt?' or '+PIN[t.pw.alt].n.toLowerCase():'')].filter(Boolean).join(' · ');
-  return `<div class="pal${t.custom?' mine':''}" data-tpl="${esc(k)}" data-h="${Math.min(4,t.h)}" tabindex="0" role="button"${tip?` title="${esc(tip)}"`:''}><span class="pn">${esc(t.name)}<small><span class="bd">${badges(t)}</span>${t.sku&&!t.name.includes(t.sku)?`<em>${esc(t.sku)}</em>`:''}</small></span><b>${t.mounts&&!t.mounts.length?'':t.h+'U'}</b></div>`;
+  const fav=libFavs.has(k);
+  return `<div class="pal${t.custom?' mine':''}" data-tpl="${esc(k)}" data-h="${Math.min(4,t.h)}" tabindex="0" role="button"><span class="pn">${esc(t.name)}<small>${esc(specLine(t))}</small></span><span class="pal-act"><button type="button" class="pal-star${fav?' on':''}" data-fav="${esc(k)}" title="${fav?'Remove from starred':'Star for quick access'}" aria-label="Star ${esc(t.name)}">${fav?'★':'☆'}</button><button type="button" class="pal-add" data-qadd="${esc(k)}" title="Add directly to tray" aria-label="Add ${esc(t.name)}">+</button><b>${t.mounts&&!t.mounts.length?'':t.h+'U'}</b></span></div>`;
 }
 // Redraw the list only when a filter, the search or the kit changes (it's called on every repaint).
 function renderLib(force){
-  const q=$('#lib-q').value.trim().toLowerCase(),key=[libVer,lib.b,lib.t,lib.w,q].join('|');if(!force&&key===libKey)return;libKey=key;
+  const q=$('#lib-q').value.trim().toLowerCase(),key=[libVer,lib.b,lib.t,lib.w,lib.chip,q,libFavs.size,libRecent.join(',')].join('|');if(!force&&key===libKey)return;libKey=key;
   document.querySelectorAll('#lib-w [data-w]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.w===lib.w)));
+  document.querySelectorAll('#lib-chips [data-chip]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chip===lib.chip)));
   const all=Object.entries(T).filter(([,t])=>!t.old),hasMine=all.some(([,t])=>t.custom);
-  if(!LBRANDS.some(b=>b[0]===lib.b)||(lib.b==='mine'&&!hasMine))lib.b='general';
+  if(!LBRANDS.some(b=>b[0]===lib.b)||(lib.b==='mine'&&!hasMine))lib.b='all';
   $('#lib-b').innerHTML=LBRANDS.filter(b=>b[0]!=='mine'||hasMine).map(b=>`<option value="${b[0]}"${b[0]===lib.b?' selected':''}>${b[1]}</option>`).join('');
   // a brand's kit, plus the general rack accessories you need with any brand (patch panels, shelves, blanking, PDUs...)
-  const inB=all.filter(([,t])=>(lib.b==='all'||t.b===lib.b||(lib.b!=='mine'&&t.b==='general'&&ACC.has(typeOf(t))))&&sizeOk(t)),cnt={};inB.forEach(([,t])=>{const y=typeOf(t);cnt[y]=(cnt[y]||0)+1});
+  const inB=all.filter(([k,t])=>(lib.b==='all'||t.b===lib.b||(lib.b!=='mine'&&t.b==='general'&&ACC.has(typeOf(t))))&&sizeOk(t)&&chipOk(k,t)),cnt={};inB.forEach(([,t])=>{const y=typeOf(t);cnt[y]=(cnt[y]||0)+1});
   if(lib.t!=='all'&&!cnt[lib.t])lib.t='all';
   $('#lib-t').innerHTML=`<option value="all">All types (${inB.length})</option>`+LTYPES.filter(x=>cnt[x[0]]).map(x=>`<option value="${x[0]}"${x[0]===lib.t?' selected':''}>${x[1]} (${cnt[x[0]]})</option>`).join('');
-  const words=q.split(/\s+/).filter(Boolean),hay=t=>(t.name+' '+(t.sku||'')+' '+(t.fam||'')+' '+t.b).toLowerCase();
-  const list=inB.filter(([,t])=>(lib.t==='all'||typeOf(t)===lib.t)&&words.every(w=>hay(t).includes(w))).sort((a,b)=>natural(a[1].name,b[1].name));
+  const words=q.split(/\s+/).filter(Boolean),hay=t=>(t.name+' '+(t.sku||'')+' '+(t.fam||'')+' '+t.b+' '+(t.note||'')).toLowerCase();
+  const list=inB.filter(([,t])=>(lib.t==='all'||typeOf(t)===lib.t)&&words.every(w=>hay(t).includes(w))).sort((a,b)=>lib.chip==='recent'?libRecent.indexOf(a[0])-libRecent.indexOf(b[0]):natural(a[1].name,b[1].name));
   let h='';
-  // Folding groups keep the list short: types, then product families inside the big ones. A search opens every group
-  // with a match; otherwise each group stays as you left it.
-  const open=k=>!!q||libOpen.has(k);
+  const open=k=>!!q||lib.chip!=='all'||libOpen.has(k);
   const fold=(k,label,n,body,sub)=>`<details class="lgd${sub?' sub':''}" data-k="${esc(k)}"${open(k)?' open':''}><summary><span>${esc(label)}</span><span>${n}</span></summary>${body}</details>`;
   const fams=(ty,g)=>{
     if(g.length<=10)return g.map(([k,t])=>palHTML(k,t)).join('');
@@ -2538,11 +3124,12 @@ function renderLib(force){
     return big.map(f=>fold(ty+'|'+f,f,by[f].length,by[f].map(([k,t])=>palHTML(k,t)).join(''),1)).join('')
       +(rest.length?fold(ty+'|~','Other models',rest.length,rest.map(([k,t])=>palHTML(k,t)).join(''),1):'');
   };
-  if(!list.length)h=`<div class="lnone">Nothing matches${q?` "${esc(q)}"`:''} here.${lib.b!=='all'||lib.t!=='all'||lib.w!=='any'?'<button data-liball>Search all brands, types and sizes</button>':''}</div>`;
+  if(!list.length)h=`<div class="lnone">Nothing matches${q?` "${esc(q)}"`:''} here.${lib.b!=='all'||lib.t!=='all'||lib.w!=='any'||lib.chip!=='all'?'<button data-liball>Reset all filters</button>':''}</div>`;
+  else if(lib.chip==='fav'||lib.chip==='recent')h=list.map(([k,t])=>palHTML(k,t)).join('');
   else if(lib.t==='all')LTYPES.forEach(x=>{const g=list.filter(([,t])=>typeOf(t)===x[0]);if(g.length)h+=fold(x[0],x[1],g.length,fams(x[0],g))});
   else h=fams(lib.t,list);
   $('#pals').innerHTML=h;
-  $('#lib-n').textContent=q||lib.t!=='all'||lib.b==='all'||lib.w!=='any'?`${list.length} of ${all.length} models${lib.w!=='any'?` that fit a ${lib.w}" rack`:''}`:'';
+  $('#lib-n').textContent=`${list.length} of ${all.length} hardware models`+(lib.w!=='any'?` · ${lib.w}"`:'');
 }
 function renderPals(){
   renderLib();
@@ -2552,7 +3139,7 @@ function renderPals(){
 }
 $('#lib-b').addEventListener('change',e=>{lib.b=e.target.value;lib.t='all';saveLib();renderLib()});
 $('#lib-t').addEventListener('change',e=>{lib.t=e.target.value;saveLib();renderLib()});
-$('#pals').addEventListener('click',e=>{if(e.target.closest('[data-liball]')){lib={b:'all',t:'all',w:'any'};saveLib();renderLib()}});
+$('#pals').addEventListener('click',e=>{if(e.target.closest('[data-liball]')){lib={b:'all',t:'all',w:'any',chip:'all'};$('#lib-q').value='';saveLib();renderLib()}});
 // library width: drag its edge (or arrow keys on it); remembered in this browser
 {const LW='pgi-rack-planner-libw',vr=$('#v-rack'),g=$('#libgrip'),set=w=>{w=Math.round(Math.max(220,Math.min(640,w)));vr.style.setProperty('--libw',w+'px');return w};
   try{const w=parseInt(localStorage.getItem(LW),10);if(w)set(w)}catch(e){}
@@ -2704,8 +3291,8 @@ function refreshPicker(){
   $('#pick-h').textContent=portName(d,pick.p);
   $('#pick-key').hidden=!isPP;
   const l=leadAt(d.id,pick.p);
-  if(l){const o=otherEnd(l,d.id,pick.p),od=byId(o.d),q=leadRoute(l);
-    $('#pick-lead').innerHTML=`<div class="note" style="margin:0">Lead to <b style="color:var(--ink)">${esc(portName(od,o.p))}</b>${q?q.out?` · about ${fmtM(q.est)} in the rack (cable run)`:` · about ${fmtM(q.est)}, use <b style="color:var(--ink)">${fmtSize(q.size)}</b>`:''}</div>${connectRow(d,'Move the other end to')}<div class="tools"><button data-pl="start">Re-plan from here</button><button data-pl="rm" class="danger">Remove lead</button></div>`}
+  if(l){const o=otherEnd(l,d.id,pick.p),q=leadRoute(l);
+    $('#pick-lead').innerHTML=`<div class="note" style="margin:0">Lead to <b style="color:var(--ink)">${esc(endLabel(o))}</b>${q?q.out?` · about ${fmtM(q.est)} in the rack (external run)`:` · about ${fmtM(q.est)}, use <b style="color:var(--ink)">${fmtSize(q.size)}</b>`:''}</div>${connectRow(d,'Move the other end to')}<div class="tools"><button data-pl="start">Re-plan from here</button><button data-pl="rm" class="danger">Remove lead</button></div>`}
   else $('#pick-lead').innerHTML=connectRow(d,'Connect to')+'<div class="tools"><button data-pl="start">Plan a lead by clicking</button></div>';
   $('#pick-sw').innerHTML=S.key.map(k=>`<button data-t="${esc(k.id)}" style="--c:${k.c}" aria-pressed="${!!(v&&v.t===k.id)}"><span></span>${esc(k.n)}</button>`).join('');
   $('#pick-note').disabled=false;
@@ -2722,9 +3309,9 @@ function connectRow(cur,lbl){
   return `<div class="pset2 pconn"><label class="f">${esc(lbl)}<select data-pc="dev"><option value="">Choose a unit…</option>${opts}</select></label><label class="f">Port<select data-pc="port" disabled><option value="">Choose a unit first</option></select></label></div>`}
 function fillConnPorts(sel,id){
   const x=byId(id);if(!x){sel.innerHTML='<option value="">Choose a unit first</option>';sel.disabled=true;return}
-  sel.innerHTML='<option value="">Choose a port…</option>'+portsOfDev(x).map(p=>{const l=leadAt(x.id,p),me=pick&&x.id===pick.id&&p===pick.p,o=l&&otherEnd(l,x.id,p),od=o&&byId(o.d);
+  sel.innerHTML='<option value="">Choose a port…</option>'+portsOfDev(x).map(p=>{const l=leadAt(x.id,p),me=pick&&x.id===pick.id&&p===pick.p,o=l&&otherEnd(l,x.id,p);
     const busy=!me&&pick&&!!busyFor({d:pick.id,p:pick.p},{d:x.id,p}),mine=l&&!busy&&!me&&l===leadAt(pick.id,pick.p);
-    return `<option value="${p}"${me||busy||mine?' disabled':''}>${esc(portName(x,p).slice(x.label.length+1))}${me?' (this port)':mine?' (this lead)':busy?(od?` · in use, to ${esc(portName(od,o.p))}`:' · in use'):''}</option>`}).join('');
+    return `<option value="${p}"${me||busy||mine?' disabled':''}>${esc(portName(x,p).slice(x.label.length+1))}${me?' (this port)':mine?' (this lead)':busy?(o?` · in use, to ${esc(endLabel(o))}`:' · in use'):''}</option>`}).join('');
   sel.disabled=false}
 function openPicker(id,p,x,y){
   const d=byId(id);if(!d)return;
@@ -2762,6 +3349,12 @@ $('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');
 $('.itabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=[...document.querySelectorAll('.itabs [role=tab]')],i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];showTab(n.id.slice(3));n.focus()});
 $('#lib-q').addEventListener('input',()=>renderLib());
 $('#lead-cancel').onclick=()=>setLeadMode(null);
+$('#lead-view').onclick=()=>{vmode=vmode==='r'?'f':'r';try{localStorage.setItem(VK,vmode)}catch(e){}renderRack()};
+$('#lead-ext').onclick=()=>{if(!leadMode||!leadMode.a)return;const a=leadMode.a,v=leadMode.via;if(createLead(a,{d:EXT_ID,p:0,label:'External'},v)!==false)setLeadMode(null)};
+$('#lsel-flip').onclick=()=>{vmode=vmode==='r'?'f':'r';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}renderRack();drawLeads()};
+$('#lsel-auto').onclick=()=>{const l=selL&&byLead(selL);if(l){snap();delete l.via;render();toast('Reset to automatic vertical-first route')}};
+$('#lsel-del').onclick=()=>{const l=selL&&byLead(selL);if(l){snap();S.leads=S.leads.filter(x=>x!==l);selL=null;render();toast('Lead removed')}};
+$('#lsel-done').onclick=()=>leadPick(null);
 if(window.ResizeObserver)new ResizeObserver(()=>drawLeads()).observe($('#racks'));else addEventListener('resize',drawLeads);
 // Fit follows the space available: re-fit when the rack area changes size (window, library width, inspector)
 if(window.ResizeObserver)new ResizeObserver(()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()}).observe($('.plan'));else addEventListener('resize',()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()});
@@ -2773,37 +3366,189 @@ $('#v-cm').addEventListener('change',e=>{showCM=e.target.checked;try{localStorag
 $('#v-xr').addEventListener('change',e=>{xray=e.target.checked;if(v3)v3.setXray(xray)});
 $('#v3cut').addEventListener('click',e=>{const b=e.target.closest('[data-cut]');if(!b||b.dataset.cut===cut3)return;cut3=b.dataset.cut;
   document.querySelectorAll('#v3cut [data-cut]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cut===cut3)));if(v3)v3.setCut(cut3);
-  // look in from the cut: the back half from the front, the front half from behind
   if(v3&&cut3!=='all'&&v3.view)v3.setView(cut3==='r'?'front':'rear')});
 $('#v3cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b||!v3)return;if(b.dataset.cam==='center')v3.recenter();else v3.setView(b.dataset.cam)});
-$('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d);return d&&d.rack===r.id&&l.via});
+$('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d)||byId(l.b.d);return d&&d.rack===r.id&&l.via});
   if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>{if(!(l.via&&l.via.length===1&&/:[bh]\d+$/.test(l.via[0])))delete l.via});render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
 ['cm-on','cm-left','cm-right','cm-rear'].forEach(id=>$('#'+id).addEventListener('change',()=>{const r=R();snap();
   r.cm={on:$('#cm-on').checked,left:$('#cm-left').value,right:$('#cm-right').value,rear:$('#cm-rear').checked};render();
-  if(id==='cm-on')toast(r.cm.on?`Cable management is on for ${r.name}. New leads route through it; press "Tidy all leads" to re-route the others.`:`Cable management is off for ${r.name}. Leads go back to simple routes.`)}));
+  if(id==='cm-on')toast(r.cm.on?`Cable management is on for ${r.name}. New leads route through it; press "Tidy all leads" to re-route the others.`:`Cable management is off for ${r.name}. Leads go back to orthogonal defaults.`)}));
 $('#vbar').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const v=b.dataset.z,z=curZ;
   zoom=v==='fit'?'fit':v==='1'?1:Math.round(Math.max(.2,Math.min(5,z*(v==='in'?1.25:.8)))*100)/100;
   try{localStorage.setItem(ZK,String(zoom))}catch(err){}renderRack()});
 $('#show-leads').addEventListener('change',e=>{showLeads=e.target.checked;renderRack()});
 $('#leads').addEventListener('click',e=>{
   const au=e.target.closest('[data-lauto]');if(au){const l=byLead(au.dataset.lauto);if(l){snap();delete l.via;render();toast('Back to the automatic route')}return}
-  const sh=e.target.closest('[data-lsel]');if(sh){const l=byLead(sh.dataset.lsel),da=l&&byId(l.a.d),db=l&&byId(l.b.d);if(da&&da.rack){setCur(da.rack);
-    const fa=faceOf(da),fb=db?faceOf(db):fa;if((vmode!=='f'&&vmode!=='r')||(fa!==viewFace()&&fb!==viewFace())){vmode=fa;stop3d();try{localStorage.setItem(VK,vmode)}catch(err){}}
-    renderRack();leadPick(l.id)}return}
-  const b=e.target.closest('[data-lrm]');if(!b)return;snap();S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render()});
+  const b=e.target.closest('[data-lrm]');if(b){snap();if(selL===b.dataset.lrm)selL=null;S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render();return}
+  const sh=e.target.closest('[data-lsel],tr[data-lrow]');if(!sh)return;
+  const lid=sh.dataset.lsel||sh.dataset.lrow,l=byLead(lid);if(!l)return;
+  const da=byId(l.a.d),db=byId(l.b.d),dr=da||db;
+  if(dr&&dr.rack){setCur(dr.rack);
+    const fa=da?faceOf(da):'f',fb=db?faceOf(db):fa;
+    if((vmode!=='f'&&vmode!=='r')||(fa!==viewFace()&&fb!==viewFace())){vmode=fa;stop3d();try{localStorage.setItem(VK,vmode)}catch(err){}}
+    renderRack();leadPick(l.id)}
+});
+
+/* ---- Build a data cable builder (with automatic Brush Pass-Through -> Opposite-Side Target & External endpoints) ---- */
+function cbPortsOf(d){
+  if(!d)return [];const t=T[d.type];if(isBrush(t))return [];
+  const list=portsOfDev(d);
+  return list.map(p=>{const inf=portInfo(d,p),busy=!!leadAt(d.id,p);
+    const short=portName(d,p).slice(d.label.length+1).trim()||`port ${p+1}`;
+    return {p,label:`${short}${inf.kind==='sfp'?' · SFP':inf.kind==='patch'?'':' · RJ45'}${busy?' (in use)':''}`,busy}});
+}
+function cbUnitMeta(d){
+  if(!d)return 'External cable entering or exiting the rack';
+  const r=rackOf(d.rack),side=lookOf(d)==='r'?'Rear':'Front';
+  return `${r?r.name:'Tray'} · ${d.u!=null?uName(d.u):'unplaced'}${d.on?' · shelf':''} · ${side}`;
+}
+function cbDraft(){
+  const au=$('#cb-au').value,bu=$('#cb-bu').value,cu=$('#cb-cu').value;
+  if(!au||!bu)return null;
+  const bDev=bu===EXT_ID?null:byId(bu),useBrush=!!(bDev&&isBrush(T[bDev.type]));
+  const a=au===EXT_ID?{d:EXT_ID,p:0,label:($('#cb-ax').value||'').trim()}:{d:au,p:+$('#cb-ap').value||0};
+  let b,via=null;
+  if(useBrush){
+    if(!cu)return null;
+    b=cu===EXT_ID?{d:EXT_ID,p:0,label:($('#cb-cx').value||'').trim()}:{d:cu,p:+$('#cb-cp').value||0};
+    const bpVal=$('#cb-bp').value;
+    if(bpVal==='auto'){
+      const pRef=!isExtEnd(a)?endPt(a):!isExtEnd(b)?endPt(b):null;
+      const r=bDev.rack&&rackOf(bDev.rack),anc=r?anchors(r).filter(x=>x.dev===bDev.id):[];
+      const pick=pRef&&anc.length?anc.reduce((best,x)=>!best||Math.abs(x.x-pRef.x)<Math.abs(best.x-pRef.x)?x:best,null):anc[Math.floor(anc.length/2)];
+      via=pick?[pick.id]:[`${bDev.id}:b12`];
+    }else via=[`${bDev.id}:b${Math.max(0,Math.min(BRUSHN-1,+bpVal||0))}`];
+  }else{
+    b=bu===EXT_ID?{d:EXT_ID,p:0,label:($('#cb-bx').value||'').trim()}:{d:bu,p:+$('#cb-bp').value||0};
+  }
+  return {a,b,via,useBrush,bDev,media:$('#cb-med').value||'cat6'};
+}
+function cbUpdatePreview(){
+  const prev=$('#cb-prev'),btn=$('#cb-go');if(!prev)return;
+  const dr=cbDraft();
+  if(!dr){prev.className='cb-prev';prev.innerHTML='<strong>Select source and target</strong><span>Place ported units in a rack to build a cable</span>';btn.disabled=true;return}
+  if(isExtEnd(dr.a)&&isExtEnd(dr.b)){prev.className='cb-prev warn';prev.innerHTML='<strong>Cannot connect External to External</strong><span>At least one end must be a unit inside the rack</span>';btn.disabled=true;return}
+  if(!isExtEnd(dr.a)&&!isExtEnd(dr.b)&&dr.a.d===dr.b.d&&dr.a.p===dr.b.p){prev.className='cb-prev warn';prev.innerHTML='<strong>Same port selected twice</strong><span>Choose a different target port</span>';btn.disabled=true;return}
+  const fake={id:'__draft__',n:(S.leads||[]).length+1,a:dr.a,b:dr.b,via:dr.via,media:dr.media};
+  const q=leadRoute(fake);
+  const bA=!isExtEnd(dr.a)&&busyFor(dr.b,dr.a),bB=!isExtEnd(dr.b)&&busyFor(dr.a,dr.b);
+  if(bA||bB){prev.className='cb-prev warn';prev.innerHTML=`<strong>Port already in use</strong><span>${esc(bA?endLabel(dr.a):endLabel(dr.b))} already has a lead connected</span>`;btn.disabled=true;return}
+  btn.disabled=false;
+  if(!q){prev.className='cb-prev';prev.innerHTML='<strong>Ready to plan</strong><span>Place units in a rack for length estimate</span>';return}
+  prev.className='cb-prev';
+  const buy=q.out?'Measure full external run':`${fmtSize(q.size)} ${MEDIA_N[dr.media]||'Cat6'}`;
+  prev.innerHTML=`<strong>${esc(q.mode)}</strong><span>Estimate: ${fmtM(q.est)}${q.out?' (in-rack only)':''} · Buy: ${esc(buy)}</span>`;
+}
+function renderCableBuilder(){
+  const auEl=$('#cb-au'),buEl=$('#cb-bu'),cuEl=$('#cb-cu');if(!auEl||!buEl||!cuEl)return;
+  const placed=S.devices.filter(d=>d.u!=null&&d.status!=='remove'&&T[d.type]);
+  const ported=placed.filter(d=>!isBrush(T[d.type])&&nports(T[d.type])>0);
+  const brushes=placed.filter(d=>isBrush(T[d.type]));
+  $('#cb-ucnt').textContent=`${ported.length} unit${ported.length===1?'':'s'}${brushes.length?` · ${brushes.length} brush`:''}`;
+
+  const curA=auEl.value,curB=buEl.value,curC=cuEl.value;
+  const optDev=d=>{const r=rackOf(d.rack),s=lookOf(d)==='r'?'Rear':'Front';return `<option value="${esc(d.id)}">${esc(d.label||T[d.type].name)} · ${r?esc(r.name):''} ${uName(d.u)} (${s})</option>`};
+
+  // Step 01 Source: all ported units + External
+  auEl.innerHTML=(ported.map(optDev).join('')+`<option value="${EXT_ID}">External (outside rack)</option>`);
+  if(curA&&(curA===EXT_ID||ported.some(d=>d.id===curA)))auEl.value=curA;
+  else if(ported.length)auEl.value=ported[0].id;
+  else auEl.value=EXT_ID;
+
+  // Step 02 Target / Brush Pass-Through: ported units + brushes (clearly labelled pass-through) + External
+  const bOpts=[
+    ...ported.map(optDev),
+    ...(brushes.length?['<optgroup label="Pass-through to other side">'+brushes.map(d=>`<option value="${esc(d.id)}">${esc(d.label||'Brush')} · Pass-through (${uName(d.u)})</option>`).join('')+'</optgroup>']:[]),
+    `<option value="${EXT_ID}">External (outside rack)</option>`
+  ].join('');
+  buEl.innerHTML=bOpts;
+  if(curB&&(curB===EXT_ID||ported.some(d=>d.id===curB)||brushes.some(d=>d.id===curB)))buEl.value=curB;
+  else if(ported.length>1)buEl.value=ported[1].id;
+  else if(brushes.length)buEl.value=brushes[0].id;
+  else buEl.value=EXT_ID;
+
+  cbSyncFields(curC);
+}
+function cbFillPortSelect(sel,d,prevVal){
+  const list=cbPortsOf(d);
+  sel.innerHTML=list.map(x=>`<option value="${x.p}">${esc(x.label)}</option>`).join('');
+  if(prevVal!=null&&list.some(x=>String(x.p)===String(prevVal)))sel.value=String(prevVal);
+  else{const free=list.find(x=>!x.busy);if(free)sel.value=String(free.p)}
+}
+function cbSyncFields(keepC){
+  const au=$('#cb-au').value,bu=$('#cb-bu').value,cuEl=$('#cb-cu');
+  const aDev=au===EXT_ID?null:byId(au),bDev=bu===EXT_ID?null:byId(bu);
+  const useBrush=!!(bDev&&isBrush(T[bDev.type]));
+
+  // Source UI
+  $('#cb-ap-wrap').hidden=!aDev;$('#cb-ax-wrap').hidden=!!aDev;
+  $('#cb-a-side').textContent=aDev?(lookOf(aDev)==='r'?'Rear side':'Front side'):'Outside rack';
+  $('#cb-a-meta').textContent=cbUnitMeta(aDev);
+  if(aDev)cbFillPortSelect($('#cb-ap'),aDev,$('#cb-ap').value);
+
+  // Step 02 UI (Target OR Brush Pass-through!)
+  $('#cb-s2-title').innerHTML=useBrush?'<span class="cb-num">02</span>Pass-through Brush':'<span class="cb-num">02</span>Target';
+  $('#cb-b-side').textContent=useBrush?'Front ↔ Rear':bDev?(lookOf(bDev)==='r'?'Rear side':'Front side'):'Outside rack';
+  $('#cb-bp-wrap').hidden=!bDev;$('#cb-bx-wrap').hidden=!!bDev;
+  if(useBrush){
+    const curBp=$('#cb-bp').value;
+    $('#cb-bp').innerHTML='<option value="auto">Auto (vertical align)</option>'+Array.from({length:BRUSHN},(_,i)=>`<option value="${i}">Brush point ${i+1}</option>`).join('');
+    if(curBp&&($('#cb-bp').querySelector(`option[value="${CSS.escape(curBp)}"]`))) $('#cb-bp').value=curBp;
+    $('#cb-b-meta').textContent='Brush passes cable to the opposite side — choose far-end target below (drag on Front or Rear to slide).';
+  }else if(bDev){
+    cbFillPortSelect($('#cb-bp'),bDev,$('#cb-bp').value);
+    $('#cb-b-meta').textContent=cbUnitMeta(bDev);
+  }else{
+    $('#cb-b-meta').textContent='Cable exits the rack to an external endpoint (auto-routes through a brush if fitted).';
+  }
+
+  // Step 03 UI (shown automatically whenever Step 02 is a Brush Panel!)
+  $('#cb-s3').hidden=!useBrush;
+  if(useBrush){
+    const srcSide=aDev?lookOf(aDev):'f',oppSide=srcSide==='f'?'r':'f';
+    const placed=S.devices.filter(d=>d.u!=null&&d.status!=='remove'&&T[d.type]&&!isBrush(T[d.type])&&nports(T[d.type])>0);
+    const opp=placed.filter(d=>lookOf(d)===oppSide);
+    const same=placed.filter(d=>lookOf(d)!==oppSide&&d.id!==au);
+    const optD=d=>{const r=rackOf(d.rack),s=lookOf(d)==='r'?'Rear':'Front';return `<option value="${esc(d.id)}">${esc(d.label||T[d.type].name)} · ${r?esc(r.name):''} ${uName(d.u)} (${s})</option>`};
+    const prevC=keepC!=null?keepC:cuEl.value;
+    cuEl.innerHTML=[
+      ...(opp.length?[`<optgroup label="Opposite side (${oppSide==='r'?'Rear':'Front'})">`+opp.map(optD).join('')+'</optgroup>']:[]),
+      `<option value="${EXT_ID}">External (outside rack)</option>`,
+      ...(same.length?[`<optgroup label="Other units">`+same.map(optD).join('')+'</optgroup>']:[])
+    ].join('');
+    if(prevC&&(prevC===EXT_ID||placed.some(d=>d.id===prevC)))cuEl.value=prevC;
+    else if(opp.length)cuEl.value=opp[0].id;
+    else cuEl.value=EXT_ID;
+
+    const cDev=cuEl.value===EXT_ID?null:byId(cuEl.value);
+    $('#cb-cp-wrap').hidden=!cDev;$('#cb-cx-wrap').hidden=!!cDev;
+    $('#cb-c-side').textContent=cDev?(lookOf(cDev)==='r'?'Rear side':'Front side'):'Outside rack';
+    $('#cb-c-meta').textContent=cbUnitMeta(cDev);
+    if(cDev)cbFillPortSelect($('#cb-cp'),cDev,$('#cb-cp').value);
+  }
+  cbUpdatePreview();
+}
+['cb-au','cb-bu','cb-cu'].forEach(id=>$('#'+id).addEventListener('change',()=>cbSyncFields()));
+['cb-ap','cb-bp','cb-cp','cb-ax','cb-bx','cb-cx','cb-med'].forEach(id=>$('#'+id).addEventListener('input',cbUpdatePreview));
+$('#cb-go').onclick=()=>{
+  const dr=cbDraft();if(!dr)return;
+  const created=createLead(dr.a,dr.b,dr.via,dr.media);
+  if(created){showLeads=true;$('#show-leads').checked=true;renderRack();leadPick(created.id,true)}
+};
+
 $('#pick-note').addEventListener('focus',()=>snap());
 $('#pick-note').addEventListener('input',e=>{const d=pick&&byId(pick.id);if(d){d.ports=d.ports||{};const q=pk(pick.p),v=d.ports[q]||(d.ports[q]={});v.note=e.target.value.slice(0,60);if(!cleanPort(v))delete d.ports[q];renderEditor();renderRack();save()}});
 /* ---- port hover card: what a port is, how it's set up (or that it isn't yet), its lead and what it feeds ---- */
-// What a port feeds: its own key type (patch panel), or the key type at the far end of its lead
 function portFeeds(d,p){
   const own=(d.ports||{})[pk(p)];if(own&&PT[own.t])return {t:own.t,note:own.note||'',via:null};
-  const l=leadAt(d.id,p);if(!l)return null;const o=otherEnd(l,d.id,p),od=byId(o.d),v=od&&(od.ports||{})[pk(o.p)];
+  const l=leadAt(d.id,p);if(!l)return null;const o=otherEnd(l,d.id,p);if(isExtEnd(o))return null;
+  const od=byId(o.d),v=od&&(od.ports||{})[pk(o.p)];
   return v&&PT[v.t]?{t:v.t,note:v.note||'',via:portShort(od,o.p)}:null;
 }
 function portCard(d,p){
   const inf=portInfo(d,p),v=(d.ports||{})[pk(p)]||{},isPP=inf.kind==='patch'||inf.kind==='brush',rows=[],warn=[];
   const l=leadAt(d.id,p),fd=portFeeds(d,p);
-  if(l){const o=otherEnd(l,d.id,p),od=byId(o.d),q=leadRoute(l);rows.push(['Lead',`${leadNo(l)} to ${esc(od?portShort(od,o.p):'?')}${q?` · ${q.out?`about ${fmtM(q.est)} in the rack`:fmtSize(q.size)} (${esc(q.mode)})`:''}`])}
+  if(l){const o=otherEnd(l,d.id,p),q=leadRoute(l);rows.push(['Lead',`${leadNo(l)} to ${esc(endShort(o))}${q?` · ${q.out?`about ${fmtM(q.est)} in the rack`:fmtSize(q.size)} (${esc(q.mode)})`:''}`])}
   else rows.push(['Lead','None yet']);
   if(fd)rows.push(['Feeds',`${esc(PT[fd.t].n)}${fd.note?' · '+esc(fd.note):''}${fd.via?` <span style="color:var(--mute)">via ${esc(fd.via)}</span>`:''}${PT[fd.t].poe?' · needs PoE':''}`]);
   const set=[];
@@ -2864,7 +3609,7 @@ $('#pick-note').addEventListener('keydown',e=>{if(e.key==='Enter')closePicker()}
 /* ---- dragging ---- */
 document.addEventListener('pointerdown',e=>{
   if(e.button>0)return;
-  if(e.target.closest('#pick'))return;
+  if(e.target.closest('#pick,.pal-star,.pal-add,[data-pwin],[data-pwsock]'))return;
   const port=e.target.closest('i[data-p]');
   if(pick&&!port&&!e.target.closest('.bp')){// let a half-typed VLAN save (its change event) before the picker shuts
     const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#pick'))ae.blur();closePicker()}
@@ -2941,22 +3686,26 @@ function endDrag(e,cancel){
   if(cancel){paint();return}
   if(!d.moved){
     if(d.id&&d.port!=null&&leadMode){const end={d:d.id,p:d.port},br=isBrush(T[byId(d.id).type]);
-      if(!leadMode.a)setLeadMode({a:end});
-      // port, then a brush panel: the lead goes through it to a port on the other side; the brush again ends it there
-      else if(br&&!leadMode.via&&!isBrush(T[byId(leadMode.a.d).type]))setLeadMode({a:leadMode.a,via:end});
-      else if(br&&leadMode.via&&leadMode.via.d===end.d){const a=leadMode.a;if(createLead(a,end)!==false)setLeadMode(null)}
-      else{const a=leadMode.a,v=leadMode.via;if(createLead(a,end,v)!==false)setLeadMode(null)}}// a busy port keeps lead mode on
+      if(!leadMode.a){
+        if(br)setLeadMode({a:{d:EXT_ID,p:0,label:'External'},via:end});
+        else setLeadMode({a:end});
+      }
+      // port, then a brush panel: set brush pass-through and prompt for target on the other side (or External)
+      else if(br&&!leadMode.via)setLeadMode({a:leadMode.a,via:end});
+      else if(br&&leadMode.via&&leadMode.via.d===end.d){const a=leadMode.a,v=leadMode.via;if(createLead(a,{d:EXT_ID,p:0,label:'External'},v)!==false)setLeadMode(null)}
+      else{const a=leadMode.a,v=leadMode.via;if(createLead(a,end,v)!==false)setLeadMode(null)}}
     else if(d.id&&leadMode&&leadMode.a&&!leadMode.via&&T[byId(d.id).type].draw==='hook'){// through a cable tidy plate: the hook nearest the click
       const x=byId(d.id),n=hooksOf(x),rc=d.el.getBoundingClientRect();let i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-rc.left)/rc.width*n)));if(viewFace()==='r')i=n-1-i;
       setLeadMode({a:leadMode.a,via:{d:x.id,h:i}})}
     else if(d.id&&d.port!=null){S.sel=d.id;openPicker(d.id,d.port,e.clientX,e.clientY)}
     else if(d.id){select(d.id)}
-    else{snap();const n=newDev(d.tpl,null,null);S.sel=n.id;render();toast(T[d.tpl].name+' added to the tray')}
+    else{snap();if(d.tpl)pushRecent(d.tpl);const n=newDev(d.tpl,null,null);S.sel=n.id;render();toast(T[d.tpl].name+' added to the tray')}
     return;
   }
+  dragJustEnded=Date.now();
   const tg=d.target;
   if(tg&&tg.ok&&tg.ask){askShelf(d,tg);render();return}
-  if(tg&&tg.ok){snap();const x=d.id?byId(d.id):newDev(d.tpl,null,null);
+  if(tg&&tg.ok){snap();if(d.tpl)pushRecent(d.tpl);const x=d.id?byId(d.id):newDev(d.tpl,null,null);
     if(tg.floor){x.on='F:'+tg.rack;x.x=tg.x;x.fit='s';x.rack=tg.rack;x.u=1;delete x.inw;if(tg.face==='r')x.face='r';else delete x.face;toast(`${x.label} is on the floor of ${rackOf(tg.rack).name}, facing the ${tg.face==='r'?'rear':'front'} door.`)}
     else if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u;toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
     else{x.on=null;x.u=tg.u;x.rack=tg.rack;if(T[x.type].mounts||x.fit)x.fit=tg.fit;if(tg.face==='r')x.face='r';else delete x.face}
@@ -3065,8 +3814,10 @@ function noFit(type,r){const t=T[type];
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&leadMode){setLeadMode(null);return}
   if(e.key==='Escape'&&pick){closePicker();return}
+  if(e.key==='Escape'&&selL){leadPick(null);return}
   if(e.target.closest('input,select,textarea,#pick'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
+  if(selL&&(e.key==='Delete'||e.key==='Backspace')){const l=byLead(selL);if(l){e.preventDefault();snap();S.leads=S.leads.filter(x=>x!==l);selL=null;render();toast('Lead removed');return}}
   const el=e.target.closest('.pal');
   if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();snap();const n=newDev(el.dataset.tpl,null,null);S.sel=n.id;render();toast(T[n.type].name+' added to the tray');return}
   const dv=e.target.closest('.dev');
@@ -3199,10 +3950,10 @@ $('#b-load').onclick=()=>{
 /* ---- leads as CSV: ends are named by unit label and port name, so another plan with the same labels can take them ---- */
 const LCOLS=['No.','From unit','From port','To unit','To port','Length','Lead','Feeds'];
 const csvCell=v=>{v=String(v==null?'':v);return /[",;\n\r]/.test(v)||/^\s|\s$/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-const portLabel=(d,p)=>portName(d,p).slice(d.label.length+1);
+const portLabel=(d,p)=>d?portName(d,p).slice(d.label.length+1):'External';
 $('#b-lexp').onclick=()=>{
   const rows=schedule();if(!rows.length){toast('No leads to export yet');return}
-  const out=[LCOLS,...rows.map(({l,A,B,da,db})=>{const q=leadRoute(l);return [leadNo(l),da.label,portLabel(da,A.p),db.label,portLabel(db,B.p),q?fmtM(q.est):'',q?q.out?'Cable run':fmtSize(q.size):'',leadFeeds(l)]})];
+  const out=[LCOLS,...rows.map(({l,A,B,da,db})=>{const q=leadRoute(l);return [leadNo(l),da?da.label:'External',da?portLabel(da,A.p):(A.label||'Outside rack'),db?db.label:'External',db?portLabel(db,B.p):(B.label||'Outside rack'),q?fmtM(q.est):'',q?q.out?'External run':fmtSize(q.size):'',leadFeeds(l)]})];
   const blob=new Blob(['\ufeff'+out.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(planName().replace(/[\\/:*?"<>|]+/g,'-').trim()||'Rack plan')+' leads.csv';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
@@ -3233,20 +3984,22 @@ function importLeads(txt){
   if(hi<0){say('No leads imported: the file needs a header row with From unit, From port, To unit and To port (as Export leads writes it).',[]);return}
   const H=rows[hi].map(c=>c.toLowerCase()),col=n=>H.indexOf(n),ci=[col('from unit'),col('from port'),col('to unit'),col('to port')];
   if(ci.some(i=>i<0)){say('No leads imported: the header row needs From unit, From port, To unit and To port.',[]);return}
-  const unit=lbl=>{const m=S.devices.filter(d=>d.label.trim().toLowerCase()===lbl.toLowerCase());return m.length===1?m[0]:m.length?'twice':null};
-  const all=()=>[...S.leads,...(S.unkLeads||[])],hit=e=>l=>(l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p);
+  const unit=lbl=>{if(/^external$/i.test(lbl))return EXT_ID;const m=S.devices.filter(d=>d.label.trim().toLowerCase()===lbl.toLowerCase());return m.length===1?m[0]:m.length?'twice':null};
+  const all=()=>[...S.leads,...(S.unkLeads||[])],hit=e=>isExtEnd(e)?()=>false:l=>(l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p);
   const add=[],bad=[];let have=0;
   rows.slice(hi+1).forEach((r,i)=>{const line=`Row ${hi+i+2}`,[fu,fp,tu,tp]=ci.map(j=>r[j]||'');
     if(!fu&&!tu)return;const ends=[];
     for(const [u,p] of [[fu,fp],[tu,tp]]){const d=unit(u);
+      if(d===EXT_ID){ends.push({d:EXT_ID,p:0,...(p&&!/^outside rack$/i.test(p)?{label:p.slice(0,40)}:{})});continue}
       if(!d||d==='twice'){bad.push(`${line}: ${d?`two units are called "${u}"`:`no unit called "${u||'(blank)'}"`}`);return}
       const q=findPort(d,p);if(q==null){bad.push(`${line}: ${d.label} has no port "${p||'(blank)'}"`);return}ends.push({d:d.id,p:q})}
-    const [a,b]=ends;if(a.d===b.d&&a.p===b.p){bad.push(`${line}: both ends are the same port`);return}
-    if([...all(),...add].some(l=>hit(a)(l)&&hit(b)(l))){have++;return}
-    for(const e of ends){const d=byId(e.d),used=k=>[...all(),...add].some(hit({d:e.d,p:k}));if(!used(e.p))continue;
+    const [a,b]=ends;if(isExtEnd(a)&&isExtEnd(b)){bad.push(`${line}: both ends are External`);return}
+    if(!isExtEnd(a)&&!isExtEnd(b)&&a.d===b.d&&a.p===b.p){bad.push(`${line}: both ends are the same port`);return}
+    if(!isExtEnd(a)&&!isExtEnd(b)&&[...all(),...add].some(l=>hit(a)(l)&&hit(b)(l))){have++;return}
+    for(const e of ends){if(isExtEnd(e))continue;const d=byId(e.d),used=k=>[...all(),...add].some(hit({d:e.d,p:k}));if(!used(e.p))continue;
       if(isBrush(T[d.type])){let best=null;for(let k=0;k<BRUSHN;k++)if(!used(k)&&(best==null||Math.abs(k-e.p)<Math.abs(best-e.p)))best=k;if(best!=null){e.p=best;continue}}
-      const l=[...all(),...add].find(hit(e)),o=otherEnd(l,e.d,e.p),od=byId(o.d);
-      bad.push(`${line}: ${portName(d,e.p)} already has a lead${od?` to ${portName(od,o.p)}`:''}`);return}
+      const l=[...all(),...add].find(hit(e)),o=otherEnd(l,e.d,e.p);
+      bad.push(`${line}: ${portName(d,e.p)} already has a lead to ${endLabel(o)}`);return}
     add.push({a,b})});
   if(add.length){snap();let n=Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0));
     add.forEach(e=>S.leads.push({id:nid(),n:++n,a:e.a,b:e.b}));render()}
@@ -3256,23 +4009,24 @@ function importLeads(txt){
 
 /* ---- printing: rack drawings, lead schedule, panel port map, cable labels ---- */
 // Short port name for labels and tables: PP-01/1, MS150-1/SFP2, Kerio-1/WAN1.
-function portShort(d,p){const t=T[d.type];let s=String(p+1);if(p>=REARP)return d.label+'/'+(p-REARP+1)+'R';// a patch panel's rear jack
+function portShort(d,p){if(!d)return 'External';const t=T[d.type];let s=String(p+1);if(p>=REARP)return d.label+'/'+(p-REARP+1)+'R';// a patch panel's rear jack
   if(t.draw==='switch'&&p>=48)s='SFP'+(p-47);else if(t.draw==='mx'&&p>=8)s='SFP'+(p-7);
   else if(t.draw==='net'){const m=geoOf(d).map[p];if(m&&m.name)s=m.name.replace(/\s+/g,'')+(m.i+1+(m.o||0))}
   return `${d.label||t.name}/${s}`}
 const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 // top to bottom, rack by rack, with the tray last
-function rackOrder(d){const r=rackOf(d.rack);return d.u==null||!r?[1e6,0]:[S.racks.indexOf(r),-d.u]}
-const byRackPos=(a,b)=>{const x=rackOrder(a),y=rackOrder(b);return x[0]-y[0]||x[1]-y[1]||natural(a.label,b.label)};
+function rackOrder(d){if(!d)return [2e6,0];const r=rackOf(d.rack);return d.u==null||!r?[1e6,0]:[S.racks.indexOf(r),-d.u]}
+const byRackPos=(a,b)=>{const x=rackOrder(a),y=rackOrder(b);return x[0]-y[0]||x[1]-y[1]||natural(a?a.label:'~',b?b.label:'~')};
 // Every lead with its ends in reading order: the patch panel end first, otherwise the unit higher up.
 function schedule(){
-  return (S.leads||[]).map(l=>{let A=l.a,B=l.b;const da=byId(A.d),db=byId(B.d);if(!da||!db)return null;
-    const pa=T[da.type].draw==='patch'||isBrush(T[da.type]),pb=T[db.type].draw==='patch'||isBrush(T[db.type]);
-    if((pb&&!pa)||(pa===pb&&byRackPos(db,da)<0)||(da===db&&B.p<A.p))[A,B]=[B,A];
-    return {l,A,B,da:byId(A.d),db:byId(B.d)}}).filter(Boolean)
+  return (S.leads||[]).map(l=>{let A=l.a,B=l.b;const da=isExtEnd(A)?null:byId(A.d),db=isExtEnd(B)?null:byId(B.d);
+    if((!isExtEnd(A)&&!da)||(!isExtEnd(B)&&!db))return null;
+    const pa=da&&(T[da.type].draw==='patch'||isBrush(T[da.type])),pb=db&&(T[db.type].draw==='patch'||isBrush(T[db.type]));
+    if((pb&&!pa)||(pa===pb&&byRackPos(db,da)<0)||(da&&da===db&&B.p<A.p))[A,B]=[B,A];
+    return {l,A,B,da:isExtEnd(A)?null:byId(A.d),db:isExtEnd(B)?null:byId(B.d)}}).filter(Boolean)
     .sort((x,y)=>byRackPos(x.da,y.da)||x.A.p-y.A.p);
 }
-const leadFeeds=l=>{for(const e of [l.a,l.b]){const d=byId(e.d),v=d&&d.ports&&d.ports[pk(e.p)];if(v&&PT[v.t])return PT[v.t].n+(v.note?' · '+v.note:'')}return ''};
+const leadFeeds=l=>{for(const e of [l.a,l.b]){if(isExtEnd(e))continue;const d=byId(e.d),v=d&&d.ports&&d.ports[pk(e.p)];if(v&&PT[v.t])return PT[v.t].n+(v.note?' · '+v.note:'')}return ''};
 function printHead(title){const who=($('#me').value||'').trim();
   return `<header class="ph1"><h1>${esc(title)}</h1><div>${esc(planName())} · ${esc(new Date().toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}${who?' · printed by '+esc(who):''}</div></header>`}
 function mountNote(d){const m=MT(d);return m.how==='kit'&&m.kit?` · with ${m.kit}`:m.how==='tp'?` · ${m.note||'third-party bracket'}`:m.how==='custom'?' · on custom rack ears':''}
@@ -3293,7 +4047,7 @@ function buildPrint(o){
     const sc=o.sched||o.labels?schedule():[];
     if(o.sched){const shop={};
       const rows=sc.map(x=>{const q=leadRoute(x.l);if(q&&!q.out)shop[q.size]=(shop[q.size]||0)+1;
-        return `<tr><td><b>${leadNo(x.l)}</b></td><td><span class="dot" style="--c:${leadColour(x.l)}"></span>${esc(portShort(x.da,x.A.p))}</td><td>${esc(portShort(x.db,x.B.p))}</td><td>${esc(leadFeeds(x.l))}</td><td>${q?q.mode:'Not in a rack'}</td><td class="n">${q?q.out?'Cable run':fmtSize(q.size):'–'}</td><td class="tick"></td></tr>`}).join('');
+        return `<tr><td><b>${leadNo(x.l)}</b></td><td><span class="dot" style="--c:${leadColour(x.l)}"></span>${esc(endShort(x.A))}</td><td>${esc(endShort(x.B))}</td><td>${esc(leadFeeds(x.l))}</td><td>${q?q.mode:'Not in a rack'}</td><td class="n">${q?q.out?'External run':fmtSize(q.size):'–'}</td><td class="tick"></td></tr>`}).join('');
       const sizes=Object.keys(shop).map(Number).sort((a,b)=>a-b);
       h+=`<section class="psec">${printHead('Patch lead schedule')}`+(sc.length?`<table class="ptab"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Feeds</th><th>Route</th><th class="n">Lead</th><th>Done</th></tr></thead><tbody>${rows}</tbody></table>`
         +(sizes.length?`<p class="pnote"><b>To order:</b> ${sizes.map(z=>`${shop[z]} × ${fmtSize(z)}`).join(', ')}</p>`:''):'<p>No leads planned yet.</p>')+'</section>';
@@ -3301,14 +4055,14 @@ function buildPrint(o){
     if(o.map){const panels=S.devices.filter(d=>T[d.type].draw==='patch').sort(byRackPos);
       h+=`<section class="psec">${printHead('Patch panel port map')}`+(panels.length?panels.map(d=>{const t=T[d.type],r=rackOf(d.rack),rows=[];
         for(let p=0;p<t.ports;p++){const v=(d.ports||{})[p],m=v&&PT[v.t],l=leadAt(d.id,p),lr=leadAt(d.id,REARP+p);if(!m&&!l&&!lr&&!o.unused)continue;
-          const to=(L,q)=>{const oe=L&&otherEnd(L,d.id,q),od=oe&&byId(oe.d);return od?`${esc(portShort(od,oe.p))} <small>${leadNo(L)}</small>`:''};
+          const to=(L,q)=>{const oe=L&&otherEnd(L,d.id,q);return oe?`${esc(endShort(oe))} <small>${leadNo(L)}</small>`:''};
           rows.push(`<tr><td>${p+1}</td><td>${m?`<span class="dot" style="--c:${m.c}"></span>${esc(m.n)}`:''}</td><td>${m?esc(v.note||''):''}</td><td>${to(l,p)}</td><td>${to(lr,REARP+p)}</td></tr>`)}
         return `<div class="ppan"><h2>${esc(d.label||t.name)} <small>${esc(t.name)} · ${d.u!=null&&r?`${esc(r.name)}, ${uName(d.u)}`:'In the tray'}${d.status!=='keep'?' · '+STATUS[d.status]:''}</small></h2>`
           +(rows.length?`<table class="ptab pmap"><thead><tr><th>Port</th><th>Feeds</th><th>Port label</th><th>Patched to</th><th>Rear side</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="pnote">No ports in use.</p>')+'</div>'}).join(''):'<p>No patch panels in the plan.</p>')+'</section>';
     }
     if(o.labels){
       h+=`<section class="psec">${printHead('Cable labels')}<p class="pnote">Two per lead, one for each end. Each label shows the port that end plugs into, then where the other end goes. Cut along the dashed lines.</p>`
-        +(sc.length?`<div class="plabs">${sc.map(x=>[[x.da,x.A,x.db,x.B],[x.db,x.B,x.da,x.A]].map(([d1,e1,d2,e2])=>`<div class="plab" style="--c:${leadColour(x.l)}"><i></i><b>${esc(portShort(d1,e1.p))}</b><span>to ${esc(portShort(d2,e2.p))}</span><em>${leadNo(x.l)}</em></div>`).join('')).join('')}</div>`:'<p>No leads planned yet.</p>')+'</section>';
+        +(sc.length?`<div class="plabs">${sc.map(x=>[[x.A,x.B],[x.B,x.A]].map(([e1,e2])=>`<div class="plab" style="--c:${leadColour(x.l)}"><i></i><b>${esc(endShort(e1))}</b><span>to ${esc(endShort(e2))}</span><em>${leadNo(x.l)}</em></div>`).join('')).join('')}</div>`:'<p>No leads planned yet.</p>')+'</section>';
     }
     if(o.power){const rows=[];
       for(const d of pwUnits()){const ins=inletsOf(d),p=pwOf(d);
@@ -3516,16 +4270,719 @@ $('#tp-unhide').onclick=()=>{snap();S.topo.hide=[];render();toast('Hidden boxes 
 $('#tp-reset').onclick=()=>{snap();S.topo=TOPO0();tsel=null;tconnect=false;render();toast('Back to the suggested layout. Undo to go back.')};
 $('#tp-notes').addEventListener('input',e=>{S.notes=e.target.value.slice(0,4000);save()});
 
+/* ---- Visual Power Wiring & Auto-Wire A/B Redundancy ---- */
+function setPowerMode(m){
+  if(m&&leadMode)setLeadMode(null);
+  if(m&&(vmode==='s'||vmode==='3')){vmode='r';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}}
+  powerMode=m;
+  document.body.classList.toggle('pwrmode',!!m);
+  $('#pwrbar').hidden=!m;
+  const btn=$('#b-pwr');if(btn)btn.classList.toggle('on',!!m);
+  if(m){
+    showPower=true;try{localStorage.setItem(PWRK,'1')}catch(e){}
+    const cb=$('#v-pwr');if(cb)cb.checked=true;
+    if(m.kind==='inlet'){
+      const d=byId(m.d),ins=d&&inletsOf(d).find(x=>x.k===m.k);
+      $('#pwrmsg').textContent=`Wiring ${d?d.label:'unit'} (${ins?inletName(d,ins):'PSU'}). Click any PDU or UPS socket (switch Front/Rear if needed).`;
+    }else if(m.kind==='socket'){
+      const s=byId(m.d);
+      $('#pwrmsg').textContent=`From ${s?s.label:'PDU'} socket ${m.p+1}. Now click a unit power inlet on the Rear view.`;
+    }else{
+      $('#pwrmsg').textContent='Power wiring mode: click any unit power inlet (Rear view) and any PDU or UPS socket to connect them.';
+    }
+  }
+  renderRack();
+}
+function togglePowerMode(){
+  if(powerMode){setPowerMode(null);return}
+  if(vmode!=='f'&&vmode!=='r'){vmode='r';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}}
+  setPowerMode({});
+}
+$('#b-pwr').onclick=togglePowerMode;
+$('#b-pwr2').onclick=()=>{if(location.hash&&location.hash!=='#rack')location.hash='#rack';togglePowerMode()};
+$('#pwr-cancel').onclick=()=>setPowerMode(null);
+$('#pwr-view').onclick=()=>{vmode=vmode==='r'?'f':'r';try{localStorage.setItem(VK,vmode)}catch(e){}renderRack()};
+const vPwrCb=$('#v-pwr');
+if(vPwrCb){
+  vPwrCb.checked=showPower;
+  vPwrCb.addEventListener('change',e=>{
+    showPower=e.target.checked;
+    try{localStorage.setItem(PWRK,showPower?'1':'0')}catch(err){}
+    if(v3&&v3.setShowPower)v3.setShowPower(showPower);
+    renderRack();
+  });
+}
+$('#racks').addEventListener('click',e=>{
+  const inEl=e.target.closest('[data-pwin]');
+  const soEl=e.target.closest('[data-pwsock]');
+  if(!inEl&&!soEl)return;
+  e.stopPropagation();
+  if(inEl){
+    const [did,k]=inEl.dataset.pwin.split(':');
+    const d=byId(did);if(!d)return;
+    if(powerMode&&powerMode.kind==='socket'){
+      if(plugIn(d,k,powerMode.d,powerMode.p)){
+        toast(`Wired ${d.label} to ${sockName(byId(powerMode.d),powerMode.p)}`);
+        setPowerMode({});
+      }
+      return;
+    }
+    setPowerMode({kind:'inlet',d:did,k});
+    return;
+  }
+  if(soEl){
+    const [sid,ps]=soEl.dataset.pwsock.split(':'),p=parseInt(ps,10);
+    const s=byId(sid);if(!s)return;
+    if(powerMode&&powerMode.kind==='inlet'){
+      const d=byId(powerMode.d);
+      if(d&&plugIn(d,powerMode.k,sid,p)){
+        toast(`Wired ${d.label} to ${sockName(s,p)}`);
+        setPowerMode({});
+      }
+      return;
+    }
+    const occ=pwAt(sid,p);
+    if(occ&&!powerMode){select(occ.d.id);toast(`${sockName(s,p)} feeds ${occ.d.label}`);return}
+    setPowerMode({kind:'socket',d:sid,p});
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&powerMode){setPowerMode(null)}
+});
+
+function autoWirePower(){
+  const srcs=S.devices.filter(d=>d.u!=null&&d.status!=='remove'&&isSource(d));
+  if(!srcs.length){toast('Add a PDU or UPS to the rack first to auto-wire power.');return}
+  const upsList=srcs.filter(d=>T[d.type].cat==='ups').sort((a,b)=>(b.u||0)-(a.u||0));
+  const pduList=srcs.filter(d=>T[d.type].cat==='pdu').sort((a,b)=>(b.u||0)-(a.u||0));
+  const rpsList=srcs.filter(d=>T[d.type].rpsOut).sort((a,b)=>(b.u||0)-(a.u||0));
+  const freeSock=(s,inletType)=>{
+    const ks=socketsOf(s);
+    const pref=ks.find(k=>!pwAt(s.id,k.p)&&!leadNeed(inletType,k.kind).bad&&!leadNeed(inletType,k.kind).warn);
+    if(pref)return pref;
+    return ks.find(k=>!pwAt(s.id,k.p)&&!leadNeed(inletType,k.kind).bad)||null;
+  };
+  snap();
+  let wired=0;
+  // 1. Wire UPS units to wall if unplugged
+  upsList.forEach(u=>{
+    inletsOf(u).forEach(i=>{
+      if(!(u.pwr&&u.pwr[i.k])){u.pwr=u.pwr||{};u.pwr[i.k]={d:'wall',p:0};wired++}
+    });
+  });
+  // 2. Wire PDUs to UPSs (round-robin across UPSs for A/B paths), else wall
+  pduList.forEach((p,idx)=>{
+    inletsOf(p).forEach(i=>{
+      if(p.pwr&&p.pwr[i.k])return;
+      let placed=false;
+      for(let tries=0;tries<upsList.length;tries++){
+        const u=upsList[(idx+tries)%upsList.length];
+        const sk=freeSock(u,i.t);
+        if(sk){p.pwr=p.pwr||{};p.pwr[i.k]={d:u.id,p:sk.p};wired++;placed=true;break}
+      }
+      if(!placed){p.pwr=p.pwr||{};p.pwr[i.k]={d:'wall',p:0};wired++}
+    });
+  });
+  // 3. Wire all remaining powered devices, balancing dual PSUs across distinct sources (A/B)
+  const primaryPool=pduList.length?pduList:upsList;
+  const secondaryPool=pduList.length?upsList:[];
+  const devices=pwUnits().filter(d=>d.u!=null&&!isSource(d));
+  let rr=0;
+  devices.forEach(d=>{
+    const usedSrcs=new Set(Object.values(d.pwr||{}).map(v=>v.d));
+    const ins=inletsOf(d);
+    ins.forEach(i=>{
+      if(d.pwr&&d.pwr[i.k])return;
+      if(i.t==='rps'){
+        for(const rps of rpsList){
+          const sk=freeSock(rps,'rps');
+          if(sk){d.pwr=d.pwr||{};d.pwr[i.k]={d:rps.id,p:sk.p};wired++;return}
+        }
+        return;
+      }
+      if(i.opt)return;
+      // Prefer a source in same rack that isn't already feeding this device's other PSU
+      const candidates=[...primaryPool,...secondaryPool].sort((a,b)=>{
+        const sameA=a.rack===d.rack?0:1,sameB=b.rack===d.rack?0:1;
+        const dupA=usedSrcs.has(a.id)?1:0,dupB=usedSrcs.has(b.id)?1:0;
+        return dupA-dupB||sameA-sameB||pwLoad(a.id).w-pwLoad(b.id).w;
+      });
+      for(let step=0;step<candidates.length;step++){
+        const s=candidates[(step+(usedSrcs.size?0:rr))%candidates.length];
+        if(s.id===d.id)continue;
+        const sk=freeSock(s,i.t);
+        if(sk){d.pwr=d.pwr||{};d.pwr[i.k]={d:s.id,p:sk.p};usedSrcs.add(s.id);wired++;rr++;return}
+      }
+    });
+  });
+  if(!wired){hist.pop();toast('All power inlets are already wired or no free sockets remain.');return}
+  showPower=true;try{localStorage.setItem(PWRK,'1')}catch(e){}
+  if(vPwrCb)vPwrCb.checked=true;
+  render();
+  toast(`Auto-wired ${wired} power connection${wired===1?'':'s'} with A/B load balancing.`);
+}
+$('#b-autowire').onclick=autoWirePower;
+$('#b-audit-auto').onclick=autoWirePower;
+
+/* ---- Library Spec Chips, Favorites, Quick-Add & Hover Faceplate Preview ---- */
+$('#lib-chips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-chip]');if(!b||b.dataset.chip===lib.chip)return;
+  lib.chip=b.dataset.chip;saveLib();renderLib();
+});
+$('#pals').addEventListener('click',e=>{
+  const st=e.target.closest('.pal-star');
+  if(st){
+    e.stopPropagation();const k=st.dataset.fav;
+    if(libFavs.has(k))libFavs.delete(k);else libFavs.add(k);
+    saveFavs();renderLib();return;
+  }
+  const ad=e.target.closest('.pal-add');
+  if(ad){
+    e.stopPropagation();const k=ad.dataset.qadd,t=T[k];if(!t)return;
+    pushRecent(k);
+    const rk=R(),m=pickMount(t,rk),h=m?m.h:t.h||1;
+    let placedU=null;
+    if(m&&!m.shelf){
+      for(let u=rk.size-h+1;u>=1;u--){
+        if(fits(rk.id,u,h,[],k,fitOf(m),'f')){placedU=u;break}
+      }
+    }
+    snap();
+    const d=newDev(k,placedU!=null?rk.id:null,placedU);
+    if(placedU!=null&&m&&(t.mounts||d.fit))d.fit=fitOf(m);
+    S.sel=d.id;render();
+    toast(placedU!=null?`Added ${t.name} to ${rk.name} at ${uName(placedU)}`:`Added ${t.name} to the tray`);
+  }
+});
+
+// Live hardware faceplate preview popover on library hover
+{
+  const pop=$('#libpop');
+  let popKey=null,popT=null;
+  const hidePop=()=>{clearTimeout(popT);popKey=null;pop.hidden=true};
+  const showPop=(el,k)=>{
+    const t=T[k];if(!t)return;
+    popKey=k;
+    let faceHtml='';
+    if(t.face&&window.RACK_FACE){
+      try{faceHtml=`<div class="lp-face">${window.RACK_FACE.svg(t.face,{used:[],poeOff:[],tags:{},labs:{}})}</div>`}catch(e){}
+    }else{
+      const tmp={id:'_p',type:k,label:t.name,status:'new',u:1,rack:R().id};
+      faceHtml=`<div class="lp-face"><div class="dev f-${t.draw||'blank'} s-new" style="height:${Math.min(68,Math.max(24,(t.h||1)*24))}px;position:relative">${face(tmp)}</div></div>`;
+    }
+    const specs=[];
+    specs.push(['Height',(t.h||1)+'U'+(t.w===10?' (10")':' (19")')]);
+    if(t.d)specs.push(['Depth',t.d+' mm']);
+    if(t.ports)specs.push(['Ports',t.ports+(t.poeN?` (${t.poeN} PoE)`:'')]);
+    if(t.poe)specs.push(['PoE Budget',t.poe+' W']);
+    if(t.watts)specs.push(['Max Power',t.watts+' W']);
+    if(t.pw&&t.pw.t&&t.pw.t!=='none'&&PIN[t.pw.t])specs.push(['Power Inlet',PIN[t.pw.t].n+((t.pw.n||1)>1?` × ${t.pw.n}`:'')]);
+    if(t.so)specs.push(['Outlets',`${t.so}× ${SOCKN[t.sock||'uk']||t.sock||'Outlet'}`]);
+    if(t.bso)specs.push(['UPS Outlets',`${t.bso.n}× ${SOCKN[t.bso.sock||'c13']||'C13'}`]);
+    pop.innerHTML=`<div class="lp-title">${esc(t.name)}</div><div class="lp-sku">${esc([t.fam,t.sku].filter(Boolean).join(' · ')||t.b)}</div>${faceHtml}<dl class="lp-dl">${specs.map(s=>`<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join('')}</dl>${t.note?`<div class="lp-note">${esc(t.note)}</div>`:''}`;
+    pop.hidden=false;
+    const rc=el.getBoundingClientRect(),pw=pop.offsetWidth||340,ph=pop.offsetHeight||220;
+    const left=Math.min(innerWidth-pw-12,rc.right+10);
+    const top=Math.max(58,Math.min(innerHeight-ph-12,rc.top-12));
+    pop.style.left=left+'px';pop.style.top=top+'px';
+  };
+  $('#pals').addEventListener('pointerover',e=>{
+    if(drag)return;
+    const p=e.target.closest('.pal');if(!p){hidePop();return}
+    const k=p.dataset.tpl;if(k===popKey)return;
+    clearTimeout(popT);popT=setTimeout(()=>showPop(p,k),260);
+  });
+  $('#pals').addEventListener('pointerleave',hidePop);
+  $('#pals').addEventListener('pointerdown',hidePop);
+  $('#pals').addEventListener('scroll',hidePop,{passive:true});
+}
+
+/* ---- Batch Patching Modal ---- */
+{
+  const dl=$('#bpatch');
+  const portedUnits=()=>S.devices.filter(d=>d.u!=null&&d.status!=='remove'&&nports(T[d.type])>0&&!isBrush(T[d.type])).sort(byRackPos);
+  function updPrev(){
+    const da=byId($('#bp-da').value),db=byId($('#bp-db').value);
+    const pa=Math.max(1,parseInt($('#bp-pa').value,10)||1)-1;
+    const pb=Math.max(1,parseInt($('#bp-pb').value,10)||1)-1;
+    const cnt=Math.max(1,Math.min(48,parseInt($('#bp-cnt').value,10)||1));
+    const pat=$('#bp-pat').value,step=pat==='1:1'?1:2;
+    const a0=pat==='even'&&pa%2===0?pa+1:(pat==='odd'&&pa%2===1?pa+1:pa);
+    const b0=pat==='even'&&pb%2===0?pb+1:(pat==='odd'&&pb%2===1?pb+1:pb);
+    if(!da||!db){$('#bp-prev').textContent='Place at least two units with ports in a rack to batch-patch.';$('#bp-go').disabled=true;return}
+    if(da.id===db.id){$('#bp-prev').textContent='Pick two different units.';$('#bp-go').disabled=true;return}
+    const na=nports(T[da.type]),nb=nports(T[db.type]);
+    let ok=0,skip=0;
+    for(let i=0;i<cnt;i++){
+      const p1=a0+i*step,p2=b0+i*step;
+      if(p1>=na||p2>=nb)break;
+      if(leadAt(da.id,p1)||leadAt(db.id,p2))skip++;else ok++;
+    }
+    const med=MEDIA_N[$('#bp-med').value]||'Cat6';
+    $('#bp-prev').textContent=ok?`Will create ${ok} × ${med} lead${ok>1?'s':''} (${da.label} P${a0+1}→${db.label} P${b0+1}…)${skip?` · skipping ${skip} busy port${skip>1?'s':''}`:''}.`:'No free matching ports in that range.';
+    $('#bp-go').disabled=!ok;
+  }
+  $('#b-bpatch').onclick=()=>{
+    const us=portedUnits();
+    if(us.length<2){toast('Place at least two ported devices (e.g. a patch panel and a switch) to batch-patch.');return}
+    const opts=us.map(d=>`<option value="${esc(d.id)}">${esc(d.label)} (${nports(T[d.type])}p · ${uName(d.u)})</option>`).join('');
+    $('#bp-da').innerHTML=opts;$('#bp-db').innerHTML=opts;
+    const pp=us.find(d=>T[d.type].draw==='patch'),sw=us.find(d=>role(d)==='switch'&&d!==pp);
+    $('#bp-da').value=(pp||us[0]).id;$('#bp-db').value=(sw||us[1]).id;
+    $('#bp-pa').value='1';$('#bp-pb').value='1';$('#bp-cnt').value='12';$('#bp-pat').value='1:1';$('#bp-med').value='cat6';
+    updPrev();dl.showModal();
+  };
+  ['bp-da','bp-db','bp-pa','bp-pb','bp-cnt','bp-pat','bp-med'].forEach(id=>$('#'+id).addEventListener('input',updPrev));
+  $('#bp-x').onclick=()=>dl.close();
+  $('#bp-go').onclick=()=>{
+    const da=byId($('#bp-da').value),db=byId($('#bp-db').value);
+    if(!da||!db||da.id===db.id)return;
+    const pa=Math.max(1,parseInt($('#bp-pa').value,10)||1)-1;
+    const pb=Math.max(1,parseInt($('#bp-pb').value,10)||1)-1;
+    const cnt=Math.max(1,Math.min(48,parseInt($('#bp-cnt').value,10)||1));
+    const pat=$('#bp-pat').value,step=pat==='1:1'?1:2,media=$('#bp-med').value;
+    const a0=pat==='even'&&pa%2===0?pa+1:(pat==='odd'&&pa%2===1?pa+1:pa);
+    const b0=pat==='even'&&pb%2===0?pb+1:(pat==='odd'&&pb%2===1?pb+1:pb);
+    const na=nports(T[da.type]),nb=nports(T[db.type]);
+    snap();
+    let maxN=Math.max(0,...(S.leads||[]).map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0));
+    let made=0;
+    for(let i=0;i<cnt;i++){
+      const p1=a0+i*step,p2=b0+i*step;
+      if(p1>=na||p2>=nb)break;
+      if(leadAt(da.id,p1)||leadAt(db.id,p2))continue;
+      S.leads.push({id:nid(),n:++maxN,a:{d:da.id,p:p1},b:{d:db.id,p:p2},media});
+      made++;
+    }
+    dl.close();
+    if(!made){hist.pop();toast('No leads created.');return}
+    showLeads=true;$('#show-leads').checked=true;
+    render();
+    toast(`Batch-patched ${made} × ${MEDIA_N[media]||'Cat6'} leads between ${da.label} and ${db.label}.`);
+  };
+}
+
+/* ---- Showcase Rack Templates (Enterprise 42U, Branch 12U, Homelab 10") ---- */
+function buildTemplateData(kind){
+  let nextN=1;
+  const mkId=()=>'tpl'+kind.slice(0,3)+(nextN++);
+  const key=[
+    {id:'pc',n:'Workstation',c:'#38bdf8',poe:false},
+    {id:'ap',n:'Wi-Fi 7 AP',c:'#22c55e',poe:true},
+    {id:'cam',n:'IP Camera',c:'#f59e0b',poe:true},
+    {id:'upl',n:'10G Fibre / Core',c:'#a855f7',poe:false},
+    {id:'srv',n:'Compute / SAN',c:'#ef4444',poe:false},
+    {id:'mgmt',n:'OOB Management',c:'#94a3b8',poe:false}
+  ];
+  const leads=[];let ln=1;
+  const addLead=(da,pa,db,pb,media='cat6')=>leads.push({id:'tl'+ln,n:ln++,a:{d:da,p:pa},b:{d:db,p:pb},media});
+  const devices=[];
+  const put=(type,rack,u,label,status='new',extra={})=>{
+    const id=mkId(),t=T[type];
+    const d={id,type,rack,u,label:label||(t?t.name:type),status,...extra};
+    devices.push(d);return d;
+  };
+  const mapPatch=(dev,ranges)=>{
+    dev.ports=dev.ports||{};
+    ranges.forEach(([from,to,t,prefix])=>{
+      for(let p=from;p<=to;p++)dev.ports[p]={t,note:`${prefix}-${String(p+1).padStart(2,'0')}`};
+    });
+  };
+
+  if(kind==='enterprise42'){
+    const rack={id:'r1',name:'MDF Core 01',size:42,std:19,mm:800,dep:1000,use:880,cm:{on:true,left:'fingers',right:'fingers',rear:true}};
+    put('ext-fan-1u','r1',42,'Top Exhaust Fan Tray');
+    const fib=put('ext-fibre-1u-24','r1',41,'FPP-01 OM4 Backbone');
+    const pp1=put('patch24','r1',40,'PP-01 Floor 1 East');
+    mapPatch(pp1,[[0,7,'pc','DESK'],[8,15,'ap','AP-F1'],[16,23,'cam','CAM-EXT']]);
+    put('cablemgr2','r1',39,'CM-01 Horizontal', 'new', {});
+    const sw1=put('ext-aruba-1930-48p','r1',38,'SW-ACCESS-01 (PoE+)');
+    const pp2=put('patch24','r1',37,'PP-02 Floor 2 West');
+    mapPatch(pp2,[[0,11,'pc','DESK-F2'],[12,19,'ap','AP-F2'],[20,23,'mgmt','OOB']]);
+    put('cablemgr2','r1',36,'CM-02 Horizontal');
+    const sw2=put('ext-aruba-1930-24p','r1',35,'SW-ACCESS-02 (PoE+)');
+    const core=put('ext-mt-crs326','r1',33,'SW-CORE-AGG-01');
+    const fw1=put('ext-fg-100f','r1',31,'FW-EDGE-01 (Primary)');
+    const fw2=put('ext-fg-100f','r1',30,'FW-EDGE-02 (HA Spare)');
+    put('brush','r1',29,'Brush Pass-Through');
+    put('ext-kvm-1u','r1',26,'1U Sliding LCD KVM');
+    put('blank1','r1',25,'Airflow Blank 1U');
+    const srv1=put('ext-dell-r650','r1',22,'ESX-HOST-01 (R650)');
+    const srv2=put('ext-dell-r650','r1',20,'ESX-HOST-02 (R650)');
+    const srv3=put('ext-dell-r750','r1',17,'GPU-NODE-01 (R750)');
+    const nas=put('ext-syn-rs2423','r1',14,'SAN-NAS-01 (RS2423RP+)');
+    const pduA=put('ext-apc-ap7921b','r1',9,'PDU-A (Primary 16A)', 'new', {face:'r'});
+    const pduB=put('ext-apc-ap7921b','r1',7,'PDU-B (Redundant 16A)', 'new', {face:'r'});
+    const upsA=put('ext-apc-smt3000rmi2uc','r1',3,'UPS-A (Smart-UPS 3000)');
+    const upsB=put('ext-apc-smt3000rmi2uc','r1',1,'UPS-B (Smart-UPS 3000)');
+
+    // Structured copper & fibre patching
+    for(let i=0;i<16;i++)addLead(pp1.id,i,sw1.id,i,'cat6');
+    for(let i=0;i<12;i++)addLead(pp2.id,i,sw2.id,i,'cat6');
+    addLead(sw1.id,48,core.id,24,'dac');
+    addLead(sw2.id,24,core.id,25,'dac');
+    addLead(core.id,0,fw1.id,6,'cat6a');
+    addLead(core.id,1,fw2.id,6,'cat6a');
+    addLead(fw1.id,0,fw2.id,0,'cat6a');
+
+    // Dual-path A/B Power Wiring
+    upsA.pwr={0:{d:'wall',p:0}};
+    upsB.pwr={0:{d:'wall',p:0}};
+    pduA.pwr={0:{d:upsA.id,p:8}};
+    pduB.pwr={0:{d:upsB.id,p:8}};
+    sw1.pwr={0:{d:pduA.id,p:0}};
+    sw2.pwr={0:{d:pduB.id,p:0}};
+    core.pwr={0:{d:pduA.id,p:1}};
+    fw1.pwr={0:{d:pduA.id,p:2},1:{d:pduB.id,p:1}};
+    fw2.pwr={0:{d:pduA.id,p:3},1:{d:pduB.id,p:2}};
+    srv1.pwr={0:{d:pduA.id,p:4},1:{d:pduB.id,p:3}};
+    srv2.pwr={0:{d:pduA.id,p:5},1:{d:pduB.id,p:4}};
+    srv3.pwr={0:{d:pduA.id,p:6},1:{d:pduB.id,p:5}};
+    nas.pwr={0:{d:pduA.id,p:7},1:{d:pduB.id,p:6}};
+
+    return {name:'Enterprise 42U Core Rack',data:{v:3,racks:[rack],devices,leads,key,notes:'Dual-path A/B redundant power via dual APC Smart-UPS 3000VA and dual 16A Switched PDUs. 10G SFP+ DAC aggregation between access switches and core.'}};
+  }
+
+  if(kind==='branch12'){
+    const rack={id:'r1',name:'Branch IDF 01',size:12,std:19,mm:600,dep:600,use:510,cm:{on:true,left:'rings',right:'rings',rear:true}};
+    const pp=put('patch24','r1',12,'PP-01 Office Drops');
+    mapPatch(pp,[[0,7,'pc','DESK'],[8,11,'ap','WIFI-AP'],[12,15,'cam','CCTV']]);
+    put('brush','r1',11,'Brush Tidy');
+    const sw=put('ext-aruba-1930-24p','r1',10,'SW-BRANCH-01 (24P PoE+)');
+    const fw=put('ext-fg-100f','r1',8,'FW-BRANCH-01 (FortiGate)');
+    const sh=put('shelf','r1',6,'ISP Equipment Shelf');
+    const ont=put('ext-isp-ont','r1',6,'ISP 10G Fibre ONT','new',{on:sh.id,x:40,fit:'s'});
+    const nas=put('ext-syn-rs1221','r1',4,'NAS-LOCAL-01 (RS1221RP+)');
+    const pdu=put('ext-apc-ap7920b','r1',3,'PDU-01 Switched 8-Way','new',{face:'r'});
+    const ups=put('ext-apc-smt1500rmi2uc','r1',1,'UPS-01 Smart-UPS 1500');
+
+    for(let i=0;i<14;i++)addLead(pp.id,i,sw.id,i,'cat6');
+    addLead(sw.id,24,fw.id,18,'dac');
+    addLead(ont.id,1,fw.id,4,'cat6a');
+
+    ups.pwr={0:{d:'wall',p:0}};
+    pdu.pwr={0:{d:ups.id,p:0}};
+    sw.pwr={0:{d:pdu.id,p:0}};
+    fw.pwr={0:{d:pdu.id,p:1},1:{d:ups.id,p:1}};
+    nas.pwr={0:{d:pdu.id,p:2},1:{d:ups.id,p:2}};
+    ont.pwr={0:{d:pdu.id,p:3}};
+
+    return {name:'12U Edge Branch Cabinet',data:{v:3,racks:[rack],devices,leads,key,notes:'Compact 12U wall/floor branch office rack with short-depth Synology backup NAS, PoE+ switching, FortiGate firewall, and APC Smart-UPS.'}};
+  }
+
+  // homelab10
+  const rack={id:'r1',name:'10" Mini Lab',size:10,std:10,mm:310,dep:300,use:240,cm:{on:true,left:'rings',right:'none',rear:true}};
+  const pp=put('patch12','r1',10,'PP-01 Patch 12P');
+  mapPatch(pp,[[0,5,'pc','ROOM'],[6,7,'ap','AP'],[8,9,'srv','NODE']]);
+  put('mgr10','r1',9,'10" Cable Tidy');
+  const sw=put('sw10','r1',8,'SW-LAB-8P');
+  const rt=put('ext-mt-rb5009','r1',7,'RB5009 Core Router','new',{fit:10});
+  const sh1=put('shelf10','r1',5,'Compute Shelf 1');
+  const ont=put('ext-isp-ont','r1',5,'Fibre ONT','new',{on:sh1.id,x:28,fit:'s'});
+  put('shelf10','r1',3,'Mini PC Cluster Shelf');
+  const pdu=put('pdu10','r1',1,'10" PDU (4-Way)');
+
+  for(let i=0;i<8;i++)addLead(pp.id,i,sw.id,i,'cat6');
+  addLead(sw.id,0,rt.id,1,'cat6a');
+  addLead(ont.id,1,rt.id,0,'cat6a');
+
+  pdu.pwr={0:{d:'wall',p:0}};
+  sw.pwr={0:{d:pdu.id,p:0}};
+  rt.pwr={0:{d:pdu.id,p:1}};
+  ont.pwr={0:{d:pdu.id,p:2}};
+
+  return {name:'10" Homelab Mini Rack',data:{v:3,racks:[rack],devices,leads,key,notes:'10-inch mini homelab rack featuring MikroTik RB5009 PoE router, 12-port keystone patch panel, fibre ONT, and dedicated 10" PDU.'}};
+}
+
+async function openShowcaseTemplate(kind){
+  togglePlans(false);
+  const tpl=buildTemplateData(kind);
+  const raw=tpl.data;
+  try{
+    let id;
+    if(remote){
+      if(dirty){clearTimeout(pushT);await push()}
+      const r=await fetch('api/plans',{method:'POST',headers:JSONH,body:JSON.stringify({name:tpl.name,data:raw,by:myName()})});
+      if(r.status===409){toast('Plan limit reached. Delete an unused plan first.');return}
+      if(!r.ok)throw new Error(String(r.status));
+      id=(await r.json()).id;await loadPlans();
+    }else{
+      id='l'+Date.now().toString(36);
+      localStorage.setItem(skey(id),JSON.stringify(normalize(raw)));
+      plans.push({id,name:tpl.name});saveLocalPlans();
+    }
+    showLeads=true;$('#show-leads').checked=true;
+    showPower=true;if(vPwrCb)vPwrCb.checked=true;
+    await openPlan(id);
+    if(location.hash&&location.hash!=='#rack')location.hash='#rack';
+    toast(`Loaded showcase template: ${tpl.name}`);
+  }catch(err){toast('Could not load template. Please try again.')}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tplplan]');
+  if(b)openShowcaseTemplate(b.dataset.tplplan);
+});
+
+/* ---- Executive Engineering Audit & BOM View ---- */
+function renderAudit(){
+  const elKpi=$('#audit-kpis'),elChk=$('#audit-checks'),elEq=$('#audit-eq'),elCb=$('#audit-cb');
+  if(!elKpi)return;
+  const placed=installed();
+  const totalU=S.racks.reduce((a,r)=>a+r.size,0);
+  const usedSlots=new Set();
+  placed.forEach(d=>{for(let k=0;k<H(d);k++)usedSlots.add(d.rack+':'+Math.floor(d.u+k))});
+  const uPct=totalU?Math.round(usedSlots.size/totalU*100):0;
+
+  // Power & Thermal
+  const totalW=placed.filter(d=>!isSource(d)).reduce((a,d)=>a+wattsOf(d),0);
+  const amps=(totalW/230).toFixed(1);
+  const btu=Math.round(totalW*3.412);
+  const sws=placed.filter(d=>role(d)==='switch');
+  const poeCap=sws.reduce((a,d)=>a+(T[d.type].poe||0),0);
+  let poeNeedPorts=0;
+  placed.filter(d=>T[d.type].draw==='patch').forEach(pn=>Object.values(pn.ports||{}).forEach(v=>{if(PT[v.t]&&PT[v.t].poe)poeNeedPorts++}));
+  const poeEstW=poeNeedPorts*15;
+
+  // Engineering Checks
+  const checks=[];
+  // 1. Depth / Clearance checks
+  placed.forEach(d=>{
+    const dp=deepOf(d);
+    if(dp)checks.push({sev:dp.hard?'bad':'warn',title:`Depth clearance: ${d.label}`,desc:`${dp.hard?'Too deep':'Overhangs'} — ${dp.msg}.`,id:d.id});
+  });
+  // 2. Clash checks
+  placed.forEach(d=>{
+    const cl=clashOf(d);
+    if(cl)checks.push({sev:'bad',title:`Physical mounting clash: ${d.label}`,desc:cl.msg,id:d.id});
+  });
+  // 3. Unplugged power inlets
+  let unplugged=0;
+  pwUnits().filter(d=>d.u!=null).forEach(d=>{
+    const miss=inletsOf(d).filter(i=>!i.opt&&!(d.pwr&&d.pwr[i.k]));
+    if(miss.length){unplugged+=miss.length;checks.push({sev:'warn',title:`Unplugged power: ${d.label}`,desc:`${miss.length} power inlet${miss.length>1?'s':''} not wired to a PDU, UPS, or wall socket.`,id:d.id})}
+  });
+  // 4. Dual PSU Single Point of Failure
+  pwUnits().filter(d=>d.u!=null).forEach(d=>{
+    const mains=inletsOf(d).filter(i=>!i.opt&&i.t!=='rps');
+    const srcIds=mains.map(i=>(d.pwr||{})[i.k]&&d.pwr[i.k].d).filter(Boolean);
+    if(mains.length>=2&&srcIds.length>=2&&new Set(srcIds).size===1&&srcIds[0]!=='wall'){
+      const s=byId(srcIds[0]);
+      checks.push({sev:'bad',title:`Single point of failure: ${d.label}`,desc:`Both redundant PSUs are plugged into the same source (${s?s.label:srcIds[0]}). Split across PDU-A and PDU-B.`,id:d.id});
+    }
+  });
+  // 5. PDU / UPS overload checks
+  S.devices.filter(d=>d.u!=null&&d.status!=='remove'&&isSource(d)).forEach(s=>{
+    const L=pwLoad(s.id),mx=srcMax(s);
+    if(mx&&L.w>mx)checks.push({sev:'bad',title:`Power overload: ${s.label}`,desc:`Connected load (${L.w} W) exceeds ${mx} W supply rating (${Math.round(L.w/mx*100)}%).`,id:s.id});
+    else if(mx&&L.w>mx*0.8)checks.push({sev:'warn',title:`High power load: ${s.label}`,desc:`Connected load is ${L.w} W / ${mx} W (${Math.round(L.w/mx*100)}%). Keep under 80% for N+1 failover headroom.`,id:s.id});
+  });
+  // 6. PoE Budget
+  if(poeNeedPorts&&poeCap&&poeEstW>poeCap){
+    checks.push({sev:'bad',title:'PoE power budget exceeded',desc:`${poeNeedPorts} mapped PoE drops (~${poeEstW} W @ 15W/port) exceed total switch PoE budget (${poeCap} W).`});
+  }
+  // 7. Cable management check
+  const noCmRacks=S.racks.filter(r=>!cmOf(r).on);
+  if((S.leads||[]).length>=6&&noCmRacks.length){
+    checks.push({sev:'warn',title:'Vertical cable management disabled',desc:`${noCmRacks.map(r=>r.name).join(', ')} has ${(S.leads||[]).length} patch leads without vertical cable management enabled.`});
+  }
+  if(!checks.length&&placed.length){
+    checks.push({sev:'ok',title:'All rack engineering checks passed',desc:`${placed.length} units verified for depth clearance, physical spacing, A/B power redundancy, and PoE budget.`});
+  }else if(!placed.length){
+    checks.push({sev:'ok',title:'Ready for rack design',desc:'Add hardware from the library or load a Showcase Template from the plan menu to begin auditing.'});
+  }
+
+  const badN=checks.filter(c=>c.sev==='bad').length,warnN=checks.filter(c=>c.sev==='warn').length;
+  const score=Math.max(0,100-badN*18-warnN*7);
+  $('#audit-sub').textContent=`${planName()} · ${S.racks.length} cabinet${S.racks.length>1?'s':''} · ${placed.length} installed devices`;
+  $('#audit-score').textContent=badN?`${badN} critical · ${warnN} advisory`:warnN?`${warnN} advisory`:`Score ${score}/100`;
+
+  elKpi.innerHTML=`
+    <div class="kpi"><span class="k-lab">Rack Space Used</span><span class="k-val">${usedSlots.size}U <small>/ ${totalU}U</small></span><span class="k-sub">${uPct}% filled · ${totalU-usedSlots.size}U free</span></div>
+    <div class="kpi"><span class="k-lab">Peak Power Draw</span><span class="k-val">${totalW.toLocaleString()} W</span><span class="k-sub">${amps} A @ 230V · ${unplugged?`${unplugged} inlet${unplugged>1?'s':''} unwired`:'All inlets wired'}</span></div>
+    <div class="kpi"><span class="k-lab">Thermal Output</span><span class="k-val">${btu.toLocaleString()} <small>BTU/h</small></span><span class="k-sub">${(btu/12000).toFixed(2)} cooling tons</span></div>
+    <div class="kpi"><span class="k-lab">PoE Capacity</span><span class="k-val">${poeCap} W</span><span class="k-sub">${poeNeedPorts} mapped PoE drop${poeNeedPorts===1?'':'s'} (~${poeEstW} W)</span></div>
+    <div class="kpi"><span class="k-lab">Engineering Score</span><span class="k-val" style="color:${badN?'var(--bad)':warnN?'var(--may)':'var(--new)'}">${score}%</span><span class="k-sub">${badN} critical · ${warnN} warning${warnN===1?'':'s'}</span></div>
+  `;
+
+  elChk.innerHTML=checks.map(c=>`
+    <div class="chk-row ${c.sev}">
+      <span class="chk-ic">${c.sev==='bad'?'!':c.sev==='warn'?'▲':'✓'}</span>
+      <div class="chk-body"><b>${esc(c.title)}</b><p>${esc(c.desc)}</p></div>
+      ${c.id?`<button data-locate="${esc(c.id)}">Locate</button>`:''}
+    </div>
+  `).join('');
+
+  // Hardware BOM
+  const eqMap={};
+  placed.forEach(d=>{
+    const t=T[d.type],m=MT(d);
+    const k=d.type+'|'+d.status;
+    if(!eqMap[k])eqMap[k]={name:t.name,sku:t.sku||'—',status:STATUS[d.status]||d.status,u:H(d),w:wattsOf(d),qty:0};
+    eqMap[k].qty++;
+    if(m.how==='kit'&&m.kit){
+      const kk='kit:'+m.kit;
+      if(!eqMap[kk])eqMap[kk]={name:`Rackmount Kit (${t.name})`,sku:m.kit,status:'New',u:0,w:0,qty:0};
+      eqMap[kk].qty++;
+    }
+  });
+  const eqRows=Object.values(eqMap).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#audit-eq-n').textContent=`${eqRows.reduce((a,r)=>a+r.qty,0)} items`;
+  elEq.innerHTML=eqRows.length?`<table><thead><tr><th>Model</th><th>SKU</th><th>Status</th><th class="n">Qty</th><th class="n">U</th><th class="n">Max W</th></tr></thead><tbody>${eqRows.map(r=>`<tr><td>${esc(r.name)}</td><td style="color:var(--mute)">${esc(r.sku)}</td><td>${esc(r.status)}</td><td class="n">${r.qty}</td><td class="n">${r.u?r.u*r.qty+'U':'—'}</td><td class="n">${r.w?r.w*r.qty+' W':'—'}</td></tr>`).join('')}</tbody></table>`
+    :'<p class="note" style="margin:0">No hardware installed in racks yet.</p>';
+
+  // Patch Leads & Power Cords BOM
+  const cbRows=[];
+  const leadShop={};
+  (S.leads||[]).forEach(l=>{
+    const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6';
+    const len=q?(q.out?'External Run':fmtSize(q.size)):'Unplaced';
+    const k=med+'|'+len;
+    leadShop[k]=(leadShop[k]||0)+1;
+  });
+  Object.entries(leadShop).sort().forEach(([k,qty])=>{
+    const [med,len]=k.split('|');
+    cbRows.push({cat:'Data Patch',item:`${med} Patch Lead`,spec:len,qty});
+  });
+  const pShop=pwShop();
+  Object.entries(pShop).sort().forEach(([item,qty])=>{
+    cbRows.push({cat:'Power Cord',item,spec:'1.5 m – 2.0 m',qty});
+  });
+  $('#audit-cb-n').textContent=`${cbRows.reduce((a,r)=>a+r.qty,0)} cables`;
+  elCb.innerHTML=cbRows.length?`<table><thead><tr><th>Category</th><th>Cable Type</th><th>Length / Spec</th><th class="n">Qty</th></tr></thead><tbody>${cbRows.map(r=>`<tr><td>${esc(r.cat)}</td><td>${esc(r.item)}</td><td style="color:var(--mute)">${esc(r.spec)}</td><td class="n">${r.qty}</td></tr>`).join('')}</tbody></table>`
+    :'<p class="note" style="margin:0">No patch leads or power cords wired yet.</p>';
+}
+$('#audit-checks').addEventListener('click',e=>{
+  const b=e.target.closest('[data-locate]');if(!b)return;
+  const d=byId(b.dataset.locate);if(!d)return;
+  if(d.rack)setCur(d.rack);
+  location.hash='#rack';
+  select(d.id);
+});
+$('#b-audit-csv').onclick=()=>{
+  const rows=[['Section','Item','SKU / Spec','Status / Category','Qty','Total U','Total Max Watts']];
+  const eqMap={};
+  installed().forEach(d=>{
+    const t=T[d.type];const k=d.type+'|'+d.status;
+    if(!eqMap[k])eqMap[k]={name:t.name,sku:t.sku||'',status:STATUS[d.status]||d.status,u:H(d),w:wattsOf(d),qty:0};
+    eqMap[k].qty++;
+  });
+  Object.values(eqMap).forEach(r=>rows.push(['Hardware',r.name,r.sku,r.status,r.qty,r.u*r.qty,r.w*r.qty]));
+  const leadShop={};
+  (S.leads||[]).forEach(l=>{const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6',len=q?(q.out?'External Run':fmtSize(q.size)):'Unplaced',k=med+'|'+len;leadShop[k]=(leadShop[k]||0)+1});
+  Object.entries(leadShop).forEach(([k,qty])=>{const [med,len]=k.split('|');rows.push(['Patch Lead',med+' Patch Lead',len,'Data',qty,0,0])});
+  Object.entries(pwShop()).forEach(([item,qty])=>rows.push(['Power Cord',item,'IEC / Mains','Power',qty,0,0]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=planName().replace(/[^\w.-]+/g,'_')+'_BOM.csv';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  toast('Exported full BOM & cable schedule CSV');
+};
+
+/* ---- Dark Studio / Architect Light Theme Toggle ---- */
+{
+  const TK='pgi-rack-planner-uitheme';
+  const btn=$('#b-theme');
+  const applyTheme=mode=>{
+    const light=mode==='light';
+    if(light)document.documentElement.dataset.uiTheme='light';
+    else delete document.documentElement.dataset.uiTheme;
+    try{localStorage.setItem(TK,light?'light':'dark')}catch(e){}
+    if(btn){
+      btn.title=light?'Switch to Dark Studio theme':'Switch to Light Architect theme';
+      btn.innerHTML=light
+        ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+        :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>';
+    }
+    theme3=light?'light':'dark';
+    if(v3&&v3.setTheme)v3.setTheme(theme3);
+  };
+  let saved='dark';try{saved=localStorage.getItem(TK)||'dark'}catch(e){}
+  applyTheme(saved);
+  if(btn)btn.onclick=()=>applyTheme(document.documentElement.dataset.uiTheme==='light'?'dark':'light');
+}
+
+/* ---- Quick-Find Command Palette (Cmd+K / Ctrl+K) ---- */
+{
+  const dl=$('#cmdk'),inp=$('#cmdk-q'),listEl=$('#cmdk-list'),cntEl=$('#cmdk-n');
+  let items=[],active=0;
+  function buildItems(q){
+    const ql=q.trim().toLowerCase(),out=[];
+    const actions=[
+      {t:'Action',title:'Auto-wire A/B Power Redundancy',sub:'Connect PDUs to UPSs and balance dual PSUs',run:()=>autoWirePower()},
+      {t:'Action',title:'Toggle Visual Power Wiring Mode',sub:'Click inlets & PDU sockets directly on the rack',run:()=>togglePowerMode()},
+      {t:'Action',title:'Batch Patch Ports…',sub:'Connect a consecutive block of ports (Cat6 / 10G / OM4 / DAC)',run:()=>$('#b-bpatch').click()},
+      {t:'View',title:'Open 3D Studio View',sub:'Interactive 3D cabinet with doors, thermal & power cables',run:()=>{location.hash='#rack';vmode='3';try{localStorage.setItem(VK,'3')}catch(e){}renderRack()}},
+      {t:'View',title:'Open Rack Audit & BOM',sub:'Health score, thermal BTU, power load, CSV export',run:()=>{location.hash='#audit'}},
+      {t:'View',title:'Open Network Topology Diagram',sub:'Auto-generated logical network map',run:()=>{location.hash='#topology'}},
+      {t:'Template',title:'Load Showcase: Enterprise 42U Core Rack',sub:'Dual UPS, dual 16A PDUs, Dell PowerEdge, FortiGate HA',run:()=>openShowcaseTemplate('enterprise42')},
+      {t:'Template',title:'Load Showcase: 12U Edge Branch Cabinet',sub:'Aruba PoE+, FortiGate, Synology NAS, Smart-UPS 1500',run:()=>openShowcaseTemplate('branch12')},
+      {t:'Template',title:'Load Showcase: 10" Homelab Mini Rack',sub:'MikroTik RB5009, 12-port patch, fibre ONT, 10" PDU',run:()=>openShowcaseTemplate('homelab10')},
+      {t:'Theme',title:'Toggle Dark Studio / Light Architect Theme',sub:'Switch workspace lighting',run:()=>$('#b-theme').click()}
+    ];
+    actions.forEach(a=>{if(!ql||(a.title+' '+a.sub+' '+a.t).toLowerCase().includes(ql))out.push(a)});
+    // Placed units in current plan
+    S.devices.forEach(d=>{
+      const t=T[d.type];if(!t)return;
+      const txt=`${d.label} ${t.name} ${t.sku||''} ${d.u!=null?uName(d.u):'tray'}`.toLowerCase();
+      if(!ql||txt.includes(ql)){
+        out.push({t:'In Plan',title:d.label||t.name,sub:`${t.name} · ${d.u!=null?`${rackOf(d.rack).name} ${uName(d.u)}`:'Tray'}`,run:()=>{if(d.rack)setCur(d.rack);location.hash='#rack';select(d.id)}});
+      }
+    });
+    // Hardware catalog search (up to 20 matches)
+    let added=0;
+    for(const [k,t] of Object.entries(T)){
+      if(t.old)continue;
+      const hay=`${t.name} ${t.sku||''} ${t.fam||''} ${t.b} ${t.note||''}`.toLowerCase();
+      if(!ql&&!libFavs.has(k))continue;
+      if(ql&&!ql.split(/\s+/).every(w=>hay.includes(w)))continue;
+      out.push({t:'Add Kit',title:t.name,sub:`${t.h||1}U · ${t.w||19}"${t.watts?` · ${t.watts}W`:''}${t.poe?` · ${t.poe}W PoE`:''} — adds to rack`,run:()=>{
+        pushRecent(k);const rk=R(),m=pickMount(t,rk),h=m?m.h:t.h||1;let pu=null;
+        if(m&&!m.shelf){for(let u=rk.size-h+1;u>=1;u--)if(fits(rk.id,u,h,[],k,fitOf(m),'f')){pu=u;break}}
+        snap();const nd=newDev(k,pu!=null?rk.id:null,pu);if(pu!=null&&m&&(t.mounts||nd.fit))nd.fit=fitOf(m);
+        S.sel=nd.id;location.hash='#rack';render();toast(`Added ${t.name}${pu!=null?` at ${uName(pu)}`:' to the tray'}`);
+      }});
+      if(++added>=24)break;
+    }
+    return out;
+  }
+  function drawCmdk(){
+    items=buildItems(inp.value);
+    active=Math.max(0,Math.min(active,items.length-1));
+    listEl.innerHTML=items.length?items.map((it,i)=>`<button class="cmdk-row${i===active?' on':''}" data-ci="${i}"><span class="cmdk-tag">${esc(it.t)}</span><span class="cmdk-txt"><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span></button>`).join('')
+      :'<div class="lnone" style="padding:20px">No matching commands, units, or hardware models.</div>';
+    cntEl.textContent=`${items.length} result${items.length===1?'':'s'}`;
+  }
+  function openCmdk(){inp.value='';active=0;drawCmdk();if(!dl.open)dl.showModal();inp.focus()}
+  function runCmdk(i){const it=items[i];dl.close();if(it&&it.run)it.run()}
+  $('#b-cmdk').onclick=openCmdk;
+  $('#cmdk-x').onclick=()=>dl.close();
+  inp.addEventListener('input',()=>{active=0;drawCmdk()});
+  listEl.addEventListener('click',e=>{const b=e.target.closest('[data-ci]');if(b)runCmdk(+b.dataset.ci)});
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();active=Math.min(items.length-1,active+1);drawCmdk();const el=listEl.querySelector('.on');if(el)el.scrollIntoView({block:'nearest'})}
+    else if(e.key==='ArrowUp'){e.preventDefault();active=Math.max(0,active-1);drawCmdk();const el=listEl.querySelector('.on');if(el)el.scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();if(items[active])runCmdk(active)}
+  });
+  dl.addEventListener('click',e=>{if(e.target===dl)dl.close()});
+  document.addEventListener('keydown',e=>{
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(dl.open)dl.close();else openCmdk()}
+  });
+}
+
 /* ---- routing ---- */
 function route(){
-  const topo=location.hash==='#topology';
-  $('#v-rack').hidden=topo;$('#v-topo').hidden=!topo;
-  $('#t-rack').removeAttribute('aria-current');$('#t-topo').removeAttribute('aria-current');
-  (topo?$('#t-topo'):$('#t-rack')).setAttribute('aria-current','page');
+  const h=location.hash;
+  const topo=h==='#topology',audit=h==='#audit',rack=!topo&&!audit;
+  $('#v-rack').hidden=!rack;$('#v-topo').hidden=!topo;$('#v-audit').hidden=!audit;
+  $('#t-rack').removeAttribute('aria-current');$('#t-topo').removeAttribute('aria-current');$('#t-audit').removeAttribute('aria-current');
+  (topo?$('#t-topo'):audit?$('#t-audit'):$('#t-rack')).setAttribute('aria-current','page');
+  if(audit&&S)renderAudit();
+  if(rack&&S)setTimeout(drawLeads,20);
 }
 addEventListener('hashchange',route);route();
 // for the automated checks only: ?dbg in the address exposes a few internals
-if(/[?&]dbg\b/.test(location.search))window.RPdbg={get S(){return S},leadRoute,uName,lookOf,clashOf,select,fmtM,byId,anchors,createLead,setLeadMode};
+if(/[?&]dbg\b/.test(location.search))window.RPdbg={get S(){return S},leadRoute,uName,lookOf,clashOf,select,fmtM,byId,anchors,createLead,setLeadMode,autoWirePower,renderAudit};
 rebuildPT();paint();boot();
 }
 </script>
