@@ -255,6 +255,10 @@ It's a web app for planning an existing comms rack at PG International and fitti
   or a wall socket (`d.pwr`, one plug per socket, `d.psu` for supplies fitted). `leadNeed` names the lead and
   flags plugs that won't fit; the Power tab lists everything with loads and the leads to buy; the rear view draws
   the inlets; print has a Power plan. 53 models are `chk` (worth confirming against datasheets when convenient).
+- **Cable ends (2.8.2):** data and power cables end exactly on the drawn port, inlet or socket in 2D and 3D
+  (`bodyZ` matches the 3D body depth, also for unknown depths). UPS back sockets, patch panel rear jacks, battery
+  connectors and hard-wired glands are drawn in 3D. An unplugged UPS shows a loose supply lead; a battery pack is
+  cabled to its UPS automatically.
 - **Lead CSV (2.6.8):** Export leads writes the lead schedule as CSV with each end as unit label + port name;
   Import leads (`importLeads`) maps them back by label in the open plan, so plans whose unit ids differ can share
   leads. It enforces one lead per port, counts exact duplicates, lists skipped rows in `#limp-msg`, one undo step.

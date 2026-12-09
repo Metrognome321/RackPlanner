@@ -312,6 +312,15 @@ From behind (the Rear view), each unit's inlets are drawn on its back panel, gre
 shows what each one is plugged into. Your own equipment gets a **Power in** and **Power supplies** choice when
 you add it. Printing has a **Power plan** page: every inlet, what it plugs into, the lead, and the leads to order.
 
+Power cables are drawn in the Front, Rear and 3D views, from each inlet to the socket it plugs into. In 3D:
+- Each cable ends on the socket or inlet as drawn, including kit whose depth isn't known (drawn with dashed
+  edges at 60% of the rack's usable depth).
+- A UPS's sockets are drawn on its back panel, and a patch panel's rear jacks on its back.
+- A UPS that isn't plugged in yet still shows its supply lead, loose towards the rear of the cabinet. A
+  hard-wired UPS shows its supply cable leaving a gland on the back, for the electrician.
+- A battery pack (such as the APC SRT192RMBP) is cabled to its UPS: one of its own family in the same rack, or
+  else the nearest UPS. The Power tab says which UPS it plugs into.
+
 ## Printing
 
 Press **Print…** at the top of the page and pick what to print. Each part starts on a new A4 page;

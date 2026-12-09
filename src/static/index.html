@@ -1633,7 +1633,8 @@ function clash(r,ty,fc,b){return faceOf(b)===fc}
 // which way a unit's face (its ports) points: 'f' towards the front door, 'r' towards the rear. d.inw turns kit round to face into the rack.
 const lookOf=d=>{if(d.on&&!isFloor(d)){const s=byId(d.on);if(s)return lookOf(s)}const f=faceOf(d);return d.inw?(f==='r'?'f':'r'):f};
 // kit on the other rails in the same U that it runs into: a warning, not a block. null if fine (or a depth isn't known).
-function clashOf(d){const r=d.u!=null&&rackOf(d.rack);if(!r||d.on&&!isFloor(d)||d.inw)return null;// kit turned to face in sits outside its railsconst da=depOf(d.type);if(!da)return null;
+function clashOf(d){const r=d.u!=null&&rackOf(d.rack);if(!r||d.on&&!isFloor(d)||d.inw)return null;// kit turned to face in sits outside its rails
+  const da=depOf(d.type);if(!da)return null;
   const b=S.devices.find(x=>x!==d&&x.rack===d.rack&&x.u!=null&&!(x.on&&!isFloor(x))&&faceOf(x)!==faceOf(d)&&!x.inw&&depOf(x.type)&&ovl(x.u,H(x),d.u,H(d))&&!share(r,da,depOf(x.type)));
   return b?{by:b,msg:`${b.label} on the ${faceOf(b)==='r'?'rear':'front'} rails is ${depOf(b.type)} mm deep and this is ${da} mm: together they need ${da+depOf(b.type)+GAPZ} mm, and ${r.name} has about ${useOf(r)} mm`}:null}
 /* ---- shelves: desktop kit sits on a shelf unit (d.on = the shelf, d.x = mm from the shelf's left edge) ---- */
@@ -2154,8 +2155,9 @@ function sideHTML(r){
 /* ---- lead routes, in 3D. Every point is in its rack's mm: x across the front frame from the left rail, y up from the
    bottom of U1, z back from the front rails (0 at the front faces, useOf(r) at the rear faces). ---- */
 function endPt(e){if(!e||isExtEnd(e))return null;const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;
-  const f=faceOf(d),L=lookOf(d),x0=ox(d,r),fw=frame(d).fw,use=useOf(r),zf=f==='r'?use:0,dep=depOf(d.type)||(T[d.type].draw==='patch'?120:250);
-  const dir=g.back?(L==='r'?'f':'r'):L,z=g.back?zf+(L==='r'?-dep:dep):zf,zc=z+(dir==='r'?STUB:-STUB);
+  const f=faceOf(d),L=lookOf(d),x0=ox(d,r),fw=frame(d).fw,use=useOf(r),zf=f==='r'?use:0;
+  // a back-panel port is on the back of the body as 3D draws it (bodyZ), so the lead ends on the drawn jack
+  const dir=g.back?(L==='r'?'f':'r'):L,z=g.back?bodyZ(d).back:zf,zc=z+(dir==='r'?STUB:-STUB);
   return {d,r,g,f,lk:dir,sd:f+L+(g.back?'b':''),zone:zc<0?'F':zc>use?'B':'I',p:e.p,ri:S.racks.indexOf(r),x:L==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z,zc,port:1}}
 // Synthetic external termination point on the opposite side of a brush pass-through (or top-rear cabinet entry)
 function extEndPt(e,other,via,anc){
@@ -2380,35 +2382,39 @@ const PWRK='pgi-rack-planner-showpwr';
 let showPower=true,powerMode=null;
 try{showPower=localStorage.getItem(PWRK)!=='0'}catch(e){}
 const MEDIA_N={cat6:'Cat6',cat6a:'Cat6a 10G',fibre:'OM4 Fibre',dac:'SFP+ DAC'};
-function inletPt(d,k){
-  const r=rackOf(d.rack);if(!r||d.u==null)return null;
-  const ins=inletsOf(d),j=ins.findIndex(x=>x.k===k);if(j<0)return null;
-  const f=frame(d),fw=f.fw,hm=f.hm,w=Math.min(26,fw*0.08),gap=5;
-  const lx=8+j*(w+gap)+w/2; // left-aligned when viewed from behind -> fw - lx in front-frame x
-  const look=lookOf(d),x0=ox(d,r),x=look==='r'?x0+lx:x0+fw-lx;
-  const y=baseY(d)+hm*0.44;
-  const use=useOf(r),fc=faceOf(d),dep=Math.min(use-16,tdep(T[d.type])||260);
-  const z=fc==='r'?use-dep:dep;
-  const side=look==='r'?'f':'r'; // back of unit faces opposite to look
-  return {d,r,x,y,z,side,dir:side==='r'?1:-1};
-}
+// A unit's body in depth as the 3D view draws it (z back from the front rails): the planes of its face and back
+// panel. An unknown depth counts as 60% of the rack's usable depth, as in 3D, so cables end on the drawn panel.
+function bodyZ(d){const r=rackOf(d.rack),use=useOf(r),dd=tdep(T[d.type])||use*.6,rear=faceOf(d)==='r',lookR=lookOf(d)==='r',sh=!!d.on&&!isFloor(d),inw=!sh&&lookR!==rear;
+  const z0=sh?(rear?use-3-dd:3):inw?(rear?use:-dd):rear?use-dd:0;return {z0,z1:z0+dd,back:lookR?z0:z0+dd,face:lookR?z0+dd:z0}}
+// A point on d's back panel, lx mm from its left edge as seen from behind: {x, y, z} in rack mm, and the way it faces.
+function backPt(d,lx,ly){const r=rackOf(d.rack);if(!r||d.u==null)return null;const fw=frame(d).fw,x0=ox(d,r),look=lookOf(d),side=look==='r'?'f':'r';
+  return {d,r,x:look==='r'?x0+lx:x0+fw-lx,y:baseY(d)+ly,z:bodyZ(d).back,side,dir:side==='r'?1:-1}}
+// A point on d's face, fx mm from its left edge as seen from the front.
+function facePt(d,fx,fy){const r=rackOf(d.rack);if(!r||d.u==null)return null;const fw=frame(d).fw,x0=ox(d,r),look=lookOf(d);
+  return {d,r,x:look==='r'?x0+fw-fx:x0+fx,y:baseY(d)+fy,z:bodyZ(d).face,side:look,dir:look==='r'?1:-1}}
+// Where inlet j sits on the back panel (as the rear view's pinHTML draws it): {lx, ly, w, h} from the bottom left seen from behind
+function inletBox(d,j){const f=frame(d),w=Math.min(26,f.fw*.08),h=Math.min(f.hm*.56,26);return {lx:8+j*(w+5)+w/2,ly:f.hm*.22+h/2,w,h}}
+function inletPt(d,k){const ins=inletsOf(d),j=ins.findIndex(x=>x.k===k);if(j<0)return null;const b=inletBox(d,j);return backPt(d,b.lx,b.ly)}
+// A battery pack (an external battery for a UPS): it has no mains inlet, a battery cable runs to its UPS
+const isBatt=t=>!!t&&t.cat==='ups'&&(/battery/i.test(t.name||'')||!!(t.pw&&/battery pack/i.test(t.pw.a||'')));
+// the battery connector on the back of a UPS or a battery pack, seen from behind: right-hand end, clear of the inlets and sockets
+const battBox=d=>{const f=frame(d);return {lx:f.fw-34,ly:f.hm*.5,w:30,h:Math.min(20,f.hm*.5)}};
+// the UPS a battery pack plugs into: one of its family in the same rack, else the nearest UPS
+function battUps(b){const t=T[b.type],c=S.devices.filter(d=>d.rack===b.rack&&d.u!=null&&d.status!=='remove'&&T[d.type].cat==='ups'&&!isBatt(T[d.type]));
+  c.sort((x,y)=>((T[y.type].fam===t.fam)-(T[x.type].fam===t.fam))||Math.abs(x.u-b.u)-Math.abs(y.u-b.u));return c[0]||null}
+// a UPS's sockets on its back panel, as the rear view draws its backFace: {lx, ly, w, h, t} seen from behind
+function upsSockBox(s,p){const bf=T[s.type].backFace;if(!bf)return null;const e=bf.els.filter(e=>e.k==='outlet')[p];if(!e)return null;
+  const f=frame(s),kx=f.fw/bf.fw;return {lx:(e.x+e.w/2)*kx,ly:f.hm*.02+e.y+e.h/2,w:e.w*kx,h:e.h,t:e.t}}
 function socketPt(s,p){
-  const r=rackOf(s.rack);if(!r||s.u==null)return null;
   const t=T[s.type],ks=socketsOf(s);if(!ks.length||p<0||p>=ks.length)return null;
-  const f=frame(s),fw=f.fw,hm=f.hm,n=ks.length,use=useOf(r),fc=faceOf(s),look=lookOf(s),x0=ox(s,r);
-  if(t.draw==='pdu'){
-    const sx=fw*0.20+(p+0.5)*(fw*0.76/Math.max(1,n));
-    const x=look==='r'?x0+fw-sx:x0+sx,y=baseY(s)+hm*0.5;
-    const z=fc==='r'?use:0;
-    return {d:s,r,x,y,z,side:look,dir:look==='r'?1:-1};
-  }
-  // UPS or USP-RPS sockets are on the back panel
-  const xStart=fw*0.36,span=fw*0.58,step=span/Math.max(1,n),lx=xStart+(p+0.5)*step;
-  const x=look==='r'?x0+lx:x0+fw-lx,y=baseY(s)+hm*0.48;
-  const dep=Math.min(use-16,tdep(t)||340),z=fc==='r'?use-dep:dep;
-  const side=look==='r'?'f':'r';
-  return {d:s,r,x,y,z,side,dir:side==='r'?1:-1};
-}
+  const f=frame(s),fw=f.fw,hm=f.hm,n=ks.length;
+  if(t.draw==='pdu'){// on its face, where the face draws the socket
+    const e=t.face&&t.face.els.filter(e=>e.k==='outlet'||(e.k==='power'&&e.shape==='dc'))[p];
+    if(e){const b=faceBox(s);return facePt(s,b.x0+(e.x+e.w/2)*b.s,b.y0+(e.y+e.h/2)*b.s)}
+    return facePt(s,fw*0.20+(p+0.5)*(fw*0.76/Math.max(1,n)),hm*0.5)}
+  const b=upsSockBox(s,p);if(b)return backPt(s,b.lx,b.ly);
+  // a USP-RPS's outputs (or a UPS without a drawn back): spread along the back panel
+  return backPt(s,fw*0.36+(p+0.5)*(fw*0.58/Math.max(1,n)),hm*0.48)}
 function pwrColor(d,k,sid){
   if(k==='r')return '#a855f7';
   if(sid==='wall')return '#94a3b8';
@@ -2423,18 +2429,26 @@ function powerLeadsOf(rid){
   const r=rackOf(rid);if(!r)return [];
   const out=[],use=useOf(r),rw=RW(r),sx=SIDEX(r);
   let laneL=0,laneR=0;
+  // out of the back of the unit, down the nearer side channel and out at the bottom rear of the cabinet
+  const loose=(A,id,color,kind)=>{const right=A.x>rw/2,chX=(right?sx.R:sx.L)+(right?laneR++:-laneL++)*3;
+    const zCh=use-28,za=A.side==='r'?Math.min(use-12,A.z+22):Math.max(-22,A.z-22);
+    out.push({id,rack:rid,color,kind,pts:[[A.x,A.y,A.z],[A.x,A.y,za],[chX,A.y,zCh],[chX,18,zCh],[chX,18,use+24]],A,B:null,fromSide:A.side,toSide:'r'})};
   for(const d of S.devices){
-    if(d.rack!==rid||d.u==null||d.status==='remove'||!d.pwr)continue;
-    for(const [k,v] of Object.entries(d.pwr)){
+    if(d.rack!==rid||d.u==null||d.status==='remove')continue;
+    const p=pwOf(d),t=T[d.type];
+    // hard-wired kit: its supply cable leaves the back for the electrician's isolator
+    if(p&&p.t==='hw'){const b=inletBox(d,0),A=backPt(d,b.lx,b.ly);if(A)loose(A,`pw:${d.id}:hw`,'#64748b','hw');continue}
+    // a battery pack: its battery cable to the UPS
+    if(isBatt(t)){const u=battUps(d);if(!u)continue;const ba=battBox(d),bb=battBox(u),A=backPt(d,ba.lx,ba.ly),B=backPt(u,bb.lx,bb.ly);if(!A||!B)continue;
+      const za=A.z+A.dir*26,zb=B.z+B.dir*26;
+      out.push({id:`pw:${d.id}:batt`,rack:rid,color:'#1f2937',kind:'batt',pts:[[A.x,A.y,A.z],[A.x,A.y,za],[B.x,B.y,zb],[B.x,B.y,B.z]],A,B,fromSide:A.side,toSide:B.side});continue}
+    const pwr=d.pwr||{};
+    // a UPS not plugged in yet still has its supply lead: shown loose towards the rear of the cabinet
+    if(t.cat==='ups')for(const i of inletsOf(d))if(!i.opt&&!pwr[i.k]){const A=inletPt(d,i.k);if(A)loose(A,`pw:${d.id}:${i.k}`,'#64748b','loose')}
+    for(const [k,v] of Object.entries(pwr)){
       const A=inletPt(d,k);if(!A)continue;
       const color=pwrColor(d,k,v.d);
-      if(v.d==='wall'){
-        const right=A.x>rw/2,chX=(right?sx.R:sx.L)+(right?laneR++:-laneL++)*3;
-        const zCh=use-28,za=Math.min(use-12,A.z+22);
-        const pts=[[A.x,A.y,A.z],[A.x,A.y,za],[chX,A.y,zCh],[chX,18,zCh],[chX,18,use+24]];
-        out.push({id:`pw:${d.id}:${k}`,rack:rid,color,kind:'wall',pts,A,B:null,fromSide:A.side,toSide:'r'});
-        continue;
-      }
+      if(v.d==='wall'){loose(A,`pw:${d.id}:${k}`,color,'wall');continue}
       const s=byId(v.d);if(!s||s.rack!==rid||s.u==null)continue;
       const B=socketPt(s,v.p);if(!B)continue;
       const isB=+k===1||color==='#38bdf8';
@@ -2786,8 +2800,14 @@ function snap3d(){
       const bd=bodyOf(d);
       const ins=inletsOf(d).map(i=>{const pt=inletPt(d,i.k);return pt?{x:pt.x,y:pt.y,k:i.k}:null}).filter(Boolean);
       const usedSocks=t.draw==='pdu'?socketsOf(d).filter(k=>pwAt(d.id,k.p)).map(k=>k.p):[];
+      // its back panel, where 3D draws it: rear jacks and back ports, a UPS's sockets, the battery connector, a hard-wired gland
+      const jacks=[],bk=(b,k,used)=>{const p=backPt(d,b.lx,b.ly);if(p)jacks.push({x:p.x,y:p.y,w:b.w,h:b.h,k,used:!!used})};
+      if(!m.shelf){for(const p of backPorts(d)){const g=portGeo(d,p);if(g)bk({lx:f.fw-(g.x+g.w/2),ly:(g.y0+g.y1)/2,w:g.w,h:g.y1-g.y0},g.sfp?'sfp':'rj',leadAt(d.id,p))}
+        if(t.backFace)socketsOf(d).forEach(k=>{const b=upsSockBox(d,k.p);if(b)bk(b,k.kind,pwAt(d.id,k.p))});
+        if(isBatt(t)||t.cat==='ups'&&S.devices.some(b=>b.rack===d.rack&&b.u!=null&&b.status!=='remove'&&isBatt(T[b.type])&&battUps(b)===d))bk(battBox(d),'batt',1);
+        if(pwOf(d)&&pwOf(d).t==='hw')bk(inletBox(d,0),'gland',1)}
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
-        watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,
+        watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,jacks,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),labs:patchLabs(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
@@ -3021,7 +3041,7 @@ function prunePwr(){const dv=new Map(S.devices.map(d=>[d.id,d])),uk=new Set((S.u
     for(const k of Object.keys(d.pwr)){const v=d.pwr[k],s=dv.get(v.d);if(!ok.has(k)||v.d!=='wall'&&!uk.has(v.d)&&!(s&&socketsOf(s).some(q=>q.p===v.p)))delete d.pwr[k]}
     if(!Object.keys(d.pwr).length)delete d.pwr}}
 // every unit that takes power, in rack order, then the tray
-function pwUnits(){return S.devices.filter(d=>d.status!=='remove'&&(inletsOf(d).length||pwOf(d)&&pwOf(d).t!=='none')).sort((a,b)=>(a.u==null)-(b.u==null)||byRackPos(a,b))}
+function pwUnits(){return S.devices.filter(d=>d.status!=='remove'&&(inletsOf(d).length||pwOf(d)&&pwOf(d).t!=='none'||isBatt(T[d.type]))).sort((a,b)=>(a.u==null)-(b.u==null)||byRackPos(a,b))}
 // the leads to buy, by kind: {txt: count}
 function pwShop(){const shop={};for(const d of pwUnits())for(const i of inletsOf(d)){const ln=plugNote(d,i);if(ln&&!ln.bad&&/ lead/.test(ln.txt)&&!/adapter needs/.test(ln.txt)){const k=ln.txt.replace(/[:(].*$/,'').trim();shop[k]=(shop[k]||0)+1}}return shop}
 function renderPower(){const el=$('#pwlist');if(!el)return;prunePwr();const us=pwUnits();let open=0;const spof=[];
@@ -3031,7 +3051,7 @@ function renderPower(){const el=$('#pwlist');if(!el)return;prunePwr();const us=p
     const head=`<div class="pwh"><b>${esc(d.label||t.name)}</b> <small>${esc(t.name)}${d.u==null?' · in the tray':''}</small></div><div class="pwi">${esc(p?PIN[p.t].n+((p.n||1)>1?` × ${p.n}`:'')+(p.alt?', or '+PIN[p.alt].n.toLowerCase():''):'')}${t.watts?` · up to ${t.watts} W`:''}${p&&p.chk?' · <span class="warn">check the datasheet</span>':''}</div>`;
     const lines=ins.map(i=>{const ln=plugNote(d,i),plugged=(d.pwr||{})[i.k];if(!plugged&&!i.opt)open++;
       return `<div class="pwr"><span class="pwk">${esc(inletName(d,i))}${i.opt?' <small>(optional)</small>':''}</span>${sockSel(d,i)}${ln&&ln.txt?`<span class="note${ln.bad||ln.warn?' warn':''}">${esc(ln.txt)}</span>`:''}</div>`}).join('');
-    return `<div class="pwu${S.sel===d.id?' sel':''}" data-pwu="${esc(d.id)}">${head}${lines||(p&&p.t==='poe'?'<div class="note">Powered from a PoE switch port or injector: no socket needed.</div>':p&&p.t==='hw'?'<div class="note">Hard-wired: an electrician connects it.</div>':'')}</div>`}).join('');
+    return `<div class="pwu${S.sel===d.id?' sel':''}" data-pwu="${esc(d.id)}">${head}${lines||(p&&p.t==='poe'?'<div class="note">Powered from a PoE switch port or injector: no socket needed.</div>':p&&p.t==='hw'?'<div class="note">Hard-wired: an electrician connects it.</div>':isBatt(t)?(u=>`<div class="note${u?'':' warn'}">${u?`Its battery cable plugs into ${esc(u.label||T[u.type].name)} (the cable comes with the pack).`:'No UPS in this rack for its battery cable.'}</div>`)(d.u!=null&&battUps(d)):'')}</div>`}).join('');
   badge('#bd-power',open);
   el.innerHTML=us.length?rows:'<p class="note" style="margin:0">No powered kit in the plan yet.</p>';
   const srcs=S.devices.filter(d=>isSource(d)&&d.status!=='remove'),shop=pwShop(),ks=Object.keys(shop).sort();
@@ -5006,7 +5026,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 // for the automated checks only: ?dbg in the address exposes a few internals
-if(/[?&]dbg\b/.test(location.search))window.RPdbg={get S(){return S},leadRoute,uName,lookOf,clashOf,select,fmtM,byId,anchors,createLead,setLeadMode,autoWirePower,renderAudit};
+if(/[?&]dbg\b/.test(location.search))window.RPdbg={get S(){return S},get v3(){return v3},leadRoute,uName,lookOf,clashOf,select,fmtM,byId,anchors,createLead,setLeadMode,autoWirePower,renderAudit};
 rebuildPT();paint();boot();
 }
 </script>

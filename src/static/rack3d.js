@@ -567,6 +567,11 @@ export function mount(el, bridge, opts = {}) {
     plugBoot: std(0x14171c, 0.12, 0.58),
     inletSocket: std(0x0b0e12, 0.25, 0.75),
     inletPin: std(0xd8b85c, 0.85, 0.25),
+    jack: std(0xd9dad6, 0.1, 0.6),
+    jackUsed: std(0x38bdf8, 0.1, 0.5),
+    sockUk: std(0xe7e6e1, 0.05, 0.55),
+    battPlug: std(0x5b6270, 0.3, 0.55),
+    battRing: std(0xc0262d, 0.1, 0.5),
     deep: basic(STATUS.remove, { transparent: true, opacity: 0.6, depthWrite: false }),
     glow: basic(CYAN, { transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }),
     cur: line(CYAN, 0.75),
@@ -875,6 +880,33 @@ export function mount(el, bridge, opts = {}) {
       }
     }
 
+    // The back panel's other parts, where the snapshot says the cables end: rear jacks and back ports, a UPS's
+    // sockets, the battery connector of a UPS or battery pack, and the gland a hard-wired supply comes out of.
+    if (u.jacks && u.jacks.length && !shelf) {
+      const bz = lookR ? z0 : z1, dir = lookR ? -1 : 1;
+      const zz = (a, b) => dir > 0 ? [bz + a, bz + b] : [bz - b, bz - a];
+      const add = (mat, x0j, x1j, y0j, y1j, a, b) => ug.add(boxMesh(mat, [x0j, x1j, y0j, y1j, ...zz(a, b)]));
+      for (const j of u.jacks) {
+        const hw = j.w / 2, hh = j.h / 2, X0 = j.x - hw, X1 = j.x + hw, Y0 = j.y - hh, Y1 = j.y + hh;
+        if (j.k === 'rj' || j.k === 'sfp') {
+          add(j.used ? M.jackUsed : M.jack, X0, X1, Y0, Y1, 0, 1.2);
+          add(M.inletSocket, X0 + j.w * 0.16, X1 - j.w * 0.16, Y0 + j.h * 0.22, Y1 - j.h * 0.22, 1.2, 1.5);
+        } else if (j.k === 'uk') {                        // BS 1363: white socket, earth slot above live and neutral
+          add(M.sockUk, X0, X1, Y0, Y1, 0, 2);
+          add(M.inletSocket, j.x - 1.2, j.x + 1.2, j.y + hh * 0.2, j.y + hh * 0.62, 2, 2.3);
+          for (const sx of [-0.3, 0.3]) add(M.inletSocket, j.x + j.w * sx - 2.2, j.x + j.w * sx + 2.2, j.y - hh * 0.45, j.y - hh * 0.3, 2, 2.3);
+        } else if (j.k === 'c13' || j.k === 'c19') {      // IEC socket: black, three contacts
+          add(M.inletSocket, X0, X1, Y0, Y1, 0, 3);
+          for (const px of [-0.25, 0, 0.25]) add(M.inletPin, j.x + j.w * px - 0.9, j.x + j.w * px + 0.9, j.y - 2.5, j.y + 2.5, 3, 3.3);
+        } else if (j.k === 'batt') {                      // battery connector: grey housing in a red surround
+          add(M.battRing, X0 - 2, X1 + 2, Y0 - 2, Y1 + 2, 0, 1.5);
+          add(M.battPlug, X0, X1, Y0, Y1, 1.5, 6);
+        } else if (j.k === 'gland') {                     // cable gland for a hard-wired supply
+          add(M.battPlug, j.x - 7, j.x + 7, j.y - 7, j.y + 7, 0, 5);
+        }
+      }
+    }
+
     // Faceplate texture
     const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
       (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
@@ -1091,14 +1123,20 @@ export function mount(el, bridge, opts = {}) {
       if (!pwrMats.has(col)) pwrMats.set(col, bm(std(col, 0.1, 0.56)));
       e.powerLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 4.8, 9, false), pwrMats.get(col)));
 
-      // Moulded IEC/UK plug boots at both endpoints
-      for (const ep of [pts[0], pts[pts.length - 1]]) {
+      // Moulded IEC/UK plug boots at both endpoints, seated against the socket and running back along the cable
+      // (a hard-wired supply's free end has no plug)
+      const n = pts.length;
+      for (const [ep, nx] of [[pts[0], pts[1]], [pts[n - 1], pts[n - 2]]]) {
+        if (pl.kind === 'hw' && ep === pts[n - 1]) continue;
+        const along = nx.clone().sub(ep);
+        const off = Math.min(12, along.length() / 2);
+        const at = ep.clone().addScaledVector(along.normalize(), off);
         const boot = new THREE.Mesh(BOX, M.plugBoot);
-        boot.position.copy(ep);
+        boot.position.copy(at);
         boot.scale.set(16, 13, 24);
         e.powerLeads.add(boot);
         const collar = new THREE.Mesh(BOX, pwrMats.get(col));
-        collar.position.copy(ep);
+        collar.position.copy(at);
         collar.scale.set(11, 10, 29);
         e.powerLeads.add(collar);
       }
