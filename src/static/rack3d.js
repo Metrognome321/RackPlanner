@@ -261,11 +261,16 @@ function paintFace(u, w, h) {
   const dot = (col, x, y, r) => { g.fillStyle = col; g.beginPath(); g.arc(x * s, H - y * s, r * s, 0, Math.PI * 2); g.fill(); };
   const d = u.draw;
 
-  const gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, '#32353b'); gr.addColorStop(1, '#1a1c20');
-  g.fillStyle = gr; g.fillRect(0, 0, c.width, H);
-  rect('rgba(255,255,255,.12)', 0, h - 0.7, w, 0.7);
-  rect('rgba(0,0,0,.6)', 0, 0, w, 0.7);
+  const FS0 = typeof window !== 'undefined' && window.RACK_FACES && u.faceId && window.RACK_FACES[u.faceId];
+  if (FS0 && FS0.shape === 'cylinder') {
+    g.clearRect(0, 0, c.width, H);
+  } else {
+    const gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#32353b'); gr.addColorStop(1, '#1a1c20');
+    g.fillStyle = gr; g.fillRect(0, 0, c.width, H);
+    rect('rgba(255,255,255,.12)', 0, h - 0.7, w, 0.7);
+    rect('rgba(0,0,0,.6)', 0, 0, w, 0.7);
+  }
 
   const ports = (u.ports && u.ports.length) ? u.ports : defaultPorts(d, w, h);
   const FS = typeof window !== 'undefined' && window.RACK_FACES && window.RACK_FACE && u.faceId && window.RACK_FACES[u.faceId];
@@ -547,7 +552,11 @@ export function mount(el, bridge, opts = {}) {
   const BOX = new THREE.BoxGeometry(1, 1, 1);
   const PLANE = new THREE.PlaneGeometry(1, 1);
   const CONE = new THREE.ConeGeometry(1, 1, 10);
-  const shared = new Set([BOX, PLANE, CONE]);
+  const CYL = new THREE.CylinderGeometry(1, 1, 1, 40);
+  const CYL_CAP = new THREE.CylinderGeometry(0.86, 1, 1, 40);
+  const CYL_RING = new THREE.TorusGeometry(1, 0.028, 12, 48);
+  const CYL_ARC = new THREE.CylinderGeometry(1, 1, 1, 36, 1, true, -Math.PI * 0.44, Math.PI * 0.88);
+  const shared = new Set([BOX, PLANE, CONE, CYL, CYL_CAP, CYL_RING, CYL_ARC]);
 
   const std = (color, metalness, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
   const phys = (color, metalness, roughness, extra = {}) => new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra });
@@ -578,6 +587,7 @@ export function mount(el, bridge, opts = {}) {
     battRing: std(0xc0262d, 0.1, 0.5),
     deep: basic(STATUS.remove, { transparent: true, opacity: 0.6, depthWrite: false }),
     glow: basic(CYAN, { transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }),
+    ledCyan: basic(0x5ee4ff, { toneMapped: false }),
     cur: line(CYAN, 0.75),
     airflowCold: basic(0x38bdf8, { transparent: true, opacity: 0.72 }),
     airflowHot: basic(0xf97316, { transparent: true, opacity: 0.78 }),
@@ -835,11 +845,34 @@ export function mount(el, bridge, opts = {}) {
 
     const parts = [];
     const FS = typeof window !== 'undefined' && window.RACK_FACES && u.faceId && window.RACK_FACES[u.faceId];
-    const rel = shelf ? null : reliefOf(u, w, fh);
+    const isCyl = !shelf && FS && FS.shape === 'cylinder';
+    const rel = (shelf || isCyl) ? null : reliefOf(u, w, fh);
     const bodyMat = !known ? M.bodyUnknown : (FS && FIN[FS.finish]) || M.body;
     const fz = lookR ? z1 : z0;
     const toXr = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
-    if (shelf) {
+    if (isCyl) {
+      // True 3D round cylindrical tower (UniFi Dream Router 7 / UDR / UDR 5G Max)
+      const rad = Math.min(w, dd) / 2;
+      const cx3 = x + w / 2, cz3 = -(z0 + z1) / 2;
+      const footH = Math.min(4.5, h * 0.03), capH = Math.min(6, h * 0.045), bodyH = Math.max(10, h - footH - capH);
+      const foot = new THREE.Mesh(CYL, M.plastic);
+      foot.scale.set(rad * 0.90, footH, rad * 0.90);
+      foot.position.set(cx3, y + footH / 2, cz3);
+      ug.add(foot);
+      const cyl = new THREE.Mesh(CYL, bodyMat);
+      cyl.scale.set(rad, bodyH, rad);
+      cyl.position.set(cx3, y + footH + bodyH / 2, cz3);
+      cyl.userData.unitId = u.id; ug.add(cyl); picks.push(cyl);
+      const cap = new THREE.Mesh(CYL_CAP, bodyMat);
+      cap.scale.set(rad, capH, rad);
+      cap.position.set(cx3, y + footH + bodyH + capH / 2, cz3);
+      cap.userData.unitId = u.id; ug.add(cap); picks.push(cap);
+      const halo = new THREE.Mesh(CYL_RING, M.ledCyan);
+      halo.rotation.x = Math.PI / 2;
+      halo.scale.set(rad * 0.995, rad * 0.995, rad * 0.995);
+      halo.position.set(cx3, y + footH + bodyH - 0.6, cz3);
+      ug.add(halo);
+    } else if (shelf) {
       const t = SHELF_T, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
       parts.push([x, x + w, y, y + t, z0, z1], [x, x + w, y, y + fh, zl, zl + t], [x, x + w, y, y + fh * 0.6, zb, zb + t],
         [x, x + t, y, y + 8, z0, z1], [x + w - t, x + w, y, y + 8, z0, z1]);
@@ -951,22 +984,41 @@ export function mount(el, bridge, opts = {}) {
       addRel(rel.knobs, R.knob);
     }
 
-    const face = new THREE.Mesh(PLANE, fm);
-    face.position.set(x + w / 2, yf + fh / 2, lookR ? -(z1 + 0.4) : -(z0 - 0.4));
-    face.scale.set(w, fh, 1);
-    if (lookR) face.rotation.y = Math.PI;
-    face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
-    ug.add(face); picks.push(face);
+    if (isCyl) {
+      const rad = Math.min(w, dd) / 2;
+      const cx3 = x + w / 2, cz3 = -(z0 + z1) / 2;
+      fm.transparent = true;
+      fm.alphaTest = 0.08;
+      const face = new THREE.Mesh(CYL_ARC, fm);
+      face.scale.set(rad + 0.55, fh, rad + 0.55);
+      face.position.set(cx3, yf + fh / 2, cz3);
+      if (lookR) face.rotation.y = Math.PI;
+      face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
+      ug.add(face); picks.push(face);
+      if (sel) {
+        const sg = new THREE.Mesh(CYL, M.glow);
+        sg.scale.set(rad + 3.2, h + 3, rad + 3.2);
+        sg.position.set(cx3, yf + h / 2, cz3);
+        ug.add(sg);
+      }
+    } else {
+      const face = new THREE.Mesh(PLANE, fm);
+      face.position.set(x + w / 2, yf + fh / 2, lookR ? -(z1 + 0.4) : -(z0 - 0.4));
+      face.scale.set(w, fh, 1);
+      if (lookR) face.rotation.y = Math.PI;
+      face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
+      ug.add(face); picks.push(face);
 
-    const eh = shelf ? fh : h;
-    const tmp = new THREE.BoxGeometry(w, eh, dd);
-    const em = sel ? M.edge.sel : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
-    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(tmp), em);
-    tmp.dispose();
-    lines.position.set(x + w / 2, yf + eh / 2, -(z0 + z1) / 2);
-    if (lines.material.isLineDashedMaterial) lines.computeLineDistances();
-    ug.add(lines);
-    if (sel) ug.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
+      const eh = shelf ? fh : h;
+      const tmp = new THREE.BoxGeometry(w, eh, dd);
+      const em = sel ? M.edge.sel : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
+      const lines = new THREE.LineSegments(new THREE.EdgesGeometry(tmp), em);
+      tmp.dispose();
+      lines.position.set(x + w / 2, yf + eh / 2, -(z0 + z1) / 2);
+      if (lines.material.isLineDashedMaterial) lines.computeLineDistances();
+      ug.add(lines);
+      if (sel) ug.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
+    }
     if (u.deep) {
       const zb = lookR ? z0 : z1;
       ug.add(boxMesh(M.deep, [x - 1, x + w + 1, yf - 1, yf + eh + 1, zb - 1.5, zb + 1.5]));

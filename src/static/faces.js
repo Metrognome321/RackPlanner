@@ -157,10 +157,10 @@ window.RACK_FACES={
 (function () {
   'use strict';
   var FIN = {
-    silver: {g: ['#d3d7dc', '#b8bec5', '#9aa1a9'], edge: '#5d636b', hi: 'rgba(255,255,255,.55)', ink: '#3a4048', brush: 'rgba(255,255,255,.10)', brush2: 'rgba(40,46,54,.07)'},
+    silver: {g: ['#dde1e6', '#c5cbd3', '#a6aeb8'], edge: '#5a616a', hi: 'rgba(255,255,255,.72)', ink: '#323840', brush: 'rgba(255,255,255,.12)', brush2: 'rgba(36,42,50,.06)'},
     silverlight: {g: ['#eaedf0', '#d8dde2', '#c2c8cf'], edge: '#8b929a', hi: 'rgba(255,255,255,.85)', ink: '#464d55', brush: 'rgba(255,255,255,.14)', brush2: 'rgba(40,46,54,.04)'},
     meraki: {g: ['#e6e9ec', '#d5dae0', '#bfc6ce'], edge: '#7a828b', hi: 'rgba(255,255,255,.75)', ink: '#333a42', brush: 'rgba(255,255,255,.12)', brush2: 'rgba(40,46,54,.05)'},
-    white: {g: ['#f2f3f4', '#e2e4e7', '#c9cdd2'], edge: '#8c9299', hi: 'rgba(255,255,255,.8)', ink: '#5a6068', brush: null},
+    white: {g: ['#f9fafb', '#eceef1', '#d6dbe1'], edge: '#8c939c', hi: 'rgba(255,255,255,.92)', ink: '#4e555e', brush: null},
     black: {g: ['#33373c', '#24272b', '#17191c'], edge: '#0b0c0e', hi: 'rgba(255,255,255,.12)', ink: '#aeb5bd', brush: 'rgba(255,255,255,.035)', brush2: null},
     charcoal: {g: ['#2b2f35', '#1d2025', '#121418'], edge: '#090a0c', hi: 'rgba(255,255,255,.10)', ink: '#b8c0c9', brush: 'rgba(255,255,255,.028)', brush2: null},
     slate: {g: ['#47505a', '#373f48', '#293038'], edge: '#181c21', hi: 'rgba(255,255,255,.18)', ink: '#cdd5de', brush: 'rgba(255,255,255,.045)', brush2: 'rgba(0,0,0,.04)'},
@@ -323,12 +323,63 @@ window.RACK_FACES={
 
   function body(P, spec) {
     var f = FIN[spec.finish] || FIN.silver, W = spec.fw, H = spec.fh;
+    if (spec.shape === 'cylinder') {
+      // Photorealistic round vertical cylinder (e.g. UniFi Dream Router 7 / UDR / UDR 5G Max)
+      var pad = Math.min(2.2, W * 0.02);
+      var rx = (W - pad * 2) / 2, cx = W / 2;
+      var capRy = Math.min(9.5, Math.max(5.5, W * 0.082));
+      var baseRy = Math.min(4.8, Math.max(3.0, W * 0.042));
+      var footH = Math.min(4.2, H * 0.024);
+      var cylStops = dark(spec)
+        ? ['#1b1e23', '#323740', '#484f5a', '#353a43', '#20242a', '#121418']
+        : ['#b2b9c2', '#dee3e9', '#fafbfc', '#ffffff', '#edf0f4', '#ced5de', '#a0a8b2'];
+      // Anti-slip recessed dark rubber base ring
+      P.ellipse(cx, baseRy * 0.72, rx * 0.90, baseRy * 0.72, {fill: '#1b1f25', stroke: '#0c0e11', sw: 0.4});
+      P.rect(cx - rx * 0.90, baseRy * 0.72, rx * 1.80, footH, {fill: {stops: ['#1a1e23', '#333942', '#262b32', '#14171c'], h: 1}});
+      // Curved bottom skirt of the white cylinder
+      var botY = footH + baseRy * 0.65;
+      var topY = H - capRy - 2.2;
+      P.ellipse(cx, botY, rx, baseRy, {fill: {stops: cylStops, h: 1}, stroke: f.edge, sw: 0.45});
+      // Main vertical curved cylindrical body with horizontal 3D curvature shading
+      P.rect(cx - rx, botY, rx * 2, Math.max(10, topY - botY), {fill: {stops: cylStops, h: 1}});
+      // Subtle specular vertical sheen band along curved front-left
+      P.rect(cx - rx * 0.42, botY + 2, rx * 0.36, Math.max(6, topY - botY - 4), {fill: 'rgba(255,255,255,.32)', r: rx * 0.14});
+      // Subtle vertical edge contour strokes
+      P.poly([[cx - rx, botY], [cx - rx, topY]], {stroke: f.edge, sw: 0.45, open: 1});
+      P.poly([[cx + rx, botY], [cx + rx, topY]], {stroke: f.edge, sw: 0.45, open: 1});
+      // Recessed glowing UniFi blue LED halo ring right under the domed top cap
+      var ringY = topY - 1.2;
+      P.ellipse(cx, ringY, rx * 0.99, capRy * 0.52, {fill: '#1b2733', stroke: '#3ad1ff', sw: 0.9, op: 0.95});
+      P.ellipse(cx, ringY + 0.5, rx * 0.985, capRy * 0.46, {fill: 'none', stroke: '#8ceaff', sw: 1.5, op: 0.45});
+      P.ellipse(cx, ringY + 0.8, rx * 0.97, capRy * 0.42, {fill: {stops: ['rgba(58,209,255,.18)', 'rgba(130,232,255,.88)', 'rgba(58,209,255,.18)'], h: 1}});
+      // Domed circular top cap
+      P.ellipse(cx, topY + 2.2, rx * 0.995, capRy, {fill: {stops: ['#ffffff', '#f3f5f8', '#d5dce4']}, stroke: f.edge, sw: 0.45});
+      // Soft inner dome crown highlight + concentric subtle thermal ring
+      P.ellipse(cx, topY + 3.2, rx * 0.80, capRy * 0.64, {fill: {stops: ['#ffffff', '#f6f8fa', '#e4e9ef']}, stroke: 'rgba(140,150,162,.35)', sw: 0.3});
+      P.ellipse(cx, topY + 3.4, rx * 0.56, capRy * 0.38, {fill: 'none', stroke: 'rgba(120,130,142,.26)', sw: 0.35});
+      // Soft top-of-ring shadow seam beneath LED ring
+      P.ellipse(cx, botY, rx * 0.99, baseRy * 0.88, {fill: 'none', stroke: 'rgba(0,0,0,.10)', sw: 0.35});
+      return;
+    }
+    if (spec.shape === 'rounded') {
+      // Sculpted rounded polycarbonate / machined aluminum desktop enclosure
+      var rad = Math.min(spec.r || 5, W * 0.16, H * 0.28);
+      P.rect(0.2, 0.2, W - 0.4, H - 0.4, {fill: {stops: f.g}, r: rad});
+      if (f.brush) P.lines(rad * 0.35, 0.6, W - rad * 0.7, H - 1.2, 0.6, f.brush, 0.16);
+      if (f.brush2) P.lines(rad * 0.35, 0.9, W - rad * 0.7, H - 1.8, 1.2, f.brush2, 0.12);
+      // Soft top bevel chamfer highlight & bottom recessed shadow
+      P.rect(rad * 0.45, H - 1.35, W - rad * 0.9, 0.75, {fill: f.hi, r: 0.35});
+      P.rect(rad * 0.45, 0.45, W - rad * 0.9, 0.65, {fill: 'rgba(0,0,0,.16)', r: 0.3});
+      P.rect(0.25, 0.25, W - 0.5, H - 0.5, {fill: 'none', stroke: f.edge, sw: 0.4, op: 0.9, r: rad});
+      return;
+    }
     P.rect(0, 0, W, H, {fill: {stops: f.g}});
     if (f.brush) P.lines(0, 0, W, H, 0.55, f.brush, 0.18);
     if (f.brush2) P.lines(0, 0.27, W, H, 1.1, f.brush2, 0.14);
-    P.rect(0, H - 0.5, W, 0.5, {fill: f.hi});
-    P.rect(0, 0, W, 0.45, {fill: 'rgba(0,0,0,.28)'});
-    P.rect(0.15, 0.15, W - 0.3, H - 0.3, {fill: 'none', stroke: f.edge, sw: 0.3, op: 0.8});
+    P.rect(0, H - 0.85, W, 0.85, {fill: f.hi});
+    P.rect(0, H - 1.55, W, 0.4, {fill: 'rgba(255,255,255,.16)'});
+    P.rect(0, 0, W, 0.65, {fill: 'rgba(0,0,0,.30)'});
+    P.rect(0.15, 0.15, W - 0.3, H - 0.3, {fill: 'none', stroke: f.edge, sw: 0.32, op: 0.85});
   }
 
   function frame(P, e, spec) {
@@ -408,10 +459,26 @@ window.RACK_FACES={
   }
 
   function screen(P, e) {
-    var x = e.x, y = e.y, w = e.w, h = e.h, r = e.shape === 'round' ? Math.min(w, h) / 2 : Math.min(1.6, Math.min(w, h) * 0.12);
+    var x = e.x, y = e.y, w = e.w, h = e.h, r = e.shape === 'round' ? Math.min(w, h) / 2 : Math.min(1.8, Math.min(w, h) * 0.12);
     if (e.shape === 'round') {
-      P.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, {fill: '#06080a', stroke: '#2a3138', sw: 0.5});
-      P.ellipse(x + w / 2, y + h / 2, w / 2 - 1.2, h / 2 - 1.2, {fill: {stops: ['rgba(58,209,255,.22)', 'rgba(58,209,255,0)'], radial: 1}});
+      var cx = x + w / 2, cy = y + h / 2, R = Math.min(w, h) / 2;
+      // Glossy circular 0.96" UniFi OLED status display (UDR7 / UDR / UDR 5G Max)
+      P.ellipse(cx, cy, R, R, {fill: '#080b10', stroke: '#8f98a3', sw: 0.55});
+      P.ellipse(cx, cy, R * 0.90, R * 0.90, {fill: '#05080c', stroke: '#1e2731', sw: 0.35});
+      P.ellipse(cx, cy, R * 0.84, R * 0.84, {fill: {stops: ['rgba(58,209,255,.28)', 'rgba(20,90,130,.14)', 'rgba(0,0,0,0)'], radial: 1}});
+      // Glowing cyan circular telemetry arc ring
+      P.ellipse(cx, cy, R * 0.68, R * 0.68, {fill: 'none', stroke: '#234659', sw: Math.max(0.55, R * 0.08)});
+      P.ellipse(cx, cy, R * 0.68, R * 0.68, {fill: 'none', stroke: CYAN, sw: Math.max(0.55, R * 0.08), dash: (R * 2.4).toFixed(1) + ' ' + (R * 2.2).toFixed(1)});
+      // Crisp OLED readout inside ring
+      if (e.s) {
+        P.text(cx, cy - R * 0.10, Math.min(R * 0.44, 3.8), e.s, {fill: '#d9f7ff', anchor: 'middle', op: 0.95});
+        P.text(cx, cy - R * 0.44, Math.min(R * 0.25, 2.2), e.sub || 'ONLINE', {fill: CYAN, anchor: 'middle', op: 0.85});
+      } else {
+        P.rect(cx - R * 0.30, cy + R * 0.06, R * 0.60, Math.max(0.5, R * 0.10), {fill: CYAN, op: 0.8, r: 0.2});
+        P.rect(cx - R * 0.20, cy - R * 0.20, R * 0.40, Math.max(0.4, R * 0.08), {fill: '#b7dce8', op: 0.55, r: 0.2});
+      }
+      // Curved top-left glass specular glint
+      P.ellipse(cx - R * 0.26, cy + R * 0.34, R * 0.32, R * 0.14, {fill: 'rgba(255,255,255,.10)'});
       return;
     }
     if (e.shape === 'ups') {
@@ -431,16 +498,29 @@ window.RACK_FACES={
       P.poly([[x + b, y + h - b], [x + w * 0.5, y + h - b], [x + b, y + h * 0.42]], {fill: 'rgba(255,255,255,.06)'});
       return;
     }
-    P.rect(x, y, w, h, {fill: '#050708', stroke: '#2b323a', sw: 0.45, r: r});
-    var b2 = Math.min(1.4, Math.min(w, h) * 0.08);
-    P.rect(x + b2, y + b2, w - 2 * b2, h - 2 * b2, {fill: {stops: ['rgba(58,209,255,.20)', 'rgba(58,209,255,.04)', 'rgba(0,0,0,0)'], radial: 1}, r: r * 0.6});
+    // Glossy piano-black UniFi 1.3" touchscreen / 0.96" LCM OLED panel
+    P.rect(x, y, w, h, {fill: '#070a0d', stroke: '#4a535e', sw: 0.5, r: r});
+    var b2 = Math.min(1.35, Math.min(w, h) * 0.075);
     var iw2 = w - 2 * b2, ih2 = h - 2 * b2;
-    if (ih2 > 6 && iw2 > 10) {
-      P.rect(x + b2 + iw2 * 0.12, y + b2 + ih2 * 0.62, iw2 * 0.5, Math.max(0.5, ih2 * 0.07), {fill: CYAN, op: 0.45, r: 0.2});
-      P.rect(x + b2 + iw2 * 0.12, y + b2 + ih2 * 0.42, iw2 * 0.32, Math.max(0.4, ih2 * 0.05), {fill: '#9fb4c2', op: 0.3, r: 0.2});
-      P.rect(x + b2 + iw2 * 0.12, y + b2 + ih2 * 0.22, iw2 * 0.7, Math.max(0.4, ih2 * 0.04), {fill: '#9fb4c2', op: 0.18, r: 0.2});
+    P.rect(x + b2, y + b2, iw2, ih2, {fill: '#04070a', stroke: '#1b242e', sw: 0.25, r: r * 0.65});
+    P.rect(x + b2, y + b2, iw2, ih2, {fill: {stops: ['rgba(58,209,255,.26)', 'rgba(22,110,160,.08)', 'rgba(0,0,0,0)'], radial: 1}, r: r * 0.65});
+    if (ih2 > 5.5 && iw2 > 7.5) {
+      // Top glowing UniFi cyan header bar + mini status dot
+      P.ellipse(x + b2 + iw2 * 0.16, y + b2 + ih2 * 0.82, Math.min(0.9, iw2 * 0.06), Math.min(0.9, ih2 * 0.06), {fill: CYAN});
+      P.rect(x + b2 + iw2 * 0.28, y + b2 + ih2 * 0.79, iw2 * 0.56, Math.max(0.55, ih2 * 0.065), {fill: '#bfefff', op: 0.72, r: 0.25});
+      // Center throughput telemetry sparkline bars (or crisp OLED readout if e.s provided)
+      if (e.s && iw2 >= 12) {
+        P.text(x + w / 2, y + b2 + ih2 * 0.45, Math.min(ih2 * 0.26, iw2 * 0.24, 4.2), e.s, {fill: '#dcf8ff', anchor: 'middle', op: 0.92});
+      }
+      var nBars = 6, bSpan = iw2 * 0.76, bx0 = x + b2 + iw2 * 0.12, bw3 = (bSpan / nBars) * 0.62;
+      var heights = [0.35, 0.55, 0.82, 0.62, 0.92, 0.48];
+      var baseY = y + b2 + ih2 * 0.15, maxBh = ih2 * (e.s ? 0.24 : 0.42);
+      for (var bi = 0; bi < nBars; bi++) {
+        P.rect(bx0 + bi * (bSpan / nBars), baseY, bw3, Math.max(0.5, maxBh * heights[bi]), {fill: bi === 4 ? '#8ef0ff' : CYAN, op: 0.72, r: 0.18});
+      }
     }
-    P.poly([[x + b2, y + h - b2], [x + w * 0.55, y + h - b2], [x + b2, y + h * 0.35]], {fill: 'rgba(255,255,255,.05)'});
+    // Diagonal glossy glass highlight
+    P.poly([[x + b2, y + h - b2], [x + w * 0.58, y + h - b2], [x + b2, y + h * 0.36]], {fill: 'rgba(255,255,255,.07)'});
   }
 
   function led(P, e, spec, used) {
@@ -590,9 +670,38 @@ window.RACK_FACES={
       P.ellipse(x + w * 0.91, y + h * 0.74, 0.65, 0.65, {fill: '#3ae386'});
       return;
     }
+    if (e.style === 'unifi') {
+      // Authentic Ubiquiti UniFi anodized silver hot-swap drive caddy (UNVR / UNAS Pro / ENAS / ENVR)
+      P.rect(x, y, w, h, {fill: '#1b1f24', r: 0.9});
+      P.rect(x + 0.55, y + 0.55, w - 1.1, h - 1.1, {fill: {stops: ['#e3e7ec', '#cfd5dc', '#b4bcc6']}, stroke: '#6c747e', sw: 0.28, r: 0.7});
+      P.rect(x + 1.0, y + h - 1.35, w - 2.0, 0.45, {fill: 'rgba(255,255,255,.72)'});
+      // Subtle recessed tray vent dots on left + silver push-latch button & grip groove on right
+      P.dots(x + 3.2, y + 3.5, Math.max(2, w * 0.54), Math.max(2, h - 7), 2.1, 0.36, 'rgba(30,36,44,.28)');
+      P.rect(x + w * 0.68, y + 1.8, w * 0.24, h - 3.6, {fill: {stops: ['#eef1f5', '#d5dbe2']}, stroke: '#87909b', sw: 0.28, r: 0.8});
+      P.rect(x + w * 0.695, y + h * 0.32, 1.3, h * 0.36, {fill: '#6f7782', r: 0.4});
+      if (e.led) {
+        P.ellipse(x + w - 3.3, y + h / 2, 1.5, 1.5, {fill: CYAN, op: 0.22});
+        P.ellipse(x + w - 3.3, y + h / 2, 0.85, 0.85, {fill: '#dff7ff', stroke: '#4d6575', sw: 0.2});
+      }
+      return;
+    }
+    if (e.style === 'unifi-vert') {
+      // Flush matte-white vertical desktop drive bay door (UNAS 2 / UNAS 4)
+      P.rect(x, y, w, h, {fill: {stops: ['#f7f8fa', '#e8ebf0', '#d8dde4']}, stroke: '#9aa2ac', sw: 0.38, r: 1.4});
+      P.rect(x + 1.2, y + h - 1.6, w - 2.4, 0.55, {fill: 'rgba(255,255,255,.85)'});
+      // Subtle top recessed status LED & bottom push-to-open finger groove
+      P.ellipse(x + w / 2, y + h - 6.5, 1.2, 1.2, {fill: CYAN, op: 0.25});
+      P.ellipse(x + w / 2, y + h - 6.5, 0.7, 0.7, {fill: '#d9f6ff', stroke: '#7b8a96', sw: 0.2});
+      P.rect(x + w * 0.28, y + 5.5, w * 0.44, 1.8, {fill: '#b5bdc7', stroke: '#8c949e', sw: 0.2, r: 0.9});
+      return;
+    }
     if (e.door) {
-      P.rect(x, y, w, h, {fill: 'none', stroke: dark(spec) ? '#0e1012' : '#7e858d', sw: 0.35, r: 0.8});
-      P.rect(x + w - 6, y + h / 2 - 3, 2.2, 6, {fill: dark(spec) ? '#0e1012' : '#8b929a', r: 0.6});
+      // Flush anodized silver UniFi drive bay door (UDM Pro / SE / Pro Max / Beast)
+      P.rect(x, y, w, h, {fill: '#1e2228', r: 0.9});
+      P.rect(x + 0.5, y + 0.5, w - 1.0, h - 1.0, {fill: {stops: ['#e1e5ea', '#ccd2da', '#b4bcc5']}, stroke: '#707882', sw: 0.28, r: 0.7});
+      P.rect(x + 1.0, y + h - 1.35, w - 2.0, 0.45, {fill: 'rgba(255,255,255,.72)'});
+      P.rect(x + w - 10.5, y + 2.5, 0.55, h - 5.0, {fill: 'rgba(60,68,78,.28)'});
+      P.rect(x + w - 6.6, y + h / 2 - 3.6, 2.4, 7.2, {fill: '#8f97a1', stroke: '#626a74', sw: 0.22, r: 0.9});
       return;
     }
     P.rect(x, y, w, h, {fill: {stops: ['#30353b', '#1f2327']}, stroke: '#505760', sw: 0.3, r: 0.8});
@@ -858,9 +967,13 @@ window.RACK_FACES={
       P.ellipse(cx + rr * 0.26, cy + rr * 0.72, rr * 0.34, rr * 0.18, {fill: '#6cc04a'});
       return;
     }
-    var sw = Math.max(0.35, w * 0.16);
-    var col2 = spec.finish === 'silver' ? '#f4f6f8' : f.ink;
-    P.poly([[x + sw / 2, y + h - sw / 2], [x + sw / 2, y + h * 0.42], [x + w * 0.2, y + h * 0.12], [x + w / 2, y + sw / 2], [x + w * 0.8, y + h * 0.12], [x + w - sw / 2, y + h * 0.42], [x + w - sw / 2, y + h - sw / 2]], {stroke: col2, sw: sw, open: 1});
+    var sw = Math.max(0.4, w * 0.16);
+    var col2 = e.col || (dark(spec) ? '#dce4ec' : '#58616c');
+    // Signature Ubiquiti geometric U emblem with subtle pixel-dot shoulder accent
+    P.poly([[x + sw / 2, y + h - sw / 2], [x + sw / 2, y + h * 0.40], [x + w * 0.20, y + h * 0.12], [x + w / 2, y + sw / 2], [x + w * 0.80, y + h * 0.12], [x + w - sw / 2, y + h * 0.40], [x + w - sw / 2, y + h - sw / 2]], {stroke: col2, sw: sw, open: 1});
+    var dsz = Math.max(0.45, sw * 0.72);
+    P.rect(x - dsz * 0.35, y + h - dsz * 1.1, dsz, dsz, {fill: col2, op: 0.75, r: 0.12});
+    P.rect(x + sw * 0.95, y + h - dsz * 1.1, dsz, dsz, {fill: col2, op: 0.55, r: 0.12});
   }
 
   // A label strip over a patch panel jack: white card, or the colour of what the port feeds (state.tags)

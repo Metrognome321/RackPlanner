@@ -1158,4 +1158,233 @@
       F[it.id] = makePowerEdge(m0 ? m0.h : 1, 4, m0 ? m0.h : 1, shortModel(it));
     }
   }
+
+  // ---- Photorealistic redraw & chassis-shape upgrade for ALL Ubiquiti UniFi devices ----
+  (function enhanceUnifiFaces() {
+    var byId = {};
+    for (var ci = 0; ci < C.items.length; ci++) {
+      if (C.items[ci] && C.items[ci].id) byId[C.items[ci].id] = C.items[ci];
+    }
+
+    function hits(a, b, pad) {
+      pad = pad || 0.8;
+      return a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+    }
+
+    function isClear(spec, box, pad) {
+      if (box.x < 1.5 || box.y < 1.5 || box.x + box.w > spec.fw - 1.5 || box.y + box.h > spec.fh - 1.5) return false;
+      for (var i = 0; i < spec.els.length; i++) {
+        var e = spec.els[i];
+        if (e.rear) continue;
+        if (e.k === 'vent' && !e.pat && e.h < 2.6) continue;
+        if (hits(box, e, pad)) return false;
+      }
+      return true;
+    }
+
+    function screenLabel(id, name) {
+      if (/udm-pro-max/.test(id)) return 'UDM MAX';
+      if (/udm-pro/.test(id)) return 'UDM PRO';
+      if (/udm-se/.test(id)) return 'UDM SE';
+      if (/udm-beast/.test(id)) return 'BEAST';
+      if (/^ui-efg/.test(id)) return 'EFG';
+      if (/^ui-ef-core/.test(id)) return 'EF CORE';
+      if (/uxg-enterprise/.test(id)) return 'UXG ENT';
+      if (/uxg-pro/.test(id)) return 'UXG PRO';
+      if (/unas-pro-8/.test(id)) return 'UNAS 8';
+      if (/unas-pro-4/.test(id)) return 'UNAS 4';
+      if (/unas-pro/.test(id)) return 'UNAS PRO';
+      if (/unas-2/.test(id)) return 'UNAS 2';
+      if (/unas-4/.test(id)) return 'UNAS 4';
+      if (/unvr-pro|unvr-g2-pro/.test(id)) return 'UNVR PRO';
+      if (/unvr/.test(id)) return 'UNVR';
+      if (/usp-pdu/.test(id)) return 'PDU PRO';
+      if (/usp-rps/.test(id)) return 'USP RPS';
+      if (/ups-2u-pro/.test(id)) return 'UPS PRO';
+      if (/pro-xg/.test(id)) return 'PRO XG';
+      if (/pro-hd/.test(id)) return 'PRO HD';
+      if (/pro-max/.test(id)) return 'PRO MAX';
+      if (/enterprise|ecs-|eav-/.test(id)) return 'ENT';
+      if (/aggregation/.test(id)) return 'AGG';
+      if (/mission-critical/.test(id)) return 'USW MC';
+      if (/usw-wan/.test(id)) return 'WAN SW';
+      if (/usw-pro/.test(id)) return 'USW PRO';
+      if (/usw/.test(id)) return 'USW';
+      return String(name || 'UniFi').replace(/^UniFi\s+/i, '').slice(0, 8).toUpperCase();
+    }
+
+    function shortUiName(id, name) {
+      var s = String(name || id).replace(/^UniFi\s+/i, '').replace(/Network Video Recorder/i, 'UNVR').replace(/Cloud Gateway/i, 'UCG').replace(/Dream Machine/i, 'UDM').replace(/Dream Router/i, 'UDR').replace(/Enterprise Campus/i, 'ECS').replace(/Enterprise Audio\/Video/i, 'EAV').replace(/Special Edition/i, 'SE');
+      if (s.length > 20) s = s.slice(0, 19) + '…';
+      return s;
+    }
+
+    // 1. Cylindrical Round UniFi Dream Router Towers (UDR7, UDR, UDR 5G Max)
+    var cylSpecs = {
+      'ui-udr7': {
+        screen: { k: 'screen', x: 45, y: 146, w: 20, h: 20, shape: 'round', s: 'UDR7', sub: 'WiFi 7' },
+        channel: { k: 'frame', x: 43, y: 10, w: 24, h: 132.5, fill: { stops: ['#d9dfe6', '#c5cdd6'] }, stroke: '#9aa2ac' },
+        logo: { k: 'logo', x: 51.2, y: 26.5, w: 7.6, h: 9.2 },
+        badge: { k: 'text', x: 55, y: 139.5, w: 40, h: 3.6, s: 'DREAM ROUTER 7', a: 'middle', col: '#5a636e', op: 0.85 }
+      },
+      'ui-udr': {
+        screen: { k: 'screen', x: 46, y: 155, w: 18, h: 18, shape: 'round', s: 'UDR', sub: 'WiFi 6' },
+        channel: { k: 'frame', x: 43, y: 10, w: 24, h: 144, fill: { stops: ['#d9dfe6', '#c5cdd6'] }, stroke: '#9aa2ac' },
+        logo: { k: 'logo', x: 51.2, y: 26, w: 7.6, h: 9.2 },
+        badge: { k: 'text', x: 55, y: 139.5, w: 40, h: 3.4, s: 'DREAM ROUTER', a: 'middle', col: '#5a636e', op: 0.85 }
+      },
+      'ui-udr-5g-max': {
+        screen: { k: 'screen', x: 43, y: 196, w: 24, h: 24, shape: 'round', s: '5G MAX', sub: 'UDR' },
+        channel: { k: 'frame', x: 40, y: 26, w: 30, h: 160, fill: { stops: ['#d9dfe6', '#c5cdd6'] }, stroke: '#9aa2ac' },
+        logo: { k: 'logo', x: 51.2, y: 14, w: 7.6, h: 9.2 },
+        badge: { k: 'text', x: 55, y: 188, w: 50, h: 3.6, s: 'UDR 5G MAX', a: 'middle', col: '#5a636e', op: 0.85 }
+      }
+    };
+
+    Object.keys(cylSpecs).forEach(function (id) {
+      var sp = F[id], cfg = cylSpecs[id];
+      if (!sp) return;
+      sp.shape = 'cylinder';
+      // Filter out any flat bottom edge ledbar that would extend beyond the curved cylinder base
+      var baseEls = sp.els.filter(function (e) { return !(e.k === 'ledbar' && e.y <= 1 && e.w >= sp.fw - 2); });
+      sp.els = [cfg.channel].concat(baseEls, [cfg.screen, cfg.logo, cfg.badge]);
+      // Keep label cleanly in the open left/right cylinder flank
+      sp.lab = { x: 8, y: r2(sp.fh * 0.48), w: 31, h: 8.5 };
+    });
+
+    // 2. Desktop UniFi NAS Towers (UNAS 2 & UNAS 4): sculpted rounded white towers with vertical bays + glossy LCM strip
+    if (F['ui-unas-2']) {
+      var u2 = F['ui-unas-2'];
+      u2.shape = 'rounded'; u2.r = 9;
+      var u2Rear = u2.els.filter(function (e) { return e.rear; });
+      u2.els = [
+        { k: 'frame', x: 46, y: 152, w: 43, h: 52, fill: { stops: ['#171c22', '#0b0e12'] }, stroke: '#9aa3ad' },
+        { k: 'screen', x: 56.5, y: 160, w: 22, h: 36, shape: 'lcm', s: 'UNAS 2' },
+        { k: 'ledbar', x: 52, y: 145, w: 31, h: 2.2 },
+        { k: 'bay', x: 12, y: 16, w: 53, h: 122, style: 'unifi-vert' },
+        { k: 'bay', x: 70, y: 16, w: 53, h: 122, style: 'unifi-vert' },
+        { k: 'logo', x: 63.5, y: 4.5, w: 8, h: 8.5 },
+        { k: 'text', x: 67.5, y: 207, w: 60, h: 4.4, s: 'UNAS 2', a: 'middle', col: '#5a636e', op: 0.85 }
+      ].concat(u2Rear);
+      u2.lab = { x: 14, y: 142, w: 32, h: 8 };
+    }
+    if (F['ui-unas-4']) {
+      var u4 = F['ui-unas-4'];
+      u4.shape = 'rounded'; u4.r = 9;
+      var u4Rear = u4.els.filter(function (e) { return e.rear; });
+      var u4Bays = [];
+      for (var bi = 0; bi < 4; bi++) {
+        u4Bays.push({ k: 'bay', x: r2(12 + bi * 56.5), y: 16, w: 52.5, h: 122, style: 'unifi-vert' });
+      }
+      u4.els = [
+        { k: 'frame', x: 96, y: 152, w: 54, h: 52, fill: { stops: ['#171c22', '#0b0e12'] }, stroke: '#9aa3ad' },
+        { k: 'screen', x: 111, y: 160, w: 24, h: 36, shape: 'lcm', s: 'UNAS 4' },
+        { k: 'ledbar', x: 102, y: 145, w: 42, h: 2.2 }
+      ].concat(u4Bays, [
+        { k: 'logo', x: 119, y: 4.5, w: 8, h: 8.5 },
+        { k: 'text', x: 123, y: 207, w: 80, h: 4.6, s: 'UNAS 4', a: 'middle', col: '#5a636e', op: 0.85 }
+      ], u4Rear);
+      u4.lab = { x: 14, y: 142, w: 72, h: 8 };
+    }
+
+    // 3. UniFi UPS Tower: rounded white tower with backlit display, glowing power ring, and lower louvers
+    if (F['ui-ups-tower']) {
+      var ut = F['ui-ups-tower'];
+      ut.shape = 'rounded'; ut.r = 9;
+      var utKeep = ut.els.filter(function (e) { return e.rear || e.k === 'button' || e.k === 'led'; });
+      ut.els = [
+        { k: 'vent', x: 14, y: 16, w: 71, h: 102, pat: 'slots', pitch: 4.5, bw: 1.6 },
+        { k: 'screen', x: 20, y: 138, w: 59, h: 44, shape: 'ups', s: '230V', sub: 'UNIFI UPS' },
+        { k: 'ledbar', x: 22, y: 268, w: 55, h: 2.4 },
+        { k: 'logo', x: 45.5, y: 254, w: 8, h: 9.2 }
+      ].concat(utKeep);
+      ut.lab = { x: 14, y: 122, w: 71, h: 8 };
+    }
+
+    // 4. Sculpted Desktop White UniFi Gateways with signature LCM status displays & glowing blue accents
+    var gwScreens = {
+      'ui-ux7': { r: 8, scr: { k: 'screen', x: 84, y: 11.5, w: 23, h: 19, shape: 'lcm', s: 'UX7' }, led: { k: 'ledbar', x: 18, y: 38.4, w: 81, h: 1.8 }, logo: { k: 'logo', x: 4.5, y: 17.5, w: 6, h: 7.2 } },
+      'ui-ux': { r: 6.5, scr: { k: 'screen', x: 76.5, y: 6.8, w: 16.5, h: 16.4, shape: 'lcm', s: 'UX' }, led: { k: 'ledbar', x: 16, y: 26.8, w: 66, h: 1.5 } },
+      'ui-ucg-fiber': { r: 6, scr: { k: 'screen', x: 180, y: 6.2, w: 25, h: 17.6, shape: 'lcm', s: 'FIBER' }, led: { k: 'ledbar', x: 48, y: 26.8, w: 116, h: 1.5 }, logo: { k: 'logo', x: 32, y: 11, w: 6.8, h: 8 } },
+      'ui-ucg-max': { r: 6, scr: { k: 'screen', x: 122, y: 6.8, w: 15.5, h: 16.4, shape: 'lcm', s: 'MAX' }, led: { k: 'ledbar', x: 30, y: 26.8, w: 82, h: 1.5 } },
+      'ui-ucg-ultra': { r: 6, scr: { k: 'screen', x: 122, y: 6.8, w: 15.5, h: 16.4, shape: 'lcm', s: 'ULTRA' }, led: { k: 'ledbar', x: 30, y: 26.8, w: 82, h: 1.5 } },
+      'ui-uxg-fiber': { r: 6, led: { k: 'ledbar', x: 48, y: 26.8, w: 116, h: 1.5 }, logo: { k: 'logo', x: 32, y: 11, w: 6.8, h: 8 } },
+      'ui-uxg-max': { r: 6, led: { k: 'ledbar', x: 30, y: 26.8, w: 82, h: 1.5 } },
+      'ui-uxg-lite': { r: 6, led: { k: 'ledbar', x: 16, y: 26.8, w: 66, h: 1.5 } },
+      'ui-uck-g2-plus': { r: 5, scr: { k: 'screen', x: 87, y: 5.5, w: 32, h: 16, shape: 'lcm', s: 'CK+ G2' }, led: { k: 'ledbar', x: 122, y: 11.5, w: 4.8, h: 4 } },
+      'ui-uck-g2-ssd': { r: 5, scr: { k: 'screen', x: 87, y: 5.5, w: 32, h: 16, shape: 'lcm', s: 'CK+ SSD' }, led: { k: 'ledbar', x: 122, y: 11.5, w: 4.8, h: 4 } },
+      'ui-ai-key': { r: 5, led: { k: 'ledbar', x: 96, y: 14.5, w: 28, h: 2.2 }, logo: { k: 'logo', x: 14, y: 12.5, w: 7.2, h: 8.6 } }
+    };
+
+    Object.keys(gwScreens).forEach(function (id) {
+      var sp = F[id], g = gwScreens[id];
+      if (!sp) return;
+      sp.shape = 'rounded';
+      sp.r = g.r;
+      if (g.led) sp.els.push(g.led);
+      if (g.scr) sp.els.push(g.scr);
+      if (g.logo && isClear(sp, g.logo, 0.5)) sp.els.push(g.logo);
+    });
+
+    // 5. Walk EVERY UniFi face in window.RACK_FACES for cohesive photorealistic polish
+    Object.keys(F).forEach(function (id) {
+      if (id.indexOf('ui-') !== 0) return;
+      var sp = F[id];
+      if (!sp || !Array.isArray(sp.els)) return;
+      var it = byId[id] || {};
+
+      // Desktop polycarbonate / compact UniFi housings get sculpted rounded corners + blue status bar
+      if (sp.ear === 0 && !sp.shape) {
+        sp.shape = 'rounded';
+        sp.r = sp.fh >= 40 ? 5.5 : 4.2;
+        if (sp.finish === 'white' && sp.fw >= 90 && sp.fh >= 20) {
+          var lb = { k: 'ledbar', x: r2(sp.fw * 0.25), y: r2(sp.fh - 2.6), w: r2(Math.min(48, sp.fw * 0.50)), h: 1.35 };
+          if (isClear(sp, lb, 0.2)) sp.els.push(lb);
+        }
+      }
+
+      // Upgrade silver UniFi hot-swap drive bays (UNVR, UNAS Pro, ENAS, ENVR) to machined silver UniFi trays
+      if (sp.finish === 'silver') {
+        for (var i = 0; i < sp.els.length; i++) {
+          var e = sp.els[i];
+          if (e.k === 'bay' && !e.door && !e.style && !e.handle) {
+            e.style = 'unifi';
+          }
+          if (e.k === 'screen' && !e.s && (e.shape === 'touch' || e.shape === 'lcm')) {
+            e.s = screenLabel(id, it.name);
+          }
+        }
+      }
+
+      // Add a crisp laser-etched Ubiquiti U emblem in guaranteed collision-free whitespace if none exists yet
+      var hasLogo = sp.els.some(function (e) { return e.k === 'logo'; });
+      if (!hasLogo && sp.fh >= 26) {
+        var lw = sp.fh >= 80 ? 8.5 : 6.4, lh = lw * 1.15;
+        var candidates = [
+          { x: r2(sp.fw - lw - 5.5), y: r2(sp.fh / 2 - lh / 2), w: lw, h: lh },
+          { x: 7.5, y: r2(sp.fh / 2 - lh / 2), w: lw, h: lh },
+          { x: r2(sp.fw - lw - 6), y: r2(sp.fh - lh - 4), w: lw, h: lh },
+          { x: 34, y: r2(sp.fh / 2 - lh / 2), w: lw, h: lh }
+        ];
+        for (var ci2 = 0; ci2 < candidates.length; ci2++) {
+          var cand = candidates[ci2];
+          if (isClear(sp, cand, 1.2)) {
+            sp.els.push({ k: 'logo', x: cand.x, y: cand.y, w: cand.w, h: cand.h });
+            break;
+          }
+        }
+      }
+
+      // Add crisp subtle model silkscreen on spacious rackmount faces (e.g. UDM Pro, EFG, UXG Pro, USW Aggregation, etc.)
+      var hasText = sp.els.some(function (e) { return e.k === 'text'; });
+      if (!hasText && sp.ear > 0 && sp.fh >= 40 && sp.lab && sp.lab.w >= 72) {
+        var mod = shortUiName(id, it.name);
+        var th = 4.2, tw = Math.min(sp.lab.w - 6, mod.length * 2.5);
+        var tb = { x: r2(sp.lab.x + 2), y: 4.5, w: r2(tw), h: th };
+        if (isClear(sp, tb, 1.0)) {
+          sp.els.push({ k: 'text', x: tb.x, y: tb.y, w: tb.w, h: tb.h, s: mod, a: 'start', col: sp.finish === 'black' ? '#b8c3ce' : '#58626e', op: 0.72 });
+        }
+      }
+    });
+  })();
 })();

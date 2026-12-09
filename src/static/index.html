@@ -118,6 +118,14 @@ label.f[hidden]{display:none}
 .maybe .tag{background:var(--may);color:#1d1300}
 .dev.sel{z-index:3;touch-action:none}
 .dev.sel .face{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--sel)}
+/* non-rectangular hardware (cylindrical towers like UDR7/UDR, rounded polycarbonate desktop kit) */
+.dev.shaped.onshelf>.face{background:transparent;box-shadow:none;overflow:visible}
+.dev.shaped.onshelf.sel>.face{box-shadow:none;outline:none;animation:none;filter:drop-shadow(0 0 2px #e9fbff) drop-shadow(0 0 11px #3ad1ffcc)}
+.dev.shaped.onshelf.new>.face{outline:none;box-shadow:none;filter:drop-shadow(0 0 7px #2fe3a0aa)}
+.dev.shaped.onshelf.maybe>.face{outline:none;box-shadow:none;filter:drop-shadow(0 0 7px #ffb648aa)}
+.dev.shaped.onshelf.remove>.face::after{border-radius:14px}
+.dev.shaped.bodied .body{background:transparent;box-shadow:none;overflow:visible}
+.dev.shape-cylinder.onshelf .fsvg svg{overflow:visible}
 .dev.dragging{opacity:.25}
 .drop{position:absolute;left:0;right:0;border:2px dashed var(--new);background:#3aa84533;border-radius:3px;pointer-events:none;z-index:4;display:flex;align-items:center;justify-content:center;font:600 11px/1 var(--mono);color:#eafff3;text-shadow:0 1px 3px #000}
 .drop.bad{border-color:var(--rem);background:#e0262f33;color:#ffe4e6}
@@ -480,8 +488,8 @@ button.lroute:hover{color:var(--acc)}
 .lib .kgr{grid-template-columns:minmax(0,1fr) 3.6em 36px}
 .lib .mine-list div{font-size:13px}
 /* canvas: the lit aisle */
-.plan{display:block;min-width:0;padding:24px 20px 40px;background:radial-gradient(circle,#7fdcff14 1px,transparent 1.3px) 0 0/22px 22px,radial-gradient(ellipse 70% 60% at 50% 35%,#13628a 0%,#0a3349 34%,#06121b 70%,#04080c 100%)}
-.vtop{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px}
+.plan{display:block;min-width:0;padding:0 20px 40px;background:radial-gradient(circle,#7fdcff14 1px,transparent 1.3px) 0 0/22px 22px,radial-gradient(ellipse 70% 60% at 50% 35%,#13628a 0%,#0a3349 34%,#06121b 70%,#04080c 100%)}
+.vtop{position:sticky;top:0;left:0;z-index:30;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 -20px 18px;padding:12px 20px;background:rgba(6,14,22,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #3ad1ff26;box-shadow:0 8px 24px -10px rgba(0,0,0,.72)}
 .plan .key{justify-content:center;margin:0;font-size:11.5px;gap:6px 10px}
 .plan .key span{border:1px solid var(--line);padding:3px 10px;background:var(--card)}
 .vbar{display:flex;align-items:center;border:1px solid var(--line);background:var(--card)}
@@ -589,13 +597,15 @@ footer.status .ver.new{color:var(--acc);text-decoration:underline;cursor:pointer
   .lib{border-right:1px solid var(--line)}
   .insp{border-left:1px solid var(--line);overflow:hidden}
   .ipanes{overflow:auto}
-  .plan{min-height:0;overflow:auto;padding:28px 32px 40px}
+  .plan{min-height:0;overflow:auto;padding:0 32px 40px}
+  .vtop{margin:0 -32px 22px;padding:12px 32px}
   footer.status{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
   footer.status dl{flex-wrap:nowrap}
 }
 @media(min-width:1000px) and (max-width:1320px){
   #v-rack:not([hidden]){grid-template-columns:var(--libw,300px) minmax(0,1fr) 330px}
-  .plan{padding:20px 16px 32px}
+  .plan{padding:0 16px 32px}
+  .vtop{margin:0 -16px 18px;padding:10px 16px}
   .sync{display:none}
   .planb{max-width:180px}
   footer.status dt{font-size:9.5px}
@@ -620,7 +630,8 @@ footer.status .ver.new{color:var(--acc);text-decoration:underline;cursor:pointer
   nav.tabs a{padding:0 12px}
   .tbar{padding:8px 10px;flex:1 1 100%;margin:0;border-left:0;border-top:1px solid var(--line)}
   .tbar button{padding:0 10px;font-size:13px}
-  .plan{padding:16px 8px 24px}
+  .plan{padding:0 8px 24px}
+  .vtop{margin:0 -8px 14px;padding:8px}
 }
 /* 10-inch kit: on mounting ears in a 19-inch rack, narrower in the tray */
 .dev.ear::before{content:"";position:absolute;inset:1px 0;border-radius:2px;background:linear-gradient(90deg,#26282c,#3a3d42 3%,#26282c 6%,#202226 94%,#3a3d42 97%,#26282c);box-shadow:inset 0 1px 0 #ffffff1a}
@@ -779,7 +790,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       <label class="vtog" id="v-pk-l" hidden title="Fade the kit on the near rails so you can reach kit on the far rails that faces into the rack"><input type="checkbox" id="v-pk">Look past near kit</label>
       <label class="vtog" id="v-xr-l" hidden title="See-through cabinet and kit"><input type="checkbox" id="v-xr">X-ray</label>
       <div class="vbar" id="v3cut" role="group" aria-label="Show part of the rack" hidden><button data-cut="all" title="The whole rack">Whole rack</button><button data-cut="f" title="Only kit on the front rails: the back half of the cabinet is cut away, so turn round to see behind the front kit">Front half</button><button data-cut="r" title="Only kit on the rear rails: the front half of the cabinet and its kit are taken away">Back half</button></div>
-      <div class="vbar" id="vbar" role="group" aria-label="Zoom"><button data-z="out" aria-label="Zoom out" title="Zoom out">−</button><span id="zv" aria-live="polite">100%</span><button data-z="in" aria-label="Zoom in" title="Zoom in">+</button><button data-z="1" title="Actual size (100%)">Actual</button><button data-z="fit" title="Fit the rack to the screen">Fit</button></div></div>
+      <div class="vbar" id="vbar" role="group" aria-label="Zoom"><button data-z="out" aria-label="Zoom out" title="Zoom out (Ctrl + scroll down)">−</button><span id="zv" aria-live="polite" title="Use Ctrl + mouse wheel to zoom">100%</span><button data-z="in" aria-label="Zoom in" title="Zoom in (Ctrl + scroll up)">+</button><button data-z="1" title="Actual size (100%, Ctrl + 0)">Actual</button><button data-z="fit" title="Fit the rack to the screen">Fit</button></div></div>
     <div class="racks" id="racks"></div>
   </div>
 
@@ -2128,12 +2139,13 @@ function devHTML(d,rk,o={}){
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
   const dp=rk&&deepOf(d),tag=(d.status==='keep'?'':`<span class="tag">${STATUS[d.status]}</span>`)+(dp?`<span class="tag deep" title="${esc(dp.msg)}">${dp.hard?'Too deep':'Overhangs'}</span>`:'');
   const aria=`aria-label="${esc(d.label)}, ${esc(t.name)}${d.on?', on a shelf':''}${faceOf(d)==='r'?', at the rear':''}, ${STATUS[d.status]}"`;
+  const shcls=t.face&&t.face.shape?` shaped shape-${t.face.shape}`:'';
   if(m.shelf){// desktop kit, drawn at its real size: sitting on its shelf in a rack, or on its own in the tray
     const sh=t.shelf,rw=rk?RW(rk):WMM,hu=sh.h/MMU,narrow=sh.w<150?' narrow':'';
     const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-plateOf(d)/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
     const xc=t.face?' faced'+(lw&&parseFloat(lw)*sh.w/100<labNeed(d)+50/LPX?' tight':''):'';
     const labs=`<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span>`;
-    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}${labs}</div></div>`;
+    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${shcls}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}${labs}</div></div>`;
   }
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
   const wd=m.std===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
@@ -2147,7 +2159,7 @@ function devHTML(d,rk,o={}){
   if(bd){const ear=(bd.sw-bd.w)/2,f=frame(d),F=x=>(x/bd.sw*100).toFixed(2)+'%';
     const bh=bd.h/bd.hm;let lx,lwm,ly=.5;if(ear-10>=Math.min(35,labNeed(d))){lx=4;lwm=ear-10}else if(t.face){const L=faceLab(d);lx=ear+L.l;lwm=L.w;ly=(1-bh)/2+L.y*bh;if(L.f<1)bs+=`--lf:${L.f.toFixed(2)};`}else{lx=ear;lwm=lw?parseFloat(lw)/100*f.fw:bd.w*.3}
     bs+=`--bh:${bh.toFixed(4)};--bwp:${F(bd.w)};--lx:${F(lx)};--lw:${F(lwm)};--ly:${(ly*100).toFixed(1)}%;`;xc=lwm<labNeed(d)+50/LPX?' tight':''}
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${h<1?' halfu':''}${t.face?' faced':''}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${bd?'':lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${h<1?' halfu':''}${t.face?' faced':''}${shcls}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${bd?'':lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
 // A rack's drawn width, in U, so the drawing is to scale: ri = the width between the rails, rpu = the cabinet's side
 // space either side (shown at most 4vw). In the side view ri is the cabinet's depth.
@@ -3456,6 +3468,30 @@ $('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l
 $('#vbar').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const v=b.dataset.z,z=curZ;
   zoom=v==='fit'?'fit':v==='1'?1:Math.round(Math.max(.2,Math.min(5,z*(v==='in'?1.25:.8)))*100)/100;
   try{localStorage.setItem(ZK,String(zoom))}catch(err){}renderRack()});
+// Ctrl + Mouse Wheel (and trackpad pinch) zooms the rack canvas smoothly instead of resizing browser zoom
+window.addEventListener('wheel',e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+  const vr=$('#v-rack');if(!vr||vr.hidden||document.querySelector('dialog[open]'))return;
+  e.preventDefault();
+  if(vmode==='3')return;// 3D Studio camera zoom handled by OrbitControls on its canvas
+  const pl=$('.plan');if(!pl)return;
+  const dy=e.deltaMode===1?e.deltaY*18:e.deltaMode===2?e.deltaY*120:e.deltaY;
+  if(!dy)return;
+  const prev=curZ||1;
+  let next=prev*Math.exp(-Math.max(-180,Math.min(180,dy))*0.0018);
+  if(Math.abs(next-prev)<0.02)next=prev+(dy<0?0.06:-0.06);
+  next=Math.round(Math.max(.2,Math.min(5,next))*100)/100;
+  if(Math.abs(next-prev)<0.005)return;
+  const pr=pl.getBoundingClientRect();
+  const inPlan=e.clientX>=pr.left&&e.clientX<=pr.right&&e.clientY>=pr.top&&e.clientY<=pr.bottom;
+  const mx=inPlan?e.clientX-pr.left:pr.width/2,my=inPlan?e.clientY-pr.top:pr.height/2;
+  const cx=pl.scrollLeft+mx,cy=pl.scrollTop+my;
+  zoom=next;try{localStorage.setItem(ZK,String(zoom))}catch(err){}
+  renderRack();
+  const ratio=(curZ||next)/prev;
+  pl.scrollLeft=Math.max(0,cx*ratio-mx);
+  pl.scrollTop=Math.max(0,cy*ratio-my);
+},{passive:false});
 $('#show-leads').addEventListener('change',e=>{showLeads=e.target.checked;renderRack()});
 $('#leads').addEventListener('click',e=>{
   const au=e.target.closest('[data-lauto]');if(au){const l=byLead(au.dataset.lauto);if(l){snap();delete l.via;render();toast('Back to the automatic route')}return}
@@ -3899,6 +3935,11 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&selL){leadPick(null);return}
   if(e.target.closest('input,select,textarea,#pick'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
+  if((e.ctrlKey||e.metaKey)&&vmode!=='3'&&!$('#v-rack').hidden&&(e.key==='='||e.key==='+'||e.key==='-'||e.key==='0')){
+    e.preventDefault();const z=curZ||1;
+    zoom=e.key==='0'?1:Math.round(Math.max(.2,Math.min(5,z*(e.key==='-'?0.85:1.18)))*100)/100;
+    try{localStorage.setItem(ZK,String(zoom))}catch(err){}renderRack();return;
+  }
   if(selL&&(e.key==='Delete'||e.key==='Backspace')){const l=byLead(selL);if(l){e.preventDefault();snap();S.leads=S.leads.filter(x=>x!==l);selL=null;render();toast('Lead removed');return}}
   const el=e.target.closest('.pal');
   if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();snap();const n=newDev(el.dataset.tpl,null,null);S.sel=n.id;render();toast(T[n.type].name+' added to the tray');return}
