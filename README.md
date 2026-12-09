@@ -239,6 +239,10 @@ The buttons above the rack switch the view:
 - **Side:** a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
   Striped bars have no depth listed. Click one to select it.
 - **3D:** drag to turn the rack, scroll to zoom in on the spot under the mouse, and use the Angled, Front, Rear, Left and Right buttons. **Re-center** brings the rack back to the middle of the view without changing the angle.
+  On the keyboard, **W A S D** or the **arrow keys** move the view up, left, down and right, and **Q** and **E**
+  turn the rack left and right. Hold a key to keep moving; it goes faster the further out you're zoomed. The keys
+  do nothing while you're typing in a box. (In the Front and Rear views the up and down arrows still move the
+  selected unit.)
   **X-ray** makes the cabinet and kit see-through so you can see inside and what's at the back.
   **Whole rack / Front half / Back half** cuts the rack in two at the middle of its depth, so kit on the front
   rails and kit on the rear rails can each be seen on their own. **Back half** takes away the front half of the

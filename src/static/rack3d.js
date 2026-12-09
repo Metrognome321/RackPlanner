@@ -939,10 +939,60 @@ export function mount(el, bridge, opts = {}) {
     raf = 0;
     if (dead || lost) return;
     if (anim) stepAnim();
+    const moving = stepKeys();
     controls.update();                  // with damping this fires 'change' (and so another frame) until it settles
     renderer.render(scene, camera);
-    if (anim) requestRender();
+    if (anim || moving) requestRender();
   }
+
+  // Keyboard: W A S D or the arrow keys move the view up, left, down and right; Q and E turn the rack left and
+  // right about its upright. Held keys move smoothly; speed scales with the zoom so it feels the same close up.
+  const KEYS = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', q: 'rotL', e: 'rotR' };
+  const held = new Set(), pressT = new Map(); let keyT = 0;
+  const TAP_MS = 140;   // a quick tap still moves the view a little: a key counts as held for at least this long
+  const vR = new THREE.Vector3(), vU = new THREE.Vector3(), vO = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
+  function keyTarget(ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || !el.isConnected || !el.offsetParent) return null;
+    const t = ev.target;
+    if (t && t.closest && t.closest('input,select,textarea,[contenteditable],[role=tab],[role=separator],[role=dialog]:not([hidden])')) return null;
+    return KEYS[(ev.key || '').toLowerCase()] || null;
+  }
+  function onKeyDown(ev) {
+    const k = keyTarget(ev); if (!k) return;
+    ev.preventDefault();
+    if (!held.size) keyT = 0;
+    if (!ev.repeat || !held.has(k)) pressT.set(k, performance.now());
+    held.add(k); anim = null; freeCam = true; pendingFrame = null; requestRender();
+  }
+  function onKeyUp(ev) {
+    const k = KEYS[(ev.key || '').toLowerCase()]; if (!k || !held.has(k)) return;
+    const left = TAP_MS - (performance.now() - (pressT.get(k) || 0)), t0 = pressT.get(k);
+    if (left > 0) setTimeout(() => { if (pressT.get(k) === t0) held.delete(k); }, left); else held.delete(k);
+  }
+  function onBlur() { held.clear(); pressT.clear(); }
+  function stepKeys() {
+    if (!held.size) { keyT = 0; return false; }
+    const now = performance.now(), dt = keyT ? Math.min(0.05, (now - keyT) / 1000) : 1 / 60; keyT = now;
+    const dist = camera.position.distanceTo(controls.target), step = dist * 0.9 * dt;
+    vR.setFromMatrixColumn(camera.matrix, 0); vU.setFromMatrixColumn(camera.matrix, 1);
+    vO.set(0, 0, 0);
+    if (held.has('left')) vO.addScaledVector(vR, -step);
+    if (held.has('right')) vO.addScaledVector(vR, step);
+    if (held.has('up')) vO.addScaledVector(vU, step);
+    if (held.has('down')) vO.addScaledVector(vU, -step);
+    camera.position.add(vO); controls.target.add(vO);
+    const turn = (held.has('rotR') ? 1 : 0) - (held.has('rotL') ? 1 : 0);
+    if (turn) {   // the rack turns, so the camera goes round the other way
+      const off = camera.position.clone().sub(controls.target).applyAxisAngle(yAxis, turn * 1.4 * dt);
+      camera.position.copy(controls.target).add(off);
+      camera.lookAt(controls.target);
+    }
+    rehover();
+    return true;
+  }
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
   controls.addEventListener('change', () => { requestRender(); rehover(); });
   controls.addEventListener('start', () => { anim = null; freeCam = true; pendingFrame = null; });
 
@@ -1045,6 +1095,9 @@ export function mount(el, bridge, opts = {}) {
       dead = true;
       cancelAnimationFrame(raf); raf = 0; anim = null;
       ro.disconnect();
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointermove', onMove);

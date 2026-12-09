@@ -231,6 +231,11 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Flat patch panels (2.6.2):** `tdep(t)` caps any `patch` draw at `PANEL_DEP` (40 mm, a keystone panel with its
   jacks); the generic panels' typical depth is that too. `depOf`, `deepOf`, the side view and the 3D snapshot all read
   depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
+- **3D keyboard (2.6.10):** rack3d.js listens on `document` for W A S D / arrows (pan the camera and target together
+  along the camera's right and up axes, speed 0.9 × distance per second) and Q / E (orbit about the world Y axis at
+  1.4 rad/s, Q turns the rack left). Held keys move in `stepKeys()` from the render loop; a tap counts as held for
+  `TAP_MS` (140 ms) so it always moves. Ignored with Ctrl/Alt/Meta, in inputs, tabs, the library splitter and open
+  dialogs, and when the 3D box isn't on screen. index.html's arrow-key unit move skips 3D. Listeners go in destroy().
 - **3D half cut (2.6.9):** `RP3D`'s `setCut('all'|'f'|'r')` (opts.cut on mount; `cut3` and `#v3cut` in index.html).
   build() leaves out units whose face (`u.face`) is in the hidden half and leads whose `ends` (faces of both ends,
   added to the snapshot) are both hidden; `trim(list, use/2)` cuts the cabinet boxes (frame, rails, holes, ticks,
