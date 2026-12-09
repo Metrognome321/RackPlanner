@@ -397,6 +397,61 @@
       shelf: { w: 145, h: 32 },
       pw: { t: 'dc', n: 1 },
       note: 'Desktop fibre optical network terminal; sits on a shelf'
+    },
+
+    // Mini PCs & Half-U Brush Panels
+    {
+      id: 'ext-dell-optiplex-3000-micro',
+      b: 'dell',
+      cat: 'mini-pc',
+      fam: 'Dell OptiPlex Micro',
+      name: 'Dell OptiPlex 3000 Micro',
+      sku: 'OptiPlex 3000 Micro',
+      pre: 'PC-',
+      role: 'server',
+      draw: 'net',
+      dep: 178,
+      watts: 65,
+      ports: 2,
+      groups: [
+        { id: 'g0', n: 'USB', c: 1, t: 'usb', cap: '1x USB 3.2 Gen 1 Type-A (front)' },
+        { id: 'g1', n: 'LAN', c: 1, t: 'rj', at: 'rr', cap: '1x 1 GbE RJ45 (rear)' }
+      ],
+      mounts: [],
+      shelf: { w: 182, h: 36 },
+      pw: { t: 'dc', n: 1, a: 'external 65W barrel adapter' },
+      note: 'Ultra-compact Dell OptiPlex 3000 Micro mini PC (182 × 36 × 178 mm). Lies flat on a 10" or 19" shelf.'
+    },
+    {
+      id: 'ext-brush-10-05u-white',
+      b: 'general',
+      cat: 'brush-panel',
+      fam: '10in rack accessories',
+      name: '10" Half-U Brush Panel (0.5U, White)',
+      sku: 'BRUSH-10-05U-W',
+      pre: 'Brush ',
+      draw: 'brush',
+      dep: 12,
+      mounts: [{ std: 10, h: 0.5, how: 'ears' }],
+      pw: { t: 'none' },
+      note: 'Half-U (0.5U) white-framed 10" cable entry brush strip with dense black nylon bristles.'
+    },
+    {
+      id: 'ext-brush-05u',
+      b: 'general',
+      cat: 'brush-panel',
+      fam: 'Rack Brush Panels',
+      name: 'Half-U Brush Panel (0.5U, 10"/19")',
+      sku: 'BRUSH-05U',
+      pre: 'Brush ',
+      draw: 'brush',
+      dep: 12,
+      mounts: [
+        { std: 10, h: 0.5, how: 'ears' },
+        { std: 19, h: 0.5, how: 'ears' }
+      ],
+      pw: { t: 'none' },
+      note: 'True half-U (0.5U) black cable pass-through brush panel for 10" or 19" racks.'
     }
   ];
 
@@ -406,4 +461,61 @@
       C.items.push(item);
     }
   }
+
+  // Drawn front panels for extended hardware (registered onto window.RACK_FACES for 2D, 3D and print)
+  if (window.RACK_FACES) {
+    // Dell OptiPlex 3000 Micro (182 x 36 mm): left matte control island (power button, HDD LED,
+    // dual 3.5mm audio jacks, knockout cap, blue SuperSpeed USB-A), vertical OptiPlex 3000 divider,
+    // continuous top & right angled diagonal louver grille, and centered circular DELL medallion.
+    window.RACK_FACES['ext-dell-optiplex-3000-micro'] = {
+      fw: 182,
+      fh: 36,
+      ear: 0,
+      finish: 'black',
+      np: 2,
+      lab: { x: 4, y: 2, w: 46, h: 6.5 },
+      els: [
+        // Top angled louver strip running above the left control panel
+        { k: 'vent', x: 3.5, y: 27.4, w: 80.5, h: 6.4, pat: 'diag', pitch: 3.6, bw: 1.55, slope: 0.72 },
+        // Left matte smooth control island recess
+        { k: 'frame', x: 3.5, y: 3.5, w: 80.5, h: 23.4, kind: 'ctl' },
+        // Round power button on far left
+        { k: 'button', x: 8.5, y: 11.4, w: 7.4, h: 7.4, shape: 'round' },
+        // Tiny white HDD activity LED
+        { k: 'led', x: 24.5, y: 21.0, w: 1.7, h: 1.7 },
+        // Two 3.5mm circular audio jacks (universal headset + line-out) with subtle icon dots above
+        { k: 'text', s: '○', a: 'middle', x: 32.5, y: 20.0, w: 4.4, h: 2.3, col: '#9aa3ad', op: 0.65 },
+        { k: 'button', x: 32.5, y: 12.8, w: 4.4, h: 4.4, shape: 'audio' },
+        { k: 'text', s: '○', a: 'middle', x: 42.5, y: 20.0, w: 4.4, h: 2.3, col: '#9aa3ad', op: 0.65 },
+        { k: 'button', x: 42.5, y: 12.8, w: 4.4, h: 4.4, shape: 'audio' },
+        // Flush blank rectangular cap (where optional USB-C sits on 5000/7000 models)
+        { k: 'slot', x: 52.5, y: 12.2, w: 9.2, h: 5.8 },
+        // SuperSpeed label & blue USB 3.2 Gen 1 Type-A port (catalogue port 0)
+        { k: 'text', s: 'SS', a: 'middle', x: 66.5, y: 19.8, w: 13.0, h: 2.3, col: '#b8c2cc', op: 0.78 },
+        { k: 'port', i: 0, kind: 'usb', tab: 'down', col: 'blue', x: 66.5, y: 12.2, w: 13.0, h: 5.8 },
+        // Vertical matte divider strip + vertical "OptiPlex 3000" badge (bottom-to-top)
+        { k: 'frame', x: 84.8, y: 3.5, w: 6.2, h: 30.3, kind: 'div' },
+        { k: 'text', s: 'OptiPlex 3000', a: 'middle', x: 87.6, y: 18.4, w: 2.8, h: 2.75, col: '#cdd4dc', op: 0.88, rot: -90 },
+        // Right full-height angled diagonal slatted intake grille
+        { k: 'vent', x: 92.0, y: 3.5, w: 86.5, h: 30.3, pat: 'diag', pitch: 3.6, bw: 1.55, slope: 0.72 },
+        // Iconic circular white/silver DELL medallion centered on the diagonal grille
+        { k: 'logo', brand: 'dell', x: 125.6, y: 8.6, w: 19.6, h: 19.6 },
+        // Rear Gigabit Ethernet RJ45 jack (catalogue port 1, shown on Rear view & 3D back panel)
+        { k: 'port', i: 1, kind: 'rj', tab: 'up', rear: 1, x: 150, y: 11.2, w: 14.5, h: 13.5 }
+      ]
+    };
+
+    // White-framed 0.5U 10" Brush Panel (236 x 21.5 mm) matching real DeskPi/white 10" brush strip
+    window.RACK_FACES['ext-brush-10-05u-white'] = {
+      fw: 236,
+      fh: 21.48,
+      ear: 0,
+      finish: 'white',
+      lab: { x: 4, y: 6.2, w: 20, h: 9 },
+      els: [
+        { k: 'brush', x: 26, y: 3.2, w: 184, h: 15.0 }
+      ]
+    };
+  }
 })();
+

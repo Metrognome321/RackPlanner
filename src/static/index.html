@@ -87,6 +87,8 @@ label.f[hidden]{display:none}
 .rack{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail)}
 .rail{position:relative;background:linear-gradient(90deg,#1c1d20,#2d2e32 55%,#1a1b1d)}
 .rail span{position:absolute;left:0;right:0;height:var(--u);display:flex;align-items:center;justify-content:center;font:500 13px "IBM Plex Sans Condensed";color:#8d8d88}
+.rail span::after{content:"";position:absolute;top:0;bottom:0;right:2px;width:3px;pointer-events:none;background:radial-gradient(circle at 50% 16.67%,#ffffff26 0 1px,transparent 1.3px),radial-gradient(circle at 50% 50%,#ffffff26 0 1px,transparent 1.3px),radial-gradient(circle at 50% 83.33%,#ffffff26 0 1px,transparent 1.3px)}
+.rack .rail:last-child span::after{right:auto;left:2px}
 .floorz{position:absolute;left:0;right:0;top:100%;height:13px;border-top:2px solid #2c3a46;font:500 8px/12px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#4d6170;text-align:center;pointer-events:none}
 .slots{position:relative;background:repeating-linear-gradient(#121316 0 calc(var(--u) - 1px),#1f2024 calc(var(--u) - 1px) var(--u))}
 .dev{position:absolute;left:0;right:0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -117,8 +119,8 @@ label.f[hidden]{display:none}
 .dev.sel{z-index:3;touch-action:none}
 .dev.sel .face{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--sel)}
 .dev.dragging{opacity:.25}
-.drop{position:absolute;left:0;right:0;border:2px dashed var(--new);background:#3aa84533;border-radius:3px;pointer-events:none;z-index:4}
-.drop.bad{border-color:var(--rem);background:#e0262f33}
+.drop{position:absolute;left:0;right:0;border:2px dashed var(--new);background:#3aa84533;border-radius:3px;pointer-events:none;z-index:4;display:flex;align-items:center;justify-content:center;font:600 11px/1 var(--mono);color:#eafff3;text-shadow:0 1px 3px #000}
+.drop.bad{border-color:var(--rem);background:#e0262f33;color:#ffe4e6}
 .ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 16px #000a)}
 .col{display:flex;flex-direction:column;gap:3px;align-items:flex-end;width:100%}
 .row{display:flex;gap:6px;height:calc(var(--u) - 8px);align-items:center;justify-content:flex-end;width:100%}
@@ -176,6 +178,10 @@ body.leadmode .pa i.bz{background:rgba(58,209,255,.10)}
 .f-blank .face{background:linear-gradient(#2a2b2f,#1e1f22)}
 .f-vent .face{background:repeating-linear-gradient(90deg,#2d2e32 0 7px,#0c0c0e 7px 10px)}
 .f-brush .face::before{content:"";position:absolute;left:10%;right:10%;top:32%;bottom:32%;background:repeating-linear-gradient(90deg,#050505 0 1px,#26272a 1px 2px);border-radius:3px}
+.dev.halfu .lab{font-size:calc(10.5px * var(--lf,1));padding:1px 4px}
+.dev.halfu .tag{font-size:10px;padding:1px 4px}
+.dev.halfu.f-brush .face::before,.dev.halfu.is-brush .br-strip{top:18%;bottom:18%}
+.dev.halfu .hk em{border-width:2px}
 .hk{display:flex;justify-content:space-around;align-items:center;width:100%;height:100%;padding:0 6%}
 .hk em{width:min(9%,calc(var(--u) * .95));height:72%;max-height:calc(var(--u) * .8);border:3px solid #5a5e66;border-radius:40% 40% 46% 46%;border-top-color:transparent;box-shadow:inset 0 -1px 0 #0008,0 1px 0 #0006}
 .mg{display:flex;gap:5px;justify-content:space-between;width:100%;height:100%;padding:3px 0}
@@ -1066,8 +1072,9 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 <div id="print"></div>
 
 <script src="catalog.js"></script>
-<script src="catalog_extra.js"></script>
 <script src="faces.js"></script>
+<script src="catalog_extra.js"></script>
+<script src="faces_extra.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1295,7 +1302,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
 {const DRAWS=new Set(['net','patch','fibre','brush','mgr','hook','shelf','blank','vent','pdu','ups','server']),str=(v,n)=>v==null?'':String(v).slice(0,n);
   for(const it of CAT?CAT.items:[]){
     if(!it||!/^(ui|mr|cs|gn|ext)-[a-z0-9-]{1,48}$/.test(it.id)||T[it.id]||!DRAWS.has(it.draw))continue;
-    const ms=(Array.isArray(it.mounts)?it.mounts:[]).filter(m=>m&&(m.std===10||m.std===19)&&Number.isInteger(m.h)&&m.h>=1&&m.h<=10)
+    const ms=(Array.isArray(it.mounts)?it.mounts:[]).filter(m=>m&&(m.std===10||m.std===19)&&(m.h===0.5||(Number.isInteger(m.h)&&m.h>=1&&m.h<=10)))
       .filter((m,i,a)=>a.findIndex(x=>x.std===m.std)===i).map(m=>({std:m.std,h:m.h,how:['ears','kit','tp'].includes(m.how)?m.how:'ears',kit:str(m.kit,40),note:str(m.note,100)}));
     const s=it.shelf,sh=s&&s.w>=20&&s.w<=440&&s.h>=5&&s.h<=400?{w:Math.round(s.w),h:Math.round(s.h),est:!!s.est}:null;
     if(!ms.length&&!sh)continue;
@@ -1311,7 +1318,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
       g.forEach(x=>{const o=(it.groups||[]).find(y=>y&&y.id===x.id);if(!o)return;if(typeof o.cap==='string')x.cap=o.cap.slice(0,80);
         if(Array.isArray(o.pc))x.pc=o.pc.filter(r=>Array.isArray(r)&&r.length>=3).map(r=>[+r[0],+r[1],String(r[2]).slice(0,80),...(r.length>3?[+r[3]]:[])]);if('poe' in o)x.poe=+o.poe});
       t.groups=g;t.ports=g.reduce((a,x)=>a+x.c,0)}
-    if(t.draw==='patch'){const p=parseInt(it.ports,10);if(!(p>=1&&p<=24*t.h&&(t.w!==10||p<=12)))continue;t.ports=p}
+    if(t.draw==='patch'){const p=parseInt(it.ports,10);if(!(p>=1&&p<=24*Math.max(1,t.h)&&(t.w!==10||p<=12)))continue;t.ports=p}
     // a PDU's sockets: how many, what kind (UK, IEC C13, or a low-voltage DC strip), and whether it has a switch or surge light
     if(t.draw==='pdu')Object.assign(t,{so:Math.max(1,Math.min(24,parseInt(it.so,10)||8)),sock:/\bDC\b/.test(t.name)?'dc':it.uk?'uk':'c13',
       c19:+it.c19||+((t.name.match(/(\d+)\s*x\s*C19/i)||[])[1]||0),sw:/\bswitched/i.test(t.name)||/\bswitched channels/i.test(t.note),surge:/surge/i.test(t.name)});// from the name: notes also mention sister models
@@ -1335,6 +1342,9 @@ function makeFace(id,t){
   if(!sp)return;
   window.RACK_FACES[id]=sp;t.face=sp;t.made=1;t.fports=Object.fromEntries(window.RACK_FACE.ports(sp).map(r=>[r.i,r]));
 }
+for(const k in T){const t=T[k],fc=window.RACK_FACES&&window.RACK_FACES[k];
+  if(!t.face&&fc&&window.RACK_FACE&&(t.draw==='net'?fc.np===t.ports:t.draw==='switch'?fc.np===52:!fc.np)){
+    t.face=fc;t.fports=Object.fromEntries(window.RACK_FACE.ports(fc).map(r=>[r.i,r]))}}
 for(const k in T)makeFace(k,T[k]);
 // UPS sockets (2.6.1): a strip of the real sockets along the bottom of the UPS's back panel (UK on the built-in one)
 T.ups2.bso={n:4,sock:'uk',c19:0};
@@ -1506,7 +1516,7 @@ function normalize(o){
   if(!racks.length)racks=[{id:'r1',name:'Comms rack',size:clampSize(o.size||42),std:19,mm:600,dep:600,use:0}];
   const rk=Object.fromEntries(racks.map(r=>[r.id,r]));
   const devices=o.devices.filter(d=>d&&T[d.type]).map(d=>{
-    const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:typeof d.u==='number'&&d.u>=1&&d.u<=99?hole3(d.u):null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports,nports(t)||48)};
+    const t=T[d.type],x={id:String(d.id||nid()),type:d.type,label:String(d.label||'').slice(0,40),u:typeof d.u==='number'&&d.u>=1&&d.u<=99?snap6(d.u):null,rack:null,status:STATUS[d.status]?d.status:'keep',ports:cleanPorts(d.ports,nports(t)||48)};
     // how it's mounted (kept only if the model has that option), and the shelf it sits on
     if((d.fit===10||d.fit===19)&&mountsOf(t).some(m=>m.std===d.fit))x.fit=d.fit;else if((d.fit==='s'||d.fit==='c')&&t.shelf)x.fit=d.fit;
     if(d.face==='r')x.face='r';// fitted to the rear rails
@@ -1602,10 +1612,28 @@ function rebuildPT(){PT=Object.fromEntries(S.key.map(k=>[k.id,{n:k.n,c:k.c,k:ink
 const byId=id=>S.devices.find(d=>d.id===id);
 // space taken: rack U for a rack unit; for kit on a shelf, the U above the shelf it reaches into
 const H=d=>MT(d).h;
-// positions go by rack hole: 3 holes to the U, so d.u may be a whole U plus 1/3 or 2/3. Do [u1, u1+h1) and [u2, u2+h2) overlap?
+// positions go by rack hole (3 holes per U: +1/3, +2/3) or half-U (+0.5); quantize to 1/6-U (LCM of 1/3 and 1/2)
 const ovl=(u1,h1,u2,h2)=>u1<u2+h2-.01&&u2<u1+h1-.01;
-const hole3=u=>Math.round(u*3)/3,holesOf=u=>Math.round((u-Math.floor(u+.001))*3);
-const uName=u=>{const w=Math.floor(u+.001),k=holesOf(u);return 'U'+w+(k?` +${k} hole${k>1?'s':''}`:'')};
+const snap6=u=>Math.round(u*6)/6,hole3=u=>Math.round(u*3)/3,holesOf=u=>Math.round((u-Math.floor(u+.001))*3);
+const uName=u=>{const w=Math.floor(u+.01),f=u-w;if(Math.abs(f)<.04)return 'U'+w;if(Math.abs(f-.5)<.04)return 'U'+w+'.5';const k=Math.round(f*3);if(k===1||k===2)return 'U'+w+` +${k} hole${k>1?'s':''}`;return 'U'+u.toFixed(2).replace(/\.?0+$/,'')};
+const fmtU=v=>Math.abs(v-Math.round(v))<.02?String(Math.round(v)):Math.abs(v*2-Math.round(v*2))<.02?v.toFixed(1):v.toFixed(2).replace(/0+$/,'');
+function snapDragU(rawBu,h,rk){
+  const maxU=rk.size-h+1,clamped=Math.max(1,Math.min(maxU,rawBu));
+  const hasHalf=h<1||S.devices.some(d=>d.rack===rk.id&&d.u!=null&&(H(d)<1||Math.abs((d.u%1)-.5)<.04));
+  const cands=[];
+  for(let k=3;k<=Math.floor(maxU*3+.01);k++)cands.push(k/3);
+  if(hasHalf)for(let k=2;k<=Math.floor(maxU*2+.01);k++)cands.push(k/2);
+  if(!cands.some(v=>Math.abs(v-maxU)<.01))cands.push(maxU);
+  let best=cands[0],bd=Infinity;
+  for(const c of cands){const dist=Math.abs(c-clamped);if(dist<bd){bd=dist;best=c}}
+  return snap6(best);
+}
+function findFreeU(rk,h,type,fit,face='f'){
+  const maxU=rk.size-h+1,step=h<1?.5:1;
+  for(let u=maxU;u>=1-.001;u=snap6(u-step))if(fits(rk.id,u,h,[],type,fit,face))return u;
+  for(let u=Math.floor(maxU*3+.01)/3;u>=1-.001;u=snap6(u-1/3))if(fits(rk.id,u,h,[],type,fit,face))return u;
+  return null;
+}
 // kit standing on the rack floor: d.on = 'F:'+rack id
 // the whole U a unit touches (a unit a hole up reaches into the next U)
 const cellsOf=d=>{const a=[];for(let c=Math.floor(d.u+.01);c<d.u+H(d)-.01;c++)a.push(c);return a};
@@ -2076,7 +2104,7 @@ function devHTML(d,rk,o={}){
     const side=(isFloor(d)?'floor, facing the ':'')+(faceOf(d)==='r'?'rear':'front')+(d.inw?', facing in':''),sh=m.shelf&&t.shelf;
     const pos=sh?`left:${((rear?RW(rk)-ox(d,rk)-sh.w:ox(d,rk))/RW(rk)*100).toFixed(2)}%;width:${(sh.w/RW(rk)*100).toFixed(2)}%;right:auto;top:calc(var(--u) * ${(rk.size-(d.u-1)-plateOf(d)/MMU).toFixed(3)} - var(--u) * ${(sh.h/MMU).toFixed(3)});height:calc(var(--u) * ${(sh.h/MMU).toFixed(3)})`
       :`top:calc(var(--u) * ${rk.size-(d.u+h-1)});height:calc(var(--u) * ${h})`;
-    const wd=!sh&&m.std===10&&RW(rk)===WMM?' w10 ear':'';
+    const wd=(!sh&&m.std===10&&RW(rk)===WMM?' w10 ear':'')+(h<1?' halfu':'');
     // Rear of a brush panel: show the brush bristle pass-through strip + mirrored 24 entry points so cables can be seen & moved from either view
     if(o.back&&isBrush(t)){
       const fw=frame(d).fw,hm=frame(d).hm;
@@ -2119,7 +2147,7 @@ function devHTML(d,rk,o={}){
   if(bd){const ear=(bd.sw-bd.w)/2,f=frame(d),F=x=>(x/bd.sw*100).toFixed(2)+'%';
     const bh=bd.h/bd.hm;let lx,lwm,ly=.5;if(ear-10>=Math.min(35,labNeed(d))){lx=4;lwm=ear-10}else if(t.face){const L=faceLab(d);lx=ear+L.l;lwm=L.w;ly=(1-bh)/2+L.y*bh;if(L.f<1)bs+=`--lf:${L.f.toFixed(2)};`}else{lx=ear;lwm=lw?parseFloat(lw)/100*f.fw:bd.w*.3}
     bs+=`--bh:${bh.toFixed(4)};--bwp:${F(bd.w)};--lx:${F(lx)};--lw:${F(lwm)};--ly:${(ly*100).toFixed(1)}%;`;xc=lwm<labNeed(d)+50/LPX?' tight':''}
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${t.face?' faced':''}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${bd?'':lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${h<1?' halfu':''}${t.face?' faced':''}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${bd?'':lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
 // A rack's drawn width, in U, so the drawing is to scale: ri = the width between the rails, rpu = the cabinet's side
 // space either side (shown at most 4vw). In the side view ri is the cabinet's depth.
@@ -2976,22 +3004,23 @@ function renderTray(){
   $('#tray-h').innerHTML=`Tray <small>${st.length?st.length+' waiting':'empty'}</small>`;
 }
 function freeRuns(r){
-  const occ=new Array(r.size+1).fill(false);
-  S.devices.forEach(d=>{if(d.rack===r.id&&d.u!=null)cellsOf(d).forEach(c=>occ[c]=true)});
-  (S.unk||[]).forEach(d=>{if(d.rack===r.id&&Number.isInteger(d.u))occ[d.u]=true});
+  const N=r.size*6,occ=new Array(N).fill(false);
+  S.devices.forEach(d=>{if(d.rack===r.id&&d.u!=null){const a=Math.max(0,Math.round((d.u-1)*6)),b=Math.min(N,Math.round((d.u+H(d)-1)*6));for(let k=a;k<b;k++)occ[k]=true}});
+  (S.unk||[]).forEach(d=>{if(d.rack===r.id&&Number.isInteger(d.u)){const a=(d.u-1)*6;for(let k=a;k<Math.min(N,a+6);k++)occ[k]=true}});
   let best=[0,0],run=0,start=0;
-  for(let u=1;u<=r.size;u++){if(!occ[u]){if(!run)start=u;run++;if(run>best[0])best=[run,start]}else run=0}
-  return best;
+  for(let k=0;k<N;k++){if(!occ[k]){if(!run)start=k;run++;if(run>best[0])best=[run,start]}else run=0}
+  return [best[0]/6,1+best[1]/6];
 }
 function renderStats(){
   const rk=R(),placed=S.devices.filter(d=>d.rack===rk.id&&d.u!=null);
-  // U covered by the units that match (kit side by side on a shelf shares its U, so count each U once)
-  const occ=f=>{const a=new Set();placed.filter(f).forEach(d=>cellsOf(d).forEach(c=>a.add(c)));return a.size};
-  const used=occ(()=>true),free=rk.size-used,stay=occ(d=>d.status!=='remove');
+  // U covered at 1/6-U precision so 0.5U panels and 1/3-U shifted units count accurately
+  const occ=f=>{const a=new Set();placed.filter(f).forEach(d=>{const i0=Math.round((d.u-1)*6),i1=Math.round((d.u+H(d)-1)*6);for(let k=Math.max(0,i0);k<Math.min(rk.size*6,i1);k++)a.add(k)});return a.size/6};
+  const used=occ(()=>true),free=Math.max(0,rk.size-used),stay=occ(d=>d.status!=='remove');
   const rem=used-stay,may=stay-occ(d=>d.status!=='remove'&&d.status!=='maybe');
   const trayU=S.devices.filter(d=>d.u==null).reduce((a,d)=>a+H(d),0);
   const [run,st]=freeRuns(rk);
-  const cells=[['Free now',free+'U',''],['After removals',(free+rem)+'U',may?`<span class="more">+${may}U if undecided kit goes</span>`:''],['Largest gap',run+'U',run?`U${st}–${st+run-1}`:''],['In the tray',trayU+'U','']];
+  const gapLbl=run?(Math.abs(run-Math.round(run))<.02&&Math.abs(st-Math.round(st))<.02?`U${Math.round(st)}–${Math.round(st+run-1)}`:`${uName(st)} (+${fmtU(run)}U)`):'';
+  const cells=[['Free now',fmtU(free)+'U',''],['After removals',fmtU(free+rem)+'U',may>.01?`<span class="more">+${fmtU(may)}U if undecided kit goes</span>`:''],['Largest gap',fmtU(run)+'U',gapLbl],['In the tray',fmtU(trayU)+'U','']];
   $('#stats').innerHTML=cells.map(c=>`<div><dt>${c[0]}</dt><dd>${c[1]} ${c[2]?`<small>${c[2]}</small>`:''}</dd></div>`).join('');
 }
 function renderEditor(){
@@ -3014,8 +3043,8 @@ function renderEditor(){
   ${sh||isFloor(d)?`<div class="tools t1"><button data-act="tray">${isFloor(d)?'Take off the floor':'Take off shelf'}</button><button data-act="del" class="danger">Delete</button></div>`
   :m.shelf?`<p class="note" style="margin:0">Drag it onto a shelf in the rack.</p><div class="tools t1"><button data-act="del" class="danger">Delete</button></div>`
   :`<div class="two"><label class="f">Rack<select id="ed-rack">${S.racks.map(r=>`<option value="${esc(r.id)}"${r.id===(d.rack||R().id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
-  <label class="f">Place at U (bottom)<input id="ed-u" type="number" min="1" max="60" inputmode="numeric" value="${d.u==null?'':Math.floor(d.u+.001)}"></label></div>
-  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (a third of a U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (a third of a U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger">Delete</button></div>`}`+pwBlock(d)+(isPP?panelView(d):'');
+  <label class="f">Place at U (bottom)<input id="ed-u" type="number" min="1" max="60.5" step="any" inputmode="decimal" value="${d.u==null?'':Number(d.u.toFixed(2))}"></label></div>
+  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (1/3 U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (1/3 U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger">Delete</button></div>`}`+pwBlock(d)+(isPP?panelView(d):'');
 }
 // Unit tab: the unit's power inlet(s) and what each is plugged into; for a PDU or UPS, how full it is
 function pwBlock(d){const p=pwOf(d),ks=socketsOf(d);if(!p&&!ks.length)return '';const t=T[d.type];let h='<fieldset class="rkf pwf"><legend>Power</legend>';
@@ -3294,9 +3323,18 @@ function moveBy(d,delta){
   const r=rackOf(d.rack);if(d.u==null||!r)return;
   if(isFloor(d)){toast('It stands on the rack floor. Drag it onto a shelf to raise it.');return}
   if(d.on){toast('It moves with its shelf. Move the shelf, or drag it to another shelf.');return}
-  let u=hole3(d.u+delta);
-  while(u>=1&&u+H(d)-1<=r.size+.01&&!canPlace(d,r.id,u,d.fit))u=hole3(u+delta);
-  if(u>=1&&u+H(d)-1<=r.size+.01){snap();d.u=u;render();focusSel()}else toast('No free space in that direction');
+  const h=H(d),maxU=r.size-h+1;
+  const nextStep=cur=>{
+    if(Math.abs(delta)>=.9)return snap6(cur+delta);
+    const dir=delta>0?1:-1,w=Math.floor(cur+.01),f=cur-w;
+    const stops=h<1?[0,1/3,.5,2/3,1]:[0,1/3,2/3,1];
+    if(dir>0){for(const s of stops)if(s>f+.02)return snap6(w+s);return snap6(w+1+stops[1])}
+    for(let i=stops.length-1;i>=0;i--)if(stops[i]<f-.02)return snap6(w+stops[i]);
+    return snap6(w-1+stops[stops.length-2]);
+  };
+  let u=nextStep(d.u);
+  while(u>=1-.001&&u<=maxU+.01&&!canPlace(d,r.id,u,d.fit))u=nextStep(u);
+  if(u>=1-.001&&u<=maxU+.01){snap();d.u=Math.max(1,Math.min(maxU,u));render();focusSel()}else toast('No free space in that direction');
 }
 function focusSel(){const q=cssq(S.sel||'');const el=document.querySelector(`#racks [data-id="${q}"],#tray [data-id="${q}"]`);if(el)el.focus({preventScroll:true})}
 function showTab(n){document.querySelectorAll('.itabs [role=tab]').forEach(b=>{const on=b.id==='it-'+n;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#'+b.getAttribute('aria-controls')).hidden=!on})}
@@ -3680,7 +3718,7 @@ window.addEventListener('pointermove',e=>{
   const rk=hit&&rackOf(hit.sl.dataset.rack),dv=drag.id?byId(drag.id):null,type=drag.tpl||dv.type,t=T[type],vface=hit?hit.sl.dataset.face||'f':'f',face=dv&&dv.inw&&!dv.on?(vface==='r'?'f':'r'):vface;
   // pointer x in the rack's front-frame mm (the rear view is mirrored)
   const pmm=hit?(e.clientX-hit.sr.left)/hit.sr.width*(rk?RW(rk):WMM):0,fx=mm=>vface==='r'&&rk?RW(rk)-mm:mm;
-  const mark=(st,ok)=>{if(drag.m.parentNode!==hit.sl)hit.sl.appendChild(drag.m);Object.assign(drag.m.style,{left:'',right:'',width:''},st);drag.m.className='drop'+(ok?'':' bad');drag.m.hidden=false};
+  const mark=(st,ok,txt='')=>{if(drag.m.parentNode!==hit.sl)hit.sl.appendChild(drag.m);Object.assign(drag.m.style,{left:'',right:'',width:''},st);drag.m.textContent=txt;drag.m.className='drop'+(ok?'':' bad');drag.m.hidden=false};
   // desktop kit over a shelf (or the space just above it) sits on the shelf
   let onShelf=null;
   if(rk&&t.shelf){
@@ -3711,10 +3749,12 @@ window.addEventListener('pointermove',e=>{
     if(t.shelf&&!kept&&custFits(t,rk.std)&&(!m||m.how==='tp')){ask=m?'tp':'none';m=custM(t,rk.std)}
     const h=m?m.h:drag.h;
     if(h<=rk.size){
-      let top=Math.round((e.clientY-drag.offY-hit.sr.top)/u);top=Math.max(0,Math.min(rk.size-h,top));
-      const bu=rk.size-top-h+1,fit=m&&fitOf(m);
+      const rawTop=(e.clientY-drag.offY-hit.sr.top)/u;
+      const rawBu=rk.size-rawTop-h+1;
+      const bu=snapDragU(rawBu,h,rk);
+      const top=rk.size-bu-h+1,fit=m&&fitOf(m);
       drag.target=m?{rack:rk.id,u:bu,fit,face,ask,ok:dv&&!dv.on?canPlace(dv,rk.id,bu,fit,face):fits(rk.id,bu,h,drag.id,type,fit,face)}:{rack:rk.id,ok:false,why:'nofit'};
-      mark({top:`calc(var(--u) * ${top})`,height:`calc(var(--u) * ${h})`},drag.target.ok);
+      mark({top:`calc(var(--u) * ${top})`,height:`calc(var(--u) * ${h})`},drag.target.ok,uName(bu));
     }else drag.m.hidden=true;
   }else if(!rk)drag.m.hidden=true;
   const tr=$('#tray').getBoundingClientRect();
@@ -3837,10 +3877,10 @@ $('#ed').addEventListener('click',e=>{
   else if(act==='hdown')moveBy(d,-1/3);
   else if(act==='tray'){const its=isShelf(d)?shelfItems(d.id):[];snap();toTray(d);render();if(its.length)toast('Moved to the tray.'+shelfNote(its))}
   else if(act==='del')delUnit(d);
-  else if(act==='place'){const u=parseInt($('#ed-u').value,10),rid=$('#ed-rack').value,rk=rackOf(rid),m=rk&&pickMount(T[d.type],rk,d.fit);
+  else if(act==='place'){const raw=parseFloat($('#ed-u').value),u=Number.isFinite(raw)?snap6(raw):NaN,rid=$('#ed-rack').value,rk=rackOf(rid),m=rk&&pickMount(T[d.type],rk,d.fit);
     if(!m){toast(noFit(d.type,rk));return}
-    if(canPlace(d,rid,u,fitOf(m))){snap();d.u=u;d.rack=rid;if(T[d.type].mounts||d.fit)d.fit=fitOf(m);setCur(rid);render()}
-    else toast(`${rk?rk.name:'That rack'} doesn't have ${m.h}U free at U${u||'?'}${isShelf(d)&&shelfItems(d.id).length?' for the shelf and its kit':''}`)}
+    if(Number.isFinite(u)&&canPlace(d,rid,u,fitOf(m))){snap();d.u=u;d.rack=rid;if(T[d.type].mounts||d.fit)d.fit=fitOf(m);setCur(rid);render()}
+    else toast(`${rk?rk.name:'That rack'} doesn't have ${m.h}U free at ${Number.isFinite(u)?uName(u):'U?'}${isShelf(d)&&shelfItems(d.id).length?' for the shelf and its kit':''}`)}
 });
 // why a U is taken: say if it's kit on the other face that's too deep to share it
 function clashMsg(type,tg){const r=rackOf(tg.rack);if(!r||tg.u==null)return 'That space is taken';const h=(pickMount(T[type],r)||{h:1}).h;
@@ -4484,11 +4524,7 @@ $('#pals').addEventListener('click',e=>{
     pushRecent(k);
     const rk=R(),m=pickMount(t,rk),h=m?m.h:t.h||1;
     let placedU=null;
-    if(m&&!m.shelf){
-      for(let u=rk.size-h+1;u>=1;u--){
-        if(fits(rk.id,u,h,[],k,fitOf(m),'f')){placedU=u;break}
-      }
-    }
+    if(m&&!m.shelf){placedU=findFreeU(rk,h,k,fitOf(m),'f')}
     snap();
     const d=newDev(k,placedU!=null?rk.id:null,placedU);
     if(placedU!=null&&m&&(t.mounts||d.fit))d.fit=fitOf(m);
@@ -4982,7 +5018,7 @@ $('#b-audit-csv').onclick=()=>{
       if(ql&&!ql.split(/\s+/).every(w=>hay.includes(w)))continue;
       out.push({t:'Add Kit',title:t.name,sub:`${t.h||1}U · ${t.w||19}"${t.watts?` · ${t.watts}W`:''}${t.poe?` · ${t.poe}W PoE`:''} — adds to rack`,run:()=>{
         pushRecent(k);const rk=R(),m=pickMount(t,rk),h=m?m.h:t.h||1;let pu=null;
-        if(m&&!m.shelf){for(let u=rk.size-h+1;u>=1;u--)if(fits(rk.id,u,h,[],k,fitOf(m),'f')){pu=u;break}}
+        if(m&&!m.shelf){pu=findFreeU(rk,h,k,fitOf(m),'f')}
         snap();const nd=newDev(k,pu!=null?rk.id:null,pu);if(pu!=null&&m&&(t.mounts||nd.fit))nd.fit=fitOf(m);
         S.sel=nd.id;location.hash='#rack';render();toast(`Added ${t.name}${pu!=null?` at ${uName(pu)}`:' to the tray'}`);
       }});

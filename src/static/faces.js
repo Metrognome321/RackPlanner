@@ -158,10 +158,15 @@ window.RACK_FACES={
   'use strict';
   var FIN = {
     silver: {g: ['#d3d7dc', '#b8bec5', '#9aa1a9'], edge: '#5d636b', hi: 'rgba(255,255,255,.55)', ink: '#3a4048', brush: 'rgba(255,255,255,.10)', brush2: 'rgba(40,46,54,.07)'},
+    silverlight: {g: ['#eaedf0', '#d8dde2', '#c2c8cf'], edge: '#8b929a', hi: 'rgba(255,255,255,.85)', ink: '#464d55', brush: 'rgba(255,255,255,.14)', brush2: 'rgba(40,46,54,.04)'},
+    meraki: {g: ['#e6e9ec', '#d5dae0', '#bfc6ce'], edge: '#7a828b', hi: 'rgba(255,255,255,.75)', ink: '#333a42', brush: 'rgba(255,255,255,.12)', brush2: 'rgba(40,46,54,.05)'},
     white: {g: ['#f2f3f4', '#e2e4e7', '#c9cdd2'], edge: '#8c9299', hi: 'rgba(255,255,255,.8)', ink: '#5a6068', brush: null},
     black: {g: ['#33373c', '#24272b', '#17191c'], edge: '#0b0c0e', hi: 'rgba(255,255,255,.12)', ink: '#aeb5bd', brush: 'rgba(255,255,255,.035)', brush2: null},
+    charcoal: {g: ['#2b2f35', '#1d2025', '#121418'], edge: '#090a0c', hi: 'rgba(255,255,255,.10)', ink: '#b8c0c9', brush: 'rgba(255,255,255,.028)', brush2: null},
+    slate: {g: ['#47505a', '#373f48', '#293038'], edge: '#181c21', hi: 'rgba(255,255,255,.18)', ink: '#cdd5de', brush: 'rgba(255,255,255,.045)', brush2: 'rgba(0,0,0,.04)'},
     darkgrey: {g: ['#61666d', '#4b5056', '#363a3f'], edge: '#1d2024', hi: 'rgba(255,255,255,.18)', ink: '#c3c9cf', brush: 'rgba(255,255,255,.04)', brush2: null},
-    grey: {g: ['#8d9195', '#787c80', '#63676b'], edge: '#3b3e42', hi: 'rgba(255,255,255,.28)', ink: '#1f2226', brush: null, brush2: null}
+    grey: {g: ['#8d9195', '#787c80', '#63676b'], edge: '#3b3e42', hi: 'rgba(255,255,255,.28)', ink: '#1f2226', brush: null, brush2: null},
+    teltonika: {g: ['#5a6068', '#444a52', '#33383f'], edge: '#191c20', hi: 'rgba(255,255,255,.22)', ink: '#d6dce3', brush: 'rgba(255,255,255,.06)', brush2: 'rgba(0,0,0,.05)'}
   };
   var CYAN = '#3ad1ff', AMBER = '#ffb347';
   var uid = 0;
@@ -204,7 +209,9 @@ window.RACK_FACES={
         out.push('<path d="' + d + '"' + st(o) + (o.open ? ' stroke-linecap="round" stroke-linejoin="round"' : '') + '/>');
       },
       text: function (x, y, size, str, o) {
-        out.push('<text x="' + fmt(x) + '" y="' + fmt(H - y) + '" font-size="' + fmt(size) + '" font-family="IBM Plex Sans,Segoe UI,Arial,sans-serif" text-anchor="' + (o.anchor || 'start') + '" fill="' + o.fill + '"' + (o.op != null ? ' opacity="' + fmt(o.op) + '"' : '') + '>' + escx(str) + '</text>');
+        var tx = fmt(x), ty = fmt(H - y);
+        var tr = o.rot ? ' transform="rotate(' + fmt(o.rot) + ' ' + tx + ' ' + ty + ')"' : '';
+        out.push('<text x="' + tx + '" y="' + ty + '" font-size="' + fmt(size) + '" font-family="IBM Plex Sans,Segoe UI,Arial,sans-serif" text-anchor="' + (o.anchor || 'start') + '" fill="' + o.fill + '"' + (o.op != null ? ' opacity="' + fmt(o.op) + '"' : '') + tr + '>' + escx(str) + '</text>');
       },
       lines: function (x, y, w, h, gap, colour, sw) {
         var d = '';
@@ -284,7 +291,13 @@ window.RACK_FACES={
         ctx.fillStyle = o.fill; ctx.font = (size * s) + 'px "IBM Plex Sans", "Segoe UI", Arial, sans-serif';
         ctx.textAlign = o.anchor === 'middle' ? 'center' : o.anchor === 'end' ? 'right' : 'left';
         ctx.textBaseline = 'alphabetic';
-        ctx.fillText(str, x * s, (H - y) * s);
+        if (o.rot && ctx.rotate) {
+          ctx.translate(x * s, (H - y) * s);
+          ctx.rotate(o.rot * Math.PI / 180);
+          ctx.fillText(str, 0, 0);
+        } else {
+          ctx.fillText(str, x * s, (H - y) * s);
+        }
         ctx.restore();
       },
       lines: function (x, y, w, h, gap, colour, sw) {
@@ -306,7 +319,7 @@ window.RACK_FACES={
   }
 
   // ---- the parts
-  function dark(spec) { return spec.finish === 'black' || spec.finish === 'darkgrey'; }
+  function dark(spec) { return spec.finish === 'black' || spec.finish === 'darkgrey' || spec.finish === 'charcoal' || spec.finish === 'slate' || spec.finish === 'teltonika'; }
 
   function body(P, spec) {
     var f = FIN[spec.finish] || FIN.silver, W = spec.fw, H = spec.fh;
@@ -320,15 +333,16 @@ window.RACK_FACES={
 
   function frame(P, e, spec) {
     var r = Math.min(1.2, e.h * 0.08);
-    P.rect(e.x, e.y, e.w, e.h, {fill: {stops: ['#1d2126', '#121417']}, r: r});
-    P.rect(e.x, e.y, e.w, e.h, {fill: 'none', stroke: dark(spec) ? '#4a5159' : '#2e343b', sw: 0.3, r: r});
+    var fill = e.fill || {stops: ['#1d2126', '#121417']};
+    P.rect(e.x, e.y, e.w, e.h, {fill: fill, r: r});
+    P.rect(e.x, e.y, e.w, e.h, {fill: 'none', stroke: e.stroke || (dark(spec) ? '#4a5159' : '#2e343b'), sw: 0.3, r: r});
   }
 
   function jack(P, e, st, spec, opts) {
     var x = e.x, y = e.y, w = e.w, h = e.h, side = e.tab === 'left';
     var used = st.used, hot = st.hot;
     // housing and rim
-    P.rect(x + 0.25, y + 0.25, w - 0.5, h - 0.5, {fill: '#1a1d21', stroke: '#5f6771', sw: 0.28, r: 0.5});
+    P.rect(x + 0.25, y + 0.25, w - 0.5, h - 0.5, {fill: '#1a1d21', stroke: e.con ? '#3b9bd9' : '#5f6771', sw: e.con ? 0.42 : 0.28, r: 0.5});
     // opening: wider than tall; turned on its side when the jack is rotated
     var ow, oh, ox, oy;
     if (side) { ow = h * 0.0 + w * 0.62; oh = h * 0.74; }
@@ -400,35 +414,118 @@ window.RACK_FACES={
       P.ellipse(x + w / 2, y + h / 2, w / 2 - 1.2, h / 2 - 1.2, {fill: {stops: ['rgba(58,209,255,.22)', 'rgba(58,209,255,0)'], radial: 1}});
       return;
     }
-    P.rect(x, y, w, h, {fill: '#050708', stroke: '#2b323a', sw: 0.45, r: r});
-    var b = Math.min(1.4, Math.min(w, h) * 0.08);
-    P.rect(x + b, y + b, w - 2 * b, h - 2 * b, {fill: {stops: ['rgba(58,209,255,.20)', 'rgba(58,209,255,.04)', 'rgba(0,0,0,0)'], radial: 1}, r: r * 0.6});
-    // a hint of the status page: two faint lines and a figure
-    var iw = w - 2 * b, ih = h - 2 * b;
-    if (ih > 6 && iw > 10) {
-      P.rect(x + b + iw * 0.12, y + b + ih * 0.62, iw * 0.5, Math.max(0.5, ih * 0.07), {fill: CYAN, op: 0.45, r: 0.2});
-      P.rect(x + b + iw * 0.12, y + b + ih * 0.42, iw * 0.32, Math.max(0.4, ih * 0.05), {fill: '#9fb4c2', op: 0.3, r: 0.2});
-      P.rect(x + b + iw * 0.12, y + b + ih * 0.22, iw * 0.7, Math.max(0.4, ih * 0.04), {fill: '#9fb4c2', op: 0.18, r: 0.2});
+    if (e.shape === 'ups') {
+      // Backlit APC Smart-UPS blue-green LCD with load/battery bargraphs
+      P.rect(x, y, w, h, {fill: '#071822', stroke: '#3c4854', sw: 0.5, r: 1.0});
+      var b = Math.min(1.5, h * 0.08), iw = w - 2 * b, ih = h - 2 * b;
+      P.rect(x + b, y + b, iw, ih, {fill: {stops: ['#103b4f', '#0a2535']}, r: 0.6});
+      // Left load bargraph + right battery bargraph + center numeric readout lines
+      var bw = iw * 0.12;
+      for (var k = 0; k < 5; k++) {
+        var segH = ih * 0.11, segY = y + b + ih * 0.14 + k * (segH + ih * 0.04);
+        P.rect(x + b + iw * 0.07, segY, bw, segH, {fill: k < 2 ? '#59e3ff' : 'rgba(89,227,255,.2)', r: 0.15});
+        P.rect(x + b + iw * 0.81, segY, bw, segH, {fill: k < 5 ? '#59e3ff' : 'rgba(89,227,255,.2)', r: 0.15});
+      }
+      P.text(x + w / 2, y + b + ih * 0.55, Math.min(ih * 0.34, 6.2), e.s || '230V', {fill: '#a6f2ff', anchor: 'middle', op: 0.92});
+      P.text(x + w / 2, y + b + ih * 0.18, Math.min(ih * 0.22, 3.8), e.sub || 'ONLINE 100%', {fill: '#6cdcf7', anchor: 'middle', op: 0.8});
+      P.poly([[x + b, y + h - b], [x + w * 0.5, y + h - b], [x + b, y + h * 0.42]], {fill: 'rgba(255,255,255,.06)'});
+      return;
     }
-    // glass sheen
-    P.poly([[x + b, y + h - b], [x + w * 0.55, y + h - b], [x + b, y + h * 0.35]], {fill: 'rgba(255,255,255,.05)'});
+    P.rect(x, y, w, h, {fill: '#050708', stroke: '#2b323a', sw: 0.45, r: r});
+    var b2 = Math.min(1.4, Math.min(w, h) * 0.08);
+    P.rect(x + b2, y + b2, w - 2 * b2, h - 2 * b2, {fill: {stops: ['rgba(58,209,255,.20)', 'rgba(58,209,255,.04)', 'rgba(0,0,0,0)'], radial: 1}, r: r * 0.6});
+    var iw2 = w - 2 * b2, ih2 = h - 2 * b2;
+    if (ih2 > 6 && iw2 > 10) {
+      P.rect(x + b2 + iw2 * 0.12, y + b2 + ih2 * 0.62, iw2 * 0.5, Math.max(0.5, ih2 * 0.07), {fill: CYAN, op: 0.45, r: 0.2});
+      P.rect(x + b2 + iw2 * 0.12, y + b2 + ih2 * 0.42, iw2 * 0.32, Math.max(0.4, ih2 * 0.05), {fill: '#9fb4c2', op: 0.3, r: 0.2});
+      P.rect(x + b2 + iw2 * 0.12, y + b2 + ih2 * 0.22, iw2 * 0.7, Math.max(0.4, ih2 * 0.04), {fill: '#9fb4c2', op: 0.18, r: 0.2});
+    }
+    P.poly([[x + b2, y + h - b2], [x + w * 0.55, y + h - b2], [x + b2, y + h * 0.35]], {fill: 'rgba(255,255,255,.05)'});
   }
 
   function led(P, e, spec, used) {
     // status LEDs glow; port LEDs stay dark unless tied to a port (p) that has a lead
-    var lit = e.c !== 'port' || (e.p != null && used[e.p]);
-    var cx = e.x + e.w / 2, cy = e.y + e.h / 2, on = !lit ? '#2c333a' : e.c === 'port' ? CYAN : '#bfe9ff';
-    if (lit) P.ellipse(cx, cy, e.w * 0.95, e.h * 0.95, {fill: CYAN, op: 0.16});
+    var lit = e.off ? false : (e.c !== 'port' || (e.p != null && used[e.p]));
+    var cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    var baseCol = e.col === 'green' ? '#2ee579' : e.col === 'amber' ? AMBER : e.col === 'red' ? '#ff4d4f' : e.col === 'white' ? '#f0f6fc' : e.col === 'blue' ? '#3b9dff' : (e.c === 'port' ? CYAN : '#bfe9ff');
+    var on = !lit ? '#2c333a' : baseCol;
+    if (lit) P.ellipse(cx, cy, e.w * 0.95, e.h * 0.95, {fill: baseCol, op: 0.2});
     P.ellipse(cx, cy, e.w / 2, e.h / 2, {fill: on, stroke: dark(spec) ? '#0c0e10' : '#59606a', sw: 0.15});
   }
 
   function ledbar(P, e) {
-    var r = Math.min(e.h / 2, 1);
-    P.rect(e.x - 0.4, e.y - 0.4, e.w + 0.8, e.h + 0.8, {fill: CYAN, op: 0.12, r: r + 0.4});
-    P.rect(e.x, e.y, e.w, e.h, {fill: {stops: ['rgba(58,209,255,.25)', 'rgba(150,232,255,.95)', 'rgba(58,209,255,.25)'], h: 1}, r: r});
+    var r = Math.min(e.h / 2, 1), col = e.col || CYAN;
+    P.rect(e.x - 0.4, e.y - 0.4, e.w + 0.8, e.h + 0.8, {fill: col, op: 0.12, r: r + 0.4});
+    P.rect(e.x, e.y, e.w, e.h, {fill: e.col ? col : {stops: ['rgba(58,209,255,.25)', 'rgba(150,232,255,.95)', 'rgba(58,209,255,.25)'], h: 1}, r: r});
+  }
+
+  function bar(P, e) {
+    P.rect(e.x, e.y, e.w, e.h, {fill: e.col || '#00bceb', stroke: e.stroke, sw: e.sw, r: e.r || 0, op: e.op});
+  }
+
+  function clipRectPoly(pts, x0, y0, x1, y1) {
+    function clipEdge(poly, inside, intersect) {
+      var out = [];
+      for (var i = 0; i < poly.length; i++) {
+        var a = poly[i], b = poly[(i + 1) % poly.length];
+        var ia = inside(a), ib = inside(b);
+        if (ia && ib) out.push(b);
+        else if (ia && !ib) out.push(intersect(a, b));
+        else if (!ia && ib) { out.push(intersect(a, b)); out.push(b); }
+      }
+      return out;
+    }
+    var p = pts;
+    p = clipEdge(p, function (q) { return q[0] >= x0; }, function (a, b) { var t = (x0 - a[0]) / (b[0] - a[0]); return [x0, a[1] + t * (b[1] - a[1])]; });
+    p = clipEdge(p, function (q) { return q[0] <= x1; }, function (a, b) { var t = (x1 - a[0]) / (b[0] - a[0]); return [x1, a[1] + t * (b[1] - a[1])]; });
+    p = clipEdge(p, function (q) { return q[1] >= y0; }, function (a, b) { var t = (y0 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y0]; });
+    p = clipEdge(p, function (q) { return q[1] <= y1; }, function (a, b) { var t = (y1 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y1]; });
+    return p;
   }
 
   function vent(P, e, spec) {
+    if (e.pat === 'diag') {
+      var x0 = e.x, y0 = e.y, x1 = e.x + e.w, y1 = e.y + e.h;
+      var slope = e.slope || 0.72, pitch = e.pitch || 3.6, bw = e.bw || 1.55;
+      P.rect(x0, y0, e.w, e.h, {fill: '#050608', stroke: '#22262c', sw: 0.28, r: 0.6});
+      var cMin = x0 + y0 * slope - pitch, cMax = x1 + y1 * slope + pitch;
+      var cStart = Math.floor(cMin / pitch) * pitch;
+      for (var c = cStart; c <= cMax; c += pitch) {
+        var xa = c - y1 * slope, xb = c - y0 * slope;
+        var quad = [[xa, y1], [xa + bw, y1], [xb + bw, y0], [xb, y0]];
+        var cp = clipRectPoly(quad, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3);
+        if (cp.length >= 3) P.poly(cp, {fill: '#20242a'});
+        var hiQuad = [[xa + bw - 0.35, y1], [xa + bw, y1], [xb + bw, y0], [xb + bw - 0.35, y0]];
+        var hp = clipRectPoly(hiQuad, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3);
+        if (hp.length >= 3) P.poly(hp, {fill: '#343a43', op: 0.85});
+      }
+      P.rect(x0, y0, e.w, e.h, {fill: 'none', stroke: '#2c3138', sw: 0.35, r: 0.6});
+      return;
+    }
+    if (e.pat === 'hex') {
+      // Staggered hexagonal/honeycomb industrial ventilation mesh
+      var bg = dark(spec) ? '#272c32' : 'rgba(30,35,42,.22)';
+      P.rect(e.x, e.y, e.w, e.h, {fill: bg, stroke: dark(spec) ? '#14171a' : '#7b838c', sw: 0.28, r: 0.6});
+      var sp = e.pitch || 2.8, rad = sp * 0.36;
+      P.dots(e.x + 0.4, e.y + 0.4, e.w - 0.8, e.h - 0.8, sp, rad, '#060709');
+      P.dots(e.x + 0.4 + sp / 2, e.y + 0.4 + sp / 2, Math.max(0, e.w - 0.8 - sp / 2), Math.max(0, e.h - 0.8 - sp / 2), sp, rad, '#060709');
+      return;
+    }
+    if (e.pat === 'slots') {
+      // Machined horizontal or vertical cooling louver bars
+      P.rect(e.x, e.y, e.w, e.h, {fill: dark(spec) ? '#15181c' : 'rgba(20,24,28,.12)', r: 0.5});
+      var gap = e.pitch || 2.4, sw2 = e.bw || 1.05;
+      if (e.dir === 'v') {
+        for (var xx = e.x + gap * 0.6; xx < e.x + e.w - 0.8; xx += gap) {
+          P.rect(xx, e.y + 0.8, sw2, Math.max(0.5, e.h - 1.6), {fill: '#07080a', r: sw2 / 2});
+        }
+      } else {
+        for (var yy = e.y + gap * 0.55; yy < e.y + e.h - 0.7; yy += gap) {
+          P.rect(e.x + 0.8, yy, Math.max(0.5, e.w - 1.6), sw2, {fill: '#07080a', r: sw2 / 2});
+        }
+      }
+      return;
+    }
     if (e.pat === 'perf') {
       // on a dark face the mesh is lighter than its holes, so it still reads (an APC bezel, 2.6.4)
       P.rect(e.x, e.y, e.w, e.h, {fill: dark(spec) ? '#33373c' : 'rgba(30,34,40,.18)', r: 0.6});
@@ -449,6 +546,50 @@ window.RACK_FACES={
       P.rect(hx, hy, hw, hh, {fill: {stops: ['#2a2d31', '#45494e']}, stroke: f.edge, sw: 0.4, r: hh / 2.5});
       return;
     }
+    if (e.style === 'dell') {
+      // Dell PowerEdge hot-swap drive caddy: dark perforated mesh, silver/blue release latch & dual status LEDs
+      P.rect(x, y, w, h, {fill: {stops: ['#2a2e34', '#181b1f']}, stroke: '#4c535c', sw: 0.3, r: 0.7});
+      P.dots(x + 2, y + 2, Math.max(2, w * 0.56), Math.max(2, h - 4), 1.7, 0.44, '#07090b');
+      P.rect(x + w * 0.63, y + 1.4, w * 0.22, h - 2.8, {fill: {stops: ['#525963', '#343a42']}, stroke: '#1d2025', sw: 0.2, r: 0.5});
+      P.rect(x + w * 0.87, y + h * 0.22, w * 0.08, h * 0.56, {fill: '#2b7de9', r: 0.35});
+      P.ellipse(x + w * 0.92, y + h * 0.82, 0.65, 0.65, {fill: '#38e882'});
+      return;
+    }
+    if (e.style === 'hpe') {
+      // HPE ProLiant SmartDrive carrier: charcoal face with iconic glowing cyan-green ring + release tab
+      P.rect(x, y, w, h, {fill: {stops: ['#272c32', '#171a1e']}, stroke: '#485059', sw: 0.3, r: 0.7});
+      P.dots(x + 2, y + 2, Math.max(2, w * 0.52), Math.max(2, h - 4), 1.7, 0.42, '#07080a');
+      var cr = Math.min(w * 0.14, h * 0.28, 3.2), cx = x + w * 0.72, cy = y + h * 0.5;
+      P.ellipse(cx, cy, cr, cr, {fill: '#111417', stroke: '#00e5a0', sw: 0.65});
+      P.rect(x + w * 0.86, y + 1.5, w * 0.10, h - 3, {fill: '#8b2635', r: 0.4});
+      return;
+    }
+    if (e.style === 'synology') {
+      // Synology matte black vertical or horizontal drive tray with keyhole lock, release latch & green LED
+      var vert = h > w * 1.25;
+      P.rect(x, y, w, h, {fill: {stops: ['#25282d', '#17191d']}, stroke: '#3c4149', sw: 0.35, r: 0.9});
+      if (vert) {
+        P.rect(x + w * 0.14, y + h * 0.12, w * 0.72, h * 0.74, {fill: '#1b1e23', stroke: '#31363d', sw: 0.25, r: 0.6});
+        // top status LED + bottom release latch & keyhole
+        P.ellipse(x + w * 0.5, y + h * 0.92, 0.9, 0.9, {fill: '#39e57b'});
+        P.rect(x + w * 0.26, y + h * 0.04, w * 0.48, h * 0.06, {fill: '#2e333b', stroke: '#464d56', sw: 0.2, r: 0.5});
+        P.ellipse(x + w * 0.5, y + h * 0.18, 1.1, 1.1, {fill: '#0c0e11', stroke: '#464d56', sw: 0.25});
+      } else {
+        P.rect(x + 2, y + 2, w * 0.68, h - 4, {fill: '#1c1f24', stroke: '#333840', sw: 0.22, r: 0.5});
+        P.rect(x + w * 0.73, y + 2.2, w * 0.16, h - 4.4, {fill: '#2e343c', stroke: '#4c535d', sw: 0.22, r: 0.5});
+        P.ellipse(x + w * 0.93, y + h * 0.72, 0.85, 0.85, {fill: '#39e57b'});
+        P.ellipse(x + w * 0.93, y + h * 0.30, 0.85, 0.85, {fill: '#0b0c0e', stroke: '#4e555e', sw: 0.2});
+      }
+      return;
+    }
+    if (e.style === 'cisco') {
+      // Cisco UCS C-Series M7 caddy with signature teal pull tab
+      P.rect(x, y, w, h, {fill: {stops: ['#2c3239', '#1b1f24']}, stroke: '#4c5560', sw: 0.3, r: 0.6});
+      P.dots(x + 2, y + 2, Math.max(2, w * 0.58), Math.max(2, h - 4), 1.65, 0.4, '#07090b');
+      P.rect(x + w * 0.68, y + 1.5, w * 0.16, h - 3, {fill: '#00a5c8', r: 0.4});
+      P.ellipse(x + w * 0.91, y + h * 0.74, 0.65, 0.65, {fill: '#3ae386'});
+      return;
+    }
     if (e.door) {
       P.rect(x, y, w, h, {fill: 'none', stroke: dark(spec) ? '#0e1012' : '#7e858d', sw: 0.35, r: 0.8});
       P.rect(x + w - 6, y + h / 2 - 3, 2.2, 6, {fill: dark(spec) ? '#0e1012' : '#8b929a', r: 0.6});
@@ -462,17 +603,89 @@ window.RACK_FACES={
 
   function button(P, e, spec) {
     var cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    if (e.shape === 'audio') {
+      var r = Math.min(e.w, e.h) / 2;
+      P.ellipse(cx, cy, r, r, {fill: '#1b1e23', stroke: '#525962', sw: 0.35});
+      P.ellipse(cx, cy, r * 0.56, r * 0.56, {fill: '#030405'});
+      return;
+    }
     if (e.shape === 'pin') { P.ellipse(cx, cy, e.w / 2, e.h / 2, {fill: '#0b0d10', stroke: dark(spec) ? '#555c64' : '#6f767e', sw: 0.2}); return; }
-    if (e.shape === 'rect') { P.rect(e.x, e.y, e.w, e.h, {fill: '#1e2226', stroke: '#545b63', sw: 0.3, r: 0.8}); P.rect(e.x + e.w * 0.3, e.y + e.h * 0.25, e.w * 0.4, e.h * 0.5, {fill: '#3c434b', r: 0.4}); return; }
+    if (e.shape === 'rect') { P.rect(e.x, e.y, e.w, e.h, {fill: e.col || '#1e2226', stroke: '#545b63', sw: 0.3, r: 0.8}); P.rect(e.x + e.w * 0.3, e.y + e.h * 0.25, e.w * 0.4, e.h * 0.5, {fill: '#3c434b', r: 0.4}); return; }
     P.ellipse(cx, cy, e.w / 2, e.h / 2, {fill: {stops: ['#4b525a', '#22262b']}, stroke: '#16191c', sw: 0.3});
-    if (e.shape === 'ring') P.ellipse(cx, cy, e.w / 2 - 0.9, e.h / 2 - 0.9, {fill: 'none', stroke: CYAN, sw: 0.7, op: 0.85});
+    if (e.shape === 'ring') P.ellipse(cx, cy, e.w / 2 - 0.9, e.h / 2 - 0.9, {fill: 'none', stroke: e.col || CYAN, sw: 0.7, op: 0.85});
     P.poly([[cx, cy + e.h * 0.05], [cx, cy + e.h * 0.24]], {stroke: '#c8d1d9', sw: Math.max(0.35, e.w * 0.06), open: 1});
   }
 
   function usb(P, e) {
+    if (e.col === 'blue' || e.col === 'yellow' || e.col === 'red') {
+      var tongue = e.col === 'blue' ? '#1d72e8' : e.col === 'yellow' ? '#e6a817' : '#d8282f';
+      var hi = e.col === 'blue' ? '#5ba4ff' : e.col === 'yellow' ? '#ffd566' : '#ff7878';
+      P.rect(e.x, e.y, e.w, e.h, {fill: '#06080b', stroke: '#8f97a0', sw: 0.38, r: 0.4});
+      P.rect(e.x + 0.5, e.y + 0.5, e.w - 1, e.h - 1, {fill: '#040507', r: 0.2});
+      P.rect(e.x + 1.0, e.y + e.h * 0.22, e.w - 2.0, e.h * 0.32, {fill: tongue, r: 0.15});
+      P.rect(e.x + 1.1, e.y + e.h * 0.44, e.w - 2.2, e.h * 0.10, {fill: hi, op: 0.8});
+      return;
+    }
     var r = Math.min(e.h / 2, 1.6);
     P.rect(e.x, e.y, e.w, e.h, {fill: '#07090b', stroke: '#79818a', sw: 0.3, r: r});
     P.rect(e.x + e.w * 0.22, e.y + e.h * 0.38, e.w * 0.56, e.h * 0.24, {fill: '#59616a', r: 0.15});
+  }
+
+  function fan(P, e) {
+    var cx = e.x + e.w / 2, cy = e.y + e.h / 2, R = Math.min(e.w, e.h) / 2;
+    P.ellipse(cx, cy, R, R, {fill: '#090b0d', stroke: '#3c434c', sw: 0.5});
+    // 7 angled fan blades
+    for (var i = 0; i < 7; i++) {
+      var a = (i / 7) * Math.PI * 2, a2 = a + 0.46;
+      P.poly([
+        [cx + Math.cos(a) * R * 0.28, cy + Math.sin(a) * R * 0.28],
+        [cx + Math.cos(a + 0.18) * R * 0.88, cy + Math.sin(a + 0.18) * R * 0.88],
+        [cx + Math.cos(a2) * R * 0.86, cy + Math.sin(a2) * R * 0.86],
+        [cx + Math.cos(a + 0.35) * R * 0.28, cy + Math.sin(a + 0.35) * R * 0.28]
+      ], {fill: '#1e2329', stroke: '#2c333c', sw: 0.2});
+    }
+    // Concentric wire guard rings + hub
+    P.ellipse(cx, cy, R * 0.84, R * 0.84, {fill: 'none', stroke: '#555d67', sw: 0.32});
+    P.ellipse(cx, cy, R * 0.56, R * 0.56, {fill: 'none', stroke: '#555d67', sw: 0.3});
+    P.ellipse(cx, cy, R * 0.28, R * 0.28, {fill: '#2a2f36', stroke: '#606872', sw: 0.35});
+  }
+
+  function lc(P, e) {
+    // Duplex LC / SC fiber optic adapter coupler (aqua OM4 or blue OS2)
+    var col = e.col === 'blue' ? '#1e6bd6' : e.col === 'green' ? '#1c9a55' : '#25b7c8';
+    var rim = e.col === 'blue' ? '#4a90f0' : e.col === 'green' ? '#3ec97d' : '#65d9e8';
+    P.rect(e.x, e.y, e.w, e.h, {fill: col, stroke: '#101418', sw: 0.25, r: 0.35});
+    P.rect(e.x + 0.4, e.y + e.h - 0.7, e.w - 0.8, 0.35, {fill: rim, op: 0.7});
+    var pw = e.w * 0.34, ph = e.h * 0.54;
+    P.rect(e.x + e.w * 0.11, e.y + (e.h - ph) / 2, pw, ph, {fill: '#06080b', r: 0.2});
+    P.rect(e.x + e.w * 0.55, e.y + (e.h - ph) / 2, pw, ph, {fill: '#06080b', r: 0.2});
+  }
+
+  function dring(P, e) {
+    // Metallic cable management D-ring loop with mounting base
+    P.rect(e.x + e.w * 0.12, e.y, e.w * 0.76, Math.min(3.5, e.h * 0.18), {fill: '#2c3138', stroke: '#58606a', sw: 0.3, r: 0.4});
+    P.rect(e.x + e.w * 0.18, e.y + e.h * 0.14, e.w * 0.64, e.h * 0.78, {fill: 'none', stroke: '#8c95a0', sw: Math.max(1.2, Math.min(2.2, e.w * 0.12)), r: Math.min(e.w * 0.28, e.h * 0.32)});
+    P.rect(e.x + e.w * 0.21, e.y + e.h * 0.17, e.w * 0.58, e.h * 0.72, {fill: 'none', stroke: '#d2d8e0', sw: 0.35, op: 0.55, r: Math.min(e.w * 0.25, e.h * 0.28)});
+  }
+
+  function finger(P, e) {
+    // Slotted cable management finger duct comb
+    P.rect(e.x, e.y, e.w, e.h, {fill: '#090b0d', stroke: '#343a42', sw: 0.3, r: 0.6});
+    var n = Math.max(4, Math.round(e.w / 14)), step = e.w / n;
+    for (var i = 0; i < n; i++) {
+      var fx = e.x + i * step + step * 0.18, fw2 = step * 0.64;
+      P.rect(fx, e.y + 0.6, fw2, e.h - 1.2, {fill: {stops: ['#3a3f46', '#24282d']}, stroke: '#4c535c', sw: 0.22, r: 0.5});
+      P.rect(fx + 0.4, e.y + e.h - 1.5, fw2 - 0.8, 0.45, {fill: 'rgba(255,255,255,.15)'});
+    }
+  }
+
+  function sma(P, e) {
+    // Knurled brass/gold SMA cellular/Wi-Fi antenna bulkhead jack
+    var cx = e.x + e.w / 2, cy = e.y + e.h / 2, r = Math.min(e.w, e.h) / 2;
+    P.ellipse(cx, cy, r, r, {fill: '#b9933c', stroke: '#6c541d', sw: 0.35});
+    P.ellipse(cx, cy, r * 0.66, r * 0.66, {fill: '#dfbd68', stroke: '#7a6022', sw: 0.25});
+    P.ellipse(cx, cy, r * 0.32, r * 0.32, {fill: '#f2e8cf'});
+    P.ellipse(cx, cy, r * 0.14, r * 0.14, {fill: '#6c541d'});
   }
 
   function slot(P, e) {
@@ -547,9 +760,107 @@ window.RACK_FACES={
   }
 
   function logo(P, e, spec) {
-    var f = FIN[spec.finish] || FIN.silver, x = e.x, y = e.y, w = e.w, h = e.h, sw = Math.max(0.35, w * 0.16);
-    var col = spec.finish === 'silver' ? '#f4f6f8' : f.ink;
-    P.poly([[x + sw / 2, y + h - sw / 2], [x + sw / 2, y + h * 0.42], [x + w * 0.2, y + h * 0.12], [x + w / 2, y + sw / 2], [x + w * 0.8, y + h * 0.12], [x + w - sw / 2, y + h * 0.42], [x + w - sw / 2, y + h - sw / 2]], {stroke: col, sw: sw, open: 1});
+    var f = FIN[spec.finish] || FIN.silver, x = e.x, y = e.y, w = e.w, h = e.h, cx = x + w / 2, cy = y + h / 2;
+    if (e.brand === 'dell') {
+      var R = Math.min(w, h) / 2, col = '#eef2f6';
+      P.ellipse(cx, cy, R, R, {fill: '#101215', stroke: '#2c3138', sw: 0.3});
+      P.ellipse(cx, cy, R * 0.89, R * 0.89, {fill: 'none', stroke: col, sw: Math.max(0.75, R * 0.13)});
+      var s = R / 10, lw = Math.max(0.55, s * 1.15);
+      var pt = function (dx, dy) { return [cx + dx * s, cy + dy * s]; };
+      P.poly([pt(-6.3, -2.5), pt(-6.3, 2.5), pt(-4.2, 2.5), pt(-3.2, 1.5), pt(-3.2, -1.5), pt(-4.2, -2.5)], {fill: 'none', stroke: col, sw: lw});
+      P.poly([pt(-1.9, 0.2), pt(-0.4, 2.4), pt(1.5, 1.2)], {stroke: col, sw: lw, open: 1});
+      P.poly([pt(-1.9, 0.2), pt(-0.3, -2.2), pt(1.6, -1.0)], {stroke: col, sw: lw, open: 1});
+      P.poly([pt(-1.1, -0.9), pt(0.7, 0.3)], {stroke: col, sw: lw, open: 1});
+      P.poly([pt(2.3, 2.5), pt(2.3, -2.4), pt(4.3, -2.4)], {stroke: col, sw: lw, open: 1});
+      P.poly([pt(4.8, 2.5), pt(4.8, -2.4), pt(6.8, -2.4)], {stroke: col, sw: lw, open: 1});
+      return;
+    }
+    if (e.brand === 'cisco' || e.brand === 'meraki') {
+      // Iconic 9-bar Cisco Golden Gate bridge waveform + wordmark
+      var ccol = e.col || (dark(spec) ? '#d8e3ec' : '#26323d');
+      var bars = [0.24, 0.44, 0.86, 0.44, 0.24, 0.44, 0.86, 0.44, 0.24];
+      var bw2 = w * 0.058, step = (w - bw2) / 8, by0 = y + h * 0.44, bhMax = h * 0.54;
+      for (var i = 0; i < 9; i++) {
+        var hh = bhMax * bars[i];
+        P.rect(x + i * step, by0, bw2, hh, {fill: ccol, r: bw2 / 2});
+      }
+      P.text(cx, y + h * 0.04, Math.min(h * 0.36, 4.4), e.brand === 'meraki' ? 'MERAKI' : 'CISCO', {fill: ccol, anchor: 'middle', op: 0.92});
+      return;
+    }
+    if (e.brand === 'hp') {
+      var Rh = Math.min(w, h) / 2;
+      P.ellipse(cx, cy, Rh, Rh, {fill: '#1e63b8', stroke: '#cbd3dc', sw: 0.35});
+      P.text(cx, cy - Rh * 0.32, Rh * 1.15, 'hp', {fill: '#ffffff', anchor: 'middle', op: 0.96});
+      return;
+    }
+    if (e.brand === 'hpe') {
+      // Iconic HPE emerald green hollow rectangle
+      P.rect(x, y + h * 0.42, w, h * 0.46, {fill: 'none', stroke: '#01a982', sw: Math.max(0.8, h * 0.16), r: 0.2});
+      P.text(cx, y + h * 0.02, Math.min(h * 0.34, 3.8), 'HPE', {fill: '#dde5ec', anchor: 'middle', op: 0.9});
+      return;
+    }
+    if (e.brand === 'lenovo') {
+      P.rect(x, y, w, h, {fill: '#e2231a', r: 0.6});
+      P.text(cx, y + h * 0.24, Math.min(h * 0.64, 4.2), 'Lenovo', {fill: '#ffffff', anchor: 'middle', op: 0.96});
+      return;
+    }
+    if (e.brand === 'fortinet') {
+      // Iconic Fortinet red segmented block matrix + FORTINET
+      var bx = x, by = y + h * 0.2, sz = Math.min(h * 0.24, 2.2), gp = sz * 0.35;
+      var cells = [[0,1],[1,0],[1,2],[2,1],[0,0],[2,0],[0,2],[2,2]];
+      cells.forEach(function (c) { P.rect(bx + c[0] * (sz + gp), by + c[1] * (sz + gp), sz, sz, {fill: '#da291c', r: 0.15}); });
+      P.text(bx + 3 * (sz + gp) + 1.4, y + h * 0.28, Math.min(h * 0.56, 4.2), 'FORTINET', {fill: dark(spec) ? '#e5eaef' : '#1c2026', anchor: 'start', op: 0.92});
+      return;
+    }
+    if (e.brand === 'paloalto') {
+      // Iconic orange double-chevron Palo Alto emblem + wordmark
+      var s2 = Math.min(h, 9);
+      P.poly([[x, y + s2 * 0.2], [x + s2 * 0.42, y + s2 * 0.85], [x + s2 * 0.68, y + s2 * 0.85], [x + s2 * 0.26, y + s2 * 0.2]], {fill: '#fa582d'});
+      P.poly([[x + s2 * 0.46, y + s2 * 0.2], [x + s2 * 0.88, y + s2 * 0.85], [x + s2 * 1.14, y + s2 * 0.85], [x + s2 * 0.72, y + s2 * 0.2]], {fill: '#fa582d'});
+      P.text(x + s2 * 1.35, y + h * 0.26, Math.min(h * 0.52, 4.0), 'paloalto', {fill: '#e6ecf2', anchor: 'start', op: 0.92});
+      return;
+    }
+    if (e.brand === 'apc') {
+      P.text(x, y + h * 0.18, Math.min(h * 0.88, 7.6), 'APC', {fill: '#e32629', anchor: 'start', op: 0.96});
+      return;
+    }
+    if (e.brand === 'aruba') {
+      P.ellipse(x + h * 0.38, cy, h * 0.34, h * 0.34, {fill: 'none', stroke: '#ff8300', sw: Math.max(0.7, h * 0.14)});
+      P.text(x + h * 0.95, y + h * 0.22, Math.min(h * 0.66, 4.8), 'aruba', {fill: dark(spec) ? '#eef2f6' : '#2a2e34', anchor: 'start', op: 0.94});
+      return;
+    }
+    if (e.brand === 'mikrotik') {
+      P.text(x, y + h * 0.22, Math.min(h * 0.72, 5.2), 'MikroTik', {fill: dark(spec) ? '#dfe5ec' : '#252a30', anchor: 'start', op: 0.92});
+      return;
+    }
+    if (e.brand === 'synology') {
+      P.text(x, y + h * 0.22, Math.min(h * 0.72, 5.2), 'Synology', {fill: '#d8e0e8', anchor: 'start', op: 0.9});
+      return;
+    }
+    if (e.brand === 'draytek') {
+      P.rect(x, y + h * 0.24, h * 0.55, h * 0.55, {fill: '#d72329', r: 0.4});
+      P.text(x + h * 0.75, y + h * 0.22, Math.min(h * 0.68, 4.6), 'DrayTek', {fill: '#e3e8ee', anchor: 'start', op: 0.94});
+      return;
+    }
+    if (e.brand === 'teltonika') {
+      P.rect(x, y + h * 0.2, h * 0.45, h * 0.6, {fill: '#0073cf', r: 0.3});
+      P.text(x + h * 0.65, y + h * 0.22, Math.min(h * 0.62, 4.0), 'TELTONIKA', {fill: '#e6edf4', anchor: 'start', op: 0.92});
+      return;
+    }
+    if (e.brand === 'asus') {
+      P.text(x, y + h * 0.22, Math.min(h * 0.68, 4.4), 'ASUS NUC', {fill: '#d9e0e7', anchor: 'start', op: 0.9});
+      return;
+    }
+    if (e.brand === 'rpi') {
+      var rr = Math.min(w, h) * 0.42;
+      P.ellipse(cx, cy - rr * 0.12, rr * 0.75, rr * 0.85, {fill: '#c51a4a'});
+      P.ellipse(cx - rr * 0.26, cy + rr * 0.72, rr * 0.34, rr * 0.18, {fill: '#6cc04a'});
+      P.ellipse(cx + rr * 0.26, cy + rr * 0.72, rr * 0.34, rr * 0.18, {fill: '#6cc04a'});
+      return;
+    }
+    var sw = Math.max(0.35, w * 0.16);
+    var col2 = spec.finish === 'silver' ? '#f4f6f8' : f.ink;
+    P.poly([[x + sw / 2, y + h - sw / 2], [x + sw / 2, y + h * 0.42], [x + w * 0.2, y + h * 0.12], [x + w / 2, y + sw / 2], [x + w * 0.8, y + h * 0.12], [x + w - sw / 2, y + h * 0.42], [x + w - sw / 2, y + h - sw / 2]], {stroke: col2, sw: sw, open: 1});
   }
 
   // A label strip over a patch panel jack: white card, or the colour of what the port feeds (state.tags)
@@ -587,6 +898,7 @@ window.RACK_FACES={
     spec.els.forEach(function (e) {
       switch (e.k) {
         case 'frame': frame(P, e, spec); break;
+        case 'bar': bar(P, e); break;
         case 'port': {
           var st = {used: !!used[e.i], poeOff: !!poeOff[e.i]};
           if (e.rear) { /* on the back panel: drawn in the view from behind (2.6) */ }
@@ -603,6 +915,11 @@ window.RACK_FACES={
         case 'bay': bay(P, e, spec); break;
         case 'button': button(P, e, spec); break;
         case 'usb': usb(P, e); break;
+        case 'fan': fan(P, e); break;
+        case 'lc': lc(P, e); break;
+        case 'dring': dring(P, e); break;
+        case 'finger': finger(P, e); break;
+        case 'sma': sma(P, e); break;
         case 'console': jack(P, {x: e.x, y: e.y, w: e.w, h: e.h, tab: 'up'}, {}, spec, {plain: 1}); P.rect(e.x + 0.25, e.y + 0.25, e.w - 0.5, e.h - 0.5, {fill: 'none', stroke: '#4f8fb3', sw: 0.3, r: 0.5}); break;
         case 'jack': jack(P, {x: e.x, y: e.y, w: e.w, h: e.h, tab: 'up'}, {}, spec, {plain: 1}); break;
         case 'slot': slot(P, e); break;
@@ -613,7 +930,7 @@ window.RACK_FACES={
         case 'brush': brush(P, e); break;
         case 'door': door(P, e, spec); break;
         case 'logo': logo(P, e, spec); break;
-        case 'text': P.text(e.x + (e.a === 'middle' ? e.w / 2 : 0), e.y + e.h * 0.15, e.h, e.s || '', {fill: f.ink, anchor: e.a || 'start', op: 0.75}); break;
+        case 'text': P.text(e.x + (e.a === 'middle' ? e.w / 2 : 0), e.y + e.h * 0.15, e.h, e.s || '', {fill: e.col || f.ink, anchor: e.a || 'start', op: e.op != null ? e.op : 0.75, rot: e.rot}); break;
       }
     });
     if (hotEl) {
@@ -647,12 +964,19 @@ window.RACK_FACES={
     }
     // a small panel with few jacks has them centred, as real ones do
     var x0 = Math.max(2, inRow <= 8 && fw < 300 ? (fw - span) / 2 : fw - 10 - span), els = [];
+    var compact = rows === 1 && fh < 30;
     for (var i = 0; i < n; i++) {
       var row = Math.floor(i / inRow), c = i % inRow, yb = y0 + (rows - 1 - row) * band;
       var x = r2(x0 + c * pitch + (blk ? Math.floor(c / blk) * gap : 0));
-      els.push({k: 'text', s: String(i + 1), a: 'middle', x: x, y: r2(yb + 9.8 * k), w: r2(jw), h: r2(3.2 * k)});
-      els.push({k: 'port', i: i, kind: 'rj', tab: 'down', x: x, y: r2(yb + 14.8 * k), w: r2(jw), h: r2(13.2 * k)});
-      els.push({k: 'tag', p: i, x: x, y: r2(yb + 29.9 * k), w: r2(jw), h: r2(4 * k)});
+      if (compact) {
+        els.push({k: 'text', s: String(i + 1), a: 'middle', x: x, y: r2(yb + 0.9), w: r2(jw), h: 2.6});
+        els.push({k: 'port', i: i, kind: 'rj', tab: 'down', x: x, y: r2(yb + 4.1), w: r2(jw), h: 11.4});
+        els.push({k: 'tag', p: i, x: x, y: r2(yb + 16.3), w: r2(jw), h: 3.4});
+      } else {
+        els.push({k: 'text', s: String(i + 1), a: 'middle', x: x, y: r2(yb + 9.8 * k), w: r2(jw), h: r2(3.2 * k)});
+        els.push({k: 'port', i: i, kind: 'rj', tab: 'down', x: x, y: r2(yb + 14.8 * k), w: r2(jw), h: r2(13.2 * k)});
+        els.push({k: 'tag', p: i, x: x, y: r2(yb + 29.9 * k), w: r2(jw), h: r2(4 * k)});
+      }
     }
     return {fw: fw, fh: fh, ear: 0, finish: o.finish || 'black', pas: 1, np: n, els: els};
   }
@@ -663,7 +987,7 @@ window.RACK_FACES={
     var fw = +o.fw, fh = +o.fh, n = Math.max(1, o.n | 0), t = o.t === 'c13' || o.t === 'dc' ? o.t : 'uk';
     var band = Math.min(fh, 43.7), k = band / 43.7, yc = fh / 2, ow, oh, gap;
     if (t === 'uk') { oh = 31.5 * k; ow = oh * 1.36; gap = 1.6; }
-    else if (t === 'dc') { oh = ow = 9 * k; gap = 7; }
+    else if (t === 'dc') { oh = ow = fh < 30 ? Math.min(9, fh * 0.48) : 9 * k; gap = 7; }
     else { ow = 24 * k; oh = 17 * k; gap = 6; }   // IEC C13 (the last o.c19 are the larger C19)
     var sww = o.sw ? 12 * k : 0, left = 10 + (o.sw ? sww + 6 : 0) + (o.surge ? 8 : 0), avail = fw - 8 - left;
     var span = n * ow + (n - 1) * gap;

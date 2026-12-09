@@ -23,7 +23,7 @@ const LED = '#10b981';
 const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.38, 0.32, 1] };
 const ACTIVE = new Set(['switch', 'mx', 'net', 'server', 'ups', 'fibre']);
 const PLAIN = new Set(['blank', 'vent', 'mgr', 'hook', 'brush', 'shelf']);
-const PORTISH = new Set(['port', 'frame', 'usb', 'bay', 'outlet', 'power', 'jack', 'slot', 'door', 'rocker', 'tag', 'text']);
+const PORTISH = new Set(['port', 'frame', 'usb', 'bay', 'outlet', 'power', 'jack', 'slot', 'door', 'rocker', 'tag', 'text', 'logo', 'fan', 'lc', 'sma', 'dring', 'finger', 'screen']);
 
 /** Detect software WebGL renderers to adjust rendering cost only (never scene content). */
 function detectSoftwareGl() {
@@ -212,7 +212,9 @@ function reliefOf(u, w, h) {
       } else if (e.k === 'console' || e.k === 'jack') rj(x, y, ew, eh, e.tab || 'up');
       else if (e.k === 'usb') hole(x, y, ew, eh, 'usb', 8);
       else if (e.k === 'slot') hole(x, y, ew, eh, 'slot', 3);
-      else if (e.k === 'button') { if (e.shape === 'pin') hole(x, y, ew, eh, 'slot', 2.5); else out.knobs.push({ x, y, w: ew, h: eh, t: 1.4 }); }
+      else if (e.k === 'button') { if (e.shape === 'pin' || e.shape === 'audio') hole(x, y, ew, eh, 'slot', e.shape === 'audio' ? 6 : 2.5); else out.knobs.push({ x, y, w: ew, h: eh, t: 1.4 }); }
+      else if (e.k === 'sma') out.knobs.push({ x, y, w: ew, h: eh, t: 4.5 });
+      else if (e.k === 'lc') { hole(x + ew * 0.11, y + eh * 0.23, ew * 0.34, eh * 0.54, 'slot', 6); hole(x + ew * 0.55, y + eh * 0.23, ew * 0.34, eh * 0.54, 'slot', 6); }
       else if (e.k === 'led') out.lens.push({ x, y, w: ew, h: eh, t: 0.9 });
       else if (e.k === 'screen') out.glass.push({ x, y, w: ew, h: eh, t: 0.6 });
     }
@@ -251,7 +253,8 @@ function paintPins(edge) {
 }
 
 function paintFace(u, w, h) {
-  const s = Math.min(PLAIN.has(u.draw) ? PX_PLAIN : PX_PER_MM, MAX_TEX / w, MAX_TEX / h);
+  const hasFace = typeof window !== 'undefined' && window.RACK_FACES && u.faceId && window.RACK_FACES[u.faceId];
+  const s = Math.min(!hasFace && PLAIN.has(u.draw) ? PX_PLAIN : PX_PER_MM, MAX_TEX / w, MAX_TEX / h);
   const c = makeCanvas(w * s, h * s), g = c.getContext('2d'), H = c.height;
   const R = (x, y, rw, rh) => [x * s, H - (y + rh) * s, rw * s, rh * s];
   const rect = (col, x, y, rw, rh) => { g.fillStyle = col; g.fillRect(...R(x, y, rw, rh)); };
@@ -289,10 +292,11 @@ function paintFace(u, w, h) {
     g.strokeStyle = '#6a6e76'; g.lineWidth = Math.max(1.5, 2.6 * s);
     for (let i = 0; i < n; i++) { const cx = (i + 0.5) * p, cy = h / 2; g.beginPath(); g.ellipse(cx * s, H - cy * s, rw / 2 * s, rh / 2 * s, 0, 0.15 * Math.PI, 0.85 * Math.PI, true); g.stroke(); }
   } else if (d === 'brush') {
-    rect('#060708', 3, h * 0.3, w - 6, h * 0.4);
+    const by0 = h < 30 ? h * 0.2 : h * 0.3, bh = h < 30 ? h * 0.6 : h * 0.4;
+    rect('#060708', 3, by0, w - 6, bh);
     g.strokeStyle = '#2c2e33'; g.lineWidth = Math.max(1, 0.25 * s); g.beginPath();
     for (let x = 4; x < w - 4; x += 0.9) {
-      const y0 = h * 0.3 + rand() * 2, y1 = h * 0.7 - rand() * 2;
+      const y0 = by0 + rand() * 1.4, y1 = by0 + bh - rand() * 1.4;
       g.moveTo(x * s, H - y0 * s); g.lineTo((x + rand() - 0.5) * s, H - y1 * s);
     }
     g.stroke(); rect('#000', 3, h * 0.495, w - 6, 0.5);
@@ -581,10 +585,15 @@ export function mount(el, bridge, opts = {}) {
   };
   const FIN = {
     silver: std(0xc4cbd4, 0.74, 0.28),
+    silverlight: std(0xd8dde3, 0.78, 0.22),
+    meraki: std(0xd6dce2, 0.42, 0.36),
     white: std(0xe8ebef, 0.06, 0.42),
     black: std(0x22262b, 0.42, 0.42),
+    charcoal: std(0x1c2025, 0.36, 0.46),
+    slate: std(0x3a434d, 0.48, 0.40),
     darkgrey: std(0x494f56, 0.52, 0.38),
     grey: std(0x787d82, 0.2, 0.56),
+    teltonika: std(0x474d55, 0.58, 0.36),
   };
   const R = {
     none: new THREE.MeshBasicMaterial({ visible: false }),
@@ -851,7 +860,8 @@ export function mount(el, bridge, opts = {}) {
         const m = boxMesh(bodyMat, [X0, X1, y, y + h, zA, zB]);
         m.userData.unitId = u.id; ug.add(m); picks.push(m);
         const sx = (X0 + X1) / 2 + (X0 < x ? -1 : 1) * (f1 - f0) * 0.12;
-        for (let i = 0; i < n; i++) for (const yy of [6.35, 38.1])
+        const yys = h < 30 ? [h / 2] : [6.35, 38.1];
+        for (let i = 0; i < n; i++) for (const yy of yys)
           ug.add(boxMesh(R.slot, [sx - sw / 2, sx + sw / 2, y + i * 44.45 + yy - sh / 2, y + i * 44.45 + yy + sh / 2, zs[0], zs[1]]));
       }
     }

@@ -114,7 +114,7 @@ for (const it of CAT.items) {
   if (new Set(stds).size !== stds.length) fail(id, 'mount std repeated');
   for (const m of mounts) {
     if (![10, 19].includes(m.std)) fail(id, `mount std ${m.std}`);
-    if (!Number.isInteger(m.h) || m.h < 1 || m.h > 10) fail(id, `mount h ${m.h}`);
+    if (!(m.h === 0.5 || (Number.isInteger(m.h) && m.h >= 1 && m.h <= 10))) fail(id, `mount h ${m.h}`);
     if (!['ears', 'kit', 'tp'].includes(m.how)) fail(id, `mount how ${m.how}`);
   }
   if (it.shelf) {
@@ -149,7 +149,7 @@ for (const it of CAT.items) {
   } else if (it.groups) fail(id, 'groups on a non-net item');
   if (it.draw === 'patch') {
     if (!Number.isInteger(it.ports) || it.ports < 1) fail(id, `patch ports ${it.ports}`);
-    for (const m of mounts) if (it.ports > 24 * m.h) fail(id, `${it.ports} ports in ${m.h}U`);
+    for (const m of mounts) if (it.ports > 24 * Math.max(1, m.h)) fail(id, `${it.ports} ports in ${m.h}U`);
     if (mounts.length && mounts.every((m) => m.std === 10) && it.ports > 12) fail(id, `${it.ports} ports on a 10in panel`);
   }
   if (it.draw === 'pdu' && !(it.so >= 1)) fail(id, 'pdu without so');
