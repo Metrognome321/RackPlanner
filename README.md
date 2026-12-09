@@ -141,7 +141,8 @@ Patch panels and PDUs of any brand are drawn the same way, to scale, in the fron
 - **UPS units** show their sockets on the back panel in the Rear view: the UK SRT 6 kVA has IEC C13 and C19
   sockets, and the built-in "UPS 2U" has UK sockets.
 - **PDUs** show their real sockets: UK sockets, IEC (C13) sockets, or DC jacks on a low-voltage strip, as many as
-  the model has. Switched models have a red rocker switch, and surge-protected ones a small light.
+  the model has. Switched models have a red rocker switch, and surge-protected ones a small light. The Excel
+  19" C13 strips come in 6-way and 14-way versions (both with an IEC inlet).
 
 ## How a unit is mounted
 

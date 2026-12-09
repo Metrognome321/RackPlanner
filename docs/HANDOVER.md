@@ -259,6 +259,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
   (`bodyZ` matches the 3D body depth, also for unknown depths). UPS back sockets, patch panel rear jacks, battery
   connectors and hard-wired glands are drawn in 3D. An unplugged UPS shows a loose supply lead; a battery pack is
   cabled to its UPS automatically.
+- **Excel 14-way C13 PDU (2.8.3):** `D13-14HIEC-EXL`, the 6-way C13 strip with 14 sockets (same housing and inlet; SKU assumed, not confirmed).
 - **Lead CSV (2.6.8):** Export leads writes the lead schedule as CSV with each end as unit label + port name;
   Import leads (`importLeads`) maps them back by label in the open plan, so plans whose unit ids differ can share
   leads. It enforces one lead per port, counts exact duplicates, lists skipped rows in `#limp-msg`, one undo step.

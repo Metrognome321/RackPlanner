@@ -1155,6 +1155,31 @@
      "sourceUrl": "https://fr.excel-networking.com/catalogue/product/D13-6HIEC-EXL"
     },
     {
+     "vendor": "Excel Networking",
+     "model": "Excel 14 Way Horizontal PDU, 14x C13, unswitched",
+     "sku": "D13-14HIEC-EXL",
+     "category": "pdu",
+     "family": "19in PDUs",
+     "mount": "19in",
+     "heightU": 1,
+     "widthMm": 483,
+     "heightMm": 44,
+     "depthMm": 45,
+     "mountOptions": "19in 1U horizontal.",
+     "ports": [
+      {
+       "count": 14,
+       "kind": "power-outlet",
+       "label": "IEC C13"
+      }
+     ],
+     "poeBudgetW": 0,
+     "maxPowerW": 3120,
+     "confidence": "low",
+     "notes": "Added on request as the 14-socket version of D13-6HIEC-EXL; housing, inlet and SKU assumed from the 6-way.",
+     "sourceUrl": ""
+    },
+    {
      "vendor": "Generic",
      "model": "8 Way Horizontal PDU, 8x UK socket, 1U",
      "sku": "GEN-PDU-8UK-1U",
