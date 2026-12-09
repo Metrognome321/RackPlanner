@@ -249,6 +249,12 @@ It's a web app for planning an existing comms rack at PG International and fitti
   data, makes a new plan (POST `api/plans` with the data, or localStorage), opens it, then PUTs the photo and sets
   `S.photo`. Names get " (imported)" / " (imported 2)" on a clash. Buttons are `[data-px=exp|imp]` in the plans
   menu and the Save or share card; `#px-in` is the file input. No server change was needed.
+- **Power (2.7.0):** each powered catalogue model has `pw` from `scripts/catalog_power.json` (researched inlet:
+  C14/C16/C20/C8/C6, adapter, USB-C, PoE, DC terminals, fixed UK/C14/C20/US lead, hard-wired; `n` supplies, `s`
+  room for more, `r` RPS input, `chk` not confirmed). A unit's inlets plug into PDU/UPS sockets, USP-RPS outputs
+  or a wall socket (`d.pwr`, one plug per socket, `d.psu` for supplies fitted). `leadNeed` names the lead and
+  flags plugs that won't fit; the Power tab lists everything with loads and the leads to buy; the rear view draws
+  the inlets; print has a Power plan. 53 models are `chk` (worth confirming against datasheets when convenient).
 - **Lead CSV (2.6.8):** Export leads writes the lead schedule as CSV with each end as unit label + port name;
   Import leads (`importLeads`) maps them back by label in the open plan, so plans whose unit ids differ can share
   leads. It enforces one lead per port, counts exact duplicates, lists skipped rows in `#limp-msg`, one undo step.

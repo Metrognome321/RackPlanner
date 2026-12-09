@@ -36,8 +36,9 @@ EXTRA_SOURCES = [HERE / 'catalog_source_10in.json', HERE / 'catalog_source_2_6.j
 OVERRIDES = HERE / 'catalog_overrides.json'
 IDS = HERE / 'catalog_ids.json'
 OUT = ROOT / 'src' / 'static' / 'catalog.js'
+POWER = HERE / 'catalog_power.json'  # power inlet per SKU (2.7): see _readme in it
 FACES = HERE / 'faces_source.json'  # front-panel research: per-group capability text (optional)
-VERSION = '2026-12-07.2'
+VERSION = '2026-12-09.1'
 MMU = 44.45
 
 # Ids of the app's own built-in units (index.html T). Catalogue ids must never collide.
@@ -638,7 +639,44 @@ def tidy(x):
 
 
 FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'c19', 'uk', 'hooks',
-               'mounts', 'shelf', 'dep', 'poe', 'poeN', 'watts', 'stack', 'meraki', 'note', 'eol', 'old']
+               'mounts', 'shelf', 'dep', 'poe', 'poeN', 'watts', 'pw', 'stack', 'meraki', 'note', 'eol', 'old']
+
+PW_TYPES = {'c14', 'c16', 'c20', 'c8', 'c6', 'dc', 'usbc', 'poe', 'dcin', 'uk', 'c14p', 'c20p', 'us', 'hw', 'none'}
+PW_RE = re.compile(r'^(\d?)([a-z0-9]+)(?:/(\d))?(\+rps)?(?:\|([a-z0-9]+))?(\?)?$')
+PASSIVE = {'blanking', 'brush-panel', 'patch-panel', 'cable-manager', 'shelf'}
+
+
+def parse_pw(sku, spec):
+    """'2c14/2+rps|poe? ; note' -> {t, n?, s?, r?, alt?, chk?, a?}"""
+    head, _, note = str(spec).partition(';')
+    m = PW_RE.match(head.strip())
+    if not m or m.group(2) not in PW_TYPES or (m.group(5) and m.group(5) not in PW_TYPES):
+        die(f'{POWER.name}: bad spec for {sku}: {spec!r}')
+    o = {'t': m.group(2)}
+    n = int(m.group(1) or 1)
+    if n != 1:
+        o['n'] = n
+    if m.group(3) and int(m.group(3)) > n:
+        o['s'] = int(m.group(3))
+    if m.group(4):
+        o['r'] = 1
+    if m.group(5):
+        o['alt'] = m.group(5)
+    if m.group(6):
+        o['chk'] = 1
+    note = note.strip()
+    if len(note) > 80:
+        die(f'{POWER.name}: note for {sku} is {len(note)} chars (max 80)')
+    if note:
+        o['a'] = note
+    return o
+
+
+def load_power():
+    if not POWER.exists():
+        return {}
+    raw = json.loads(POWER.read_text(encoding='utf-8'))
+    return {key(k): parse_pw(k, v) for k, v in raw.items() if not k.startswith('_')}
 
 
 def js(v):
@@ -783,6 +821,7 @@ def main():
     print(f'Rack kits (referenced by desktop units): {rack_kits}')
     devs = [d for d in devs if not is_accessory(key(d['sku']))]
 
+    power, power_used = load_power(), set()
     builtin_meta = {}
     items = []
     removed = []
@@ -791,8 +830,11 @@ def main():
         ov = dict(d.get('build') or {})  # fixes carried by extra research, overrides win
         ov.update(override_for(k, exact, globs))
         it = derive(d, ov, rack_kits)
+        if k in power:
+            it['pw'] = power[k]
+            power_used.add(k)
         if k in ALIASES:
-            builtin_meta[ALIASES[k]] = {f: it[f] for f in ('sku', 'poe', 'poeN', 'watts', 'dep') if f in it}
+            builtin_meta[ALIASES[k]] = {f: it[f] for f in ('sku', 'poe', 'poeN', 'watts', 'dep', 'pw') if f in it}
             continue
         if ov.get('remove'):
             removed.append((it, ov.get('removeWhy', ov.get('note', ''))))
@@ -861,6 +903,12 @@ def main():
             die(f'missing required item {what} ({k})')
     for it in items:
         validate(it)
+    stray = sorted(set(power) - power_used)
+    if stray:
+        warn(f'{POWER.name}: SKUs not in the catalogue: {stray}')
+    nopw = [it['sku'] for it in items if 'pw' not in it and it['cat'] not in PASSIVE]
+    if nopw:
+        warn(f'{len(nopw)} powered items have no power inlet in {POWER.name}: {nopw}')
 
     items.sort(key=lambda it: (['unifi', 'meraki', 'cisco', 'general'].index(it['b']), it['cat'], it['name'].lower()))
     lines = []

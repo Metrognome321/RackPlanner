@@ -311,6 +311,13 @@ svg.leads .cmt.bar{fill:#2a3540;stroke:#8aa0ae}
 .leadbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:65;display:flex;gap:12px;align-items:center;background:var(--sel);color:#04101f;padding:8px 8px 8px 16px;border-radius:10px;font-weight:600;box-shadow:0 10px 24px -10px #000a;max-width:calc(100vw - 24px)}
 .leadbar[hidden]{display:none}
 .leadbar button{background:#04101f;color:#fff;border-color:#04101f}
+.pwu{padding:8px 0;border-bottom:1px solid var(--line)}.pwu.sel{background:linear-gradient(90deg,#3ad1ff14,transparent)}
+.pwh small{color:var(--mute)}.pwi{font-size:12px;color:var(--mute);margin:2px 0 4px}.pwi .warn,.pwr .warn{color:var(--warn,#e8b04a)}
+.pwr{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:4px 8px;align-items:center;margin:4px 0}.pwr .note{grid-column:2;margin:0;font-size:12px}
+.pwr select{min-width:0;width:100%}.pwk{font-size:12px}#pwsum h3{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+.rkf.pwf{display:grid;grid-template-columns:1fr;gap:6px}.pwf select{width:100%}
+.pins{position:absolute;inset:0;pointer-events:none}.pins i{position:absolute;pointer-events:auto;background:#0d0f12;border:1px solid #6b7480;border-radius:2px;display:flex;align-items:center;justify-content:center;font:600 calc(var(--u,30px)*.2)/1 var(--mono);color:#aab3bd;font-style:normal;overflow:hidden;white-space:nowrap}
+.pins i.on{border-color:#5fd38a;color:#5fd38a;box-shadow:0 0 6px #5fd38a55}
 .lt td,.lt th{white-space:nowrap}
 .lt td.w{white-space:normal}
 .lt td{vertical-align:middle}
@@ -714,6 +721,8 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           <label class="f">Looks like<select id="k-look"></select></label>
           <label class="f">Height (U)<input id="k-h" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
           <label class="f">Width<select id="k-w"><option value="19">19-inch</option><option value="10">10-inch</option></select></label>
+          <label class="f">Power in<select id="k-pw"></select></label>
+          <label class="f">Power supplies<select id="k-pwn"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
           <button id="k-add" class="pri">Add</button>
         </div>
         <div id="k-gbox" hidden>
@@ -749,6 +758,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       <button role="tab" id="it-unit" aria-controls="ip-unit" aria-selected="true">Unit</button>
       <button role="tab" id="it-ports" aria-controls="ip-ports" aria-selected="false">Ports <i id="bd-ports" hidden></i></button>
       <button role="tab" id="it-leads" aria-controls="ip-leads" aria-selected="false">Leads <i id="bd-leads" hidden></i></button>
+      <button role="tab" id="it-power" aria-controls="ip-power" aria-selected="false">Power <i id="bd-power" hidden></i></button>
       <button role="tab" id="it-rack" aria-controls="ip-rack" aria-selected="false">Rack</button>
     </div>
     <div class="ipanes">
@@ -772,6 +782,13 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           <details style="margin-top:8px"><summary>How the length is estimated</summary>
             <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Units up to 4U apart are patched directly through the cable manager between them. Units further apart go out to the nearest side of the rack, along it, and back in. Every lead gets 180 mm for the plugs, bend radius and stand-off at both ends, plus 5% slack, and is then rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up). Leads between racks assume 600 mm wide racks side by side, routed over the top. Check a couple of runs with a tape measure before ordering in bulk.</p>
           </details>
+        </div>
+      </div>
+      <div class="ipane" id="ip-power" role="tabpanel" aria-labelledby="it-power" hidden>
+        <div class="card">
+          <p class="note" style="margin:0 0 8px">Every unit's power inlet, as its datasheet gives it. Pick the PDU, UPS or wall socket each one plugs into: it works out the lead it needs and warns when a plug won't fit. The number on the tab counts inlets not plugged in yet.</p>
+          <div id="pwlist"></div>
+          <div id="pwsum"></div>
         </div>
       </div>
       <div class="ipane" id="ip-rack" role="tabpanel" aria-labelledby="it-rack" hidden>
@@ -910,6 +927,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="chk2"><input type="checkbox" id="prt-map" checked>Patch panel port map</label>
     <label class="chk2 sub2"><input type="checkbox" id="prt-unused">Include unused ports</label>
     <label class="chk2"><input type="checkbox" id="prt-labels">Cable labels, one for each end of every lead</label>
+    <label class="chk2"><input type="checkbox" id="prt-power" checked>Power plan (what each unit plugs into, and the leads to buy)</label>
   </div>
   <p class="note">Each part starts on a new A4 page. To save a PDF, pick "Save as PDF" as the printer.</p>
   <div class="tools" style="justify-content:flex-end;margin-top:12px"><button id="prt-x">Cancel</button><button id="prt-go" class="pri">Print</button></div>
@@ -996,6 +1014,8 @@ const LOOKS={
   blank:{n:'Plain front',draw:'blank'}
 };
 // library type of own equipment, by look
+// the power inlet own equipment gets unless it says otherwise
+const KITPW={net:'c14',switch:'c14',mx:'c14',server:'c14',ups:'c14',pdu:'uk'};
 const LOOKCAT={net:'switch',switch:'switch',mx:'firewall',patch24:'patch-panel',patch48:'patch-panel',patch12:'patch-panel',server:'server',ups:'ups',pdu:'pdu',fibre:'patch-panel',mgr:'cable-manager',shelf:'shelf',blank:'blanking'};
 let libVer=0;// bumped when the list of kit changes, so the library redraws
 // Looks that only come in one width (the drawing is laid out for it).
@@ -1024,6 +1044,8 @@ function cleanKit(a){
     .map(k=>{const o={id:k.id,name:String(k.name||'Device').slice(0,40)||'Device',look:k.look,h:LOOKS[k.look].h||Math.max(1,Math.min(10,parseInt(k.h,10)||1))};
       const w=ONLY[k.look]||(String(k.w)==='10'?10:19);if(w===10)o.w=10;
       if(k.look==='net'){o.groups=cleanGroups(k.groups);if(!o.groups.length)o.groups=[{id:'g0',n:'LAN',c:8,t:'rj'}]}
+      // its power inlet (2.7) and how many power supplies; left out, the look's usual one
+      if(typeof k.pw==='string'&&PIN[k.pw]&&k.pw!=='rps')o.pw=k.pw;const pn=parseInt(k.pwn,10);if(pn>=2&&pn<=4)o.pwn=pn;
       return o});
 }
 // Where each port of a network device sits, in mm (same frame as portGeo). Ports are right-aligned like a
@@ -1061,6 +1083,7 @@ function registerKit(kit){
     if(k.look==='net'){const g=netLayout(k.groups,k.h,FW(T[k.id]));Object.assign(T[k.id],{groups:k.groups,ports:g.map.length,map:g.map,lk:g.lk});if(k.groups.some(g=>/wan|internet/i.test(g.n)))T[k.id].cat='gateway'}
     // own PDU: sockets from its name ("6-way", "C13"), switched like the built-in ones
     if(k.look==='pdu'){const m=k.name.match(/(\d+)\s*-?\s*way/i);Object.assign(T[k.id],{so:m?Math.max(1,Math.min(24,+m[1])):undefined,sock:/C13|IEC/i.test(k.name)?'c13':'uk',sw:1})}
+    {const t=k.pw||KITPW[k.look];T[k.id].pw=t&&t!=='none'?cleanPw({t,n:k.pwn}):null}
     makeFace(k.id,T[k.id])}
   libVer++;
 }
@@ -1154,6 +1177,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
       note:str(it.note,160),eol:str(it.eol,60),old:!!it.old,dep:+it.dep>=10&&+it.dep<=1500?Math.round(+it.dep):0,h:ms.length?ms[0].h:Math.max(1,Math.ceil(sh.h/MMU))};
     if(ms.length&&ms.every(m=>m.std===10))t.w=10;
     if(it.meraki)t.meraki=1;
+    if(it.pw&&typeof it.pw==='object')t.pw=it.pw;// power inlet (2.7), checked by cleanPw below
     if(t.draw==='hook'&&+it.hooks>=1&&+it.hooks<=12)t.hooks=+it.hooks;
     if(t.draw==='net'){const g=cleanGroups(it.groups);if(!g.length)continue;
       // keep each group's capabilities: cap (text), pc (per-port [from,to,text,poe?]) and poe (every port gives PoE)
@@ -1191,6 +1215,84 @@ for(const k in T){const t=T[k];if(!t.bso||!window.RACK_FACE)continue;
   t.backFace=window.RACK_FACE.make('pdu',{fw:t.w===10?W10:WMM,fh:43,n:t.bso.n,t:t.bso.sock,c19:t.bso.c19,sw:false,surge:false,finish:'black'})}
 // built-in and catalogue kit; everything else in T is the layout's own equipment
 const BUILTIN=new Set(Object.keys(T));
+// Power (2.7). Each model's mains inlet comes from the catalogue (pw: t type, n inlets fitted, s room for more,
+// r a UniFi RPS input, alt another way to power it, chk not confirmed, a note). A unit's inlets plug into the
+// sockets of a PDU, a UPS or a USP-RPS (or a wall socket): d.pwr = {inlet key: {d: source id | 'wall', p: socket}},
+// d.psu = how many power supplies are fitted when the model has room for more. One plug per socket.
+const PIN={c14:{n:'IEC C14 inlet',k:'C13'},c16:{n:'IEC C16 inlet',k:'C15'},c20:{n:'IEC C20 inlet',k:'C19'},c8:{n:'Figure-8 (C8) inlet',k:'C7'},c6:{n:'Cloverleaf (C6) inlet',k:'C5'},
+  dc:{n:'External power adapter'},usbc:{n:'USB-C power adapter'},poe:{n:'Powered by PoE'},dcin:{n:'DC input terminals'},uk:{n:'Fixed lead with a UK 13A plug'},
+  c14p:{n:'Fixed lead with a C14 plug'},c20p:{n:'Fixed lead with a C20 plug'},us:{n:'Fixed lead with a US plug'},hw:{n:'Hard-wired'},none:{n:'No mains power'},rps:{n:'RPS input (UniFi USP-RPS)'}};
+const PSH={c14:'C14',c16:'C16',c20:'C20',c8:'C8',c6:'C6',dc:'DC',usbc:'USB-C',poe:'PoE',dcin:'DC in',uk:'UK plug',c14p:'C14 plug',c20p:'C20 plug',us:'US plug',hw:'Wired',rps:'RPS'};
+const SOCKN={uk:'UK',c13:'C13',c19:'C19',dc:'DC',rps:'RPS',wall:'wall socket'};
+{const bm=CAT&&CAT.builtinMeta||{};for(const k of ['ms150','mx85'])if(bm[k]&&bm[k].pw)T[k].pw=bm[k].pw;
+  Object.assign(T.pdu,{pw:{t:'uk'}});T.pdu10.pw={t:'uk'};T.ups2.pw={t:'c14'};T.server1.pw={t:'c14',s:2};T.server2.pw={t:'c14',n:2};T.sw10.pw={t:'dc'};
+  T.mx85.pw=T.mx85.pw||{t:'c14'};T.ms150.pw=T.ms150.pw||{t:'c14'};
+  for(const k in T)if(T[k].sku==='USP-RPS')T[k].rpsOut=6}
+const PWT=new Set(Object.keys(PIN));
+// a catalogue pw, checked
+function cleanPw(p){if(!p||!PWT.has(p.t)||p.t==='rps')return null;const o={t:p.t};const n=Math.max(1,Math.min(4,parseInt(p.n,10)||1));if(n>1)o.n=n;
+  const s=Math.min(4,parseInt(p.s,10)||0);if(s>n)o.s=s;if(p.r)o.r=1;if(PWT.has(p.alt)&&p.alt!=='rps')o.alt=p.alt;if(p.chk)o.chk=1;if(typeof p.a==='string')o.a=p.a.slice(0,80);return o}
+for(const k in T)if(T[k].pw)T[k].pw=cleanPw(T[k].pw);
+const pwOf=d=>T[d.type]&&T[d.type].pw||null;
+const PLUGLESS=new Set(['poe','hw','none']);
+// How many power supplies d has: the model's n, or more when it has room and d.psu says so
+const psuN=d=>{const p=pwOf(d);if(!p)return 0;const n=p.n||1;return p.s?Math.max(n,Math.min(p.s,d.psu||n)):n};
+// d's inlets that plug into something: [{k, t, opt}] (opt: only if it isn't powered the main way, e.g. by PoE)
+function inletsOf(d){const p=pwOf(d);if(!p)return [];const out=[];
+  const t=PLUGLESS.has(p.t)?(p.alt&&!PLUGLESS.has(p.alt)?p.alt:null):p.t,opt=t!==p.t;
+  if(t)for(let i=0;i<(opt?1:psuN(d));i++)out.push({k:String(i),t,opt});
+  if(p.r)out.push({k:'r',t:'rps',opt:true});
+  return out}
+// the sockets a unit gives: a PDU's, a UPS's (on its back) or a USP-RPS's DC outputs: [{p, kind}]
+function socketsOf(d){const t=T[d.type];if(!t)return [];
+  if(t.draw==='pdu'){const n=t.so||(t.w===10?3:8),c19=t.c19||0,s=t.sock||'uk';return Array.from({length:n},(_,i)=>({p:i,kind:s==='c13'&&i>=n-c19?'c19':s}))}
+  if(t.bso){const b=t.bso;return Array.from({length:b.n},(_,i)=>({p:i,kind:b.sock==='c13'&&i>=b.n-(b.c19||0)?'c19':b.sock}))}
+  if(t.rpsOut)return Array.from({length:t.rpsOut},(_,i)=>({p:i,kind:'rps'}));
+  return []}
+const isSource=d=>socketsOf(d).length>0;
+// what is plugged into source sid's socket p: {d, k} or null
+function pwAt(sid,p){for(const d of S.devices){const w=d.pwr;if(!w)continue;for(const k in w)if(w[k].d===sid&&w[k].p===p)return {d,k}}return null}
+// the lead (or adapter) an inlet of type t needs for a socket of this kind: {txt, bad?: won't work, warn?: check it}
+function leadNeed(t,kind){
+  if(t==='rps')return kind==='rps'?{txt:'RPS DC cable (comes with the USP-RPS)'}:{txt:'An RPS input only takes a USP-RPS output',bad:1};
+  if(kind==='rps')return {txt:"A USP-RPS output only feeds a UniFi RPS input",bad:1};
+  if(t==='us')return {txt:'A US plug: not for UK mains',bad:1};
+  if(t==='dcin')return kind==='dc'?{txt:'DC lead: check the voltage matches',warn:1}:{txt:'Needs a DC power supply (e.g. a DIN-rail one) in between',bad:1};
+  if(kind==='dc')return t==='dc'||t==='usbc'?{txt:'Low-voltage DC outlet: only if the voltage matches the device',warn:1}:{txt:"A DC outlet can't power mains kit",bad:1};
+  const P={uk:'UK plug',c13:'C14',c19:'C20',wall:'UK plug'}[kind];
+  if(PIN[t].k){const L=`${P} to ${PIN[t].k} lead`;
+    if(t==='c20'&&kind==='c13')return {txt:L+': a C13 socket gives 10 A at most, check the load',warn:1};
+    return {txt:L+(t==='c14'&&P==='UK plug'?' (a kettle lead)':'')}}
+  if(t==='dc'||t==='usbc')return kind==='uk'||kind==='wall'?{txt:'Plug the adapter in'}:{txt:`The adapter needs a ${P} to C5 or C7 lead for its brick, or a ${P} to UK socket lead for a plug-in adapter`,warn:1};
+  if(t==='uk')return kind==='uk'||kind==='wall'?{txt:'Plugs straight in'}:{txt:`Needs a ${P} to UK socket adapter lead (${kind==='c13'?'10':'16'} A max)`,warn:1};
+  if(t==='c14p')return kind==='c13'?{txt:'Plugs straight in'}:kind==='c19'?{txt:'Needs a C20 to C13 adapter lead',warn:1}:{txt:'Needs a UK plug to C13 socket adapter lead',warn:1};
+  if(t==='c20p')return kind==='c19'?{txt:'Plugs straight in'}:{txt:'Its C20 plug needs a C19 socket',bad:1};
+  return {txt:''}}
+// the watts a unit can draw (catalogue max), for the load on what it is plugged into
+const wattsOf=d=>{const t=T[d.type];return +t.watts||0};
+// the most a source's own supply allows, in W at 230 V (from its inlet), or 0 if not known
+const srcMax=d=>{const p=pwOf(d);if(!p||T[d.type].rpsOut)return 0;return {uk:2990,c14:2300,c14p:2300,c20:3680,c20p:3680,c16:2300}[p.t]||0};
+// the most a source could have to give: everything plugged into it, and what a PDU plugged into it feeds in turn
+function pwLoad(sid,seen=new Set([sid])){let w=0,n=0;for(const d of S.devices){if(d.status==='remove'||!d.pwr)continue;
+  for(const k in d.pwr)if(d.pwr[k].d===sid){n++;w+=wattsOf(d);if(isSource(d)&&!seen.has(d.id)){seen.add(d.id);w+=pwLoad(d.id,seen).w}}}return {w:Math.round(w),n}}
+function inletName(d,i){const p=pwOf(d);if(i.t==='rps')return 'RPS input';const many=inletsOf(d).filter(x=>x.t!=='rps').length>1;return (many?`PSU ${+i.k+1} `:'')+(PSH[i.t]||i.t)}
+const sockName=(s,p)=>s==='wall'?'Wall socket':`${s.label||T[s.type].name} socket ${p+1}`;
+// plug d's inlet k into source sid socket p (sid 'wall' for a wall socket, null to unplug); false if the socket is taken
+function plugIn(d,k,sid,p){
+  if(sid&&sid!=='wall'){const h=pwAt(sid,p);if(h&&!(h.d===d&&h.k===k)){toast(`${sockName(byId(sid),p)} already has ${h.d.label||'a unit'} plugged in. Unplug that first, or pick a free socket.`);return false}
+    if(sid===d.id){toast("A unit can't plug into itself.");return false}}
+  snap();d.pwr=d.pwr||{};if(sid)d.pwr[k]={d:sid,p:sid==='wall'?0:p};else delete d.pwr[k];if(!Object.keys(d.pwr).length)delete d.pwr;render();return true}
+// <select> of every socket in the plan for d's inlet i
+function sockSel(d,i){const cur=(d.pwr||{})[i.k],v=cur?(cur.d==='wall'?'wall':cur.d+':'+cur.p):'';
+  const srcs=S.devices.filter(s=>s!==d&&isSource(s)&&s.status!=='remove').sort((a,b)=>(a.label||'').localeCompare(b.label||'',undefined,{numeric:true}));
+  let h=`<option value="">Not plugged in</option>`+(i.t==='rps'?'':`<option value="wall"${v==='wall'?' selected':''}>A wall socket</option>`);
+  for(const s of srcs){const ks=socketsOf(s);if(i.t==='rps'?ks[0].kind!=='rps':ks[0].kind==='rps')continue;
+    h+=`<optgroup label="${esc(s.label||T[s.type].name)}">`+ks.map(k=>{const o=pwAt(s.id,k.p),mine=o&&o.d===d&&o.k===i.k,val=s.id+':'+k.p,ln=leadNeed(i.t,k.kind);
+      return `<option value="${esc(val)}"${val===v?' selected':''}${o&&!mine?' disabled':''}>${esc(s.label||T[s.type].name)} socket ${k.p+1} (${SOCKN[k.kind]})${o&&!mine?` · ${esc(o.d.label||'in use')}`:ln.bad?' · won\u2019t fit':''}</option>`}).join('')+'</optgroup>'}
+  return `<select data-pw="${esc(d.id)}" data-k="${i.k}" aria-label="${esc(d.label)} ${esc(inletName(d,i))}: plugged into">${h}</select>`}
+// what the lead for inlet i of d needs to be, as it is plugged in now
+function plugNote(d,i){const c=(d.pwr||{})[i.k];if(!c)return null;const s=c.d==='wall'?null:byId(c.d);if(c.d!=='wall'&&!s)return null;
+  const kind=s?(socketsOf(s).find(k=>k.p===c.p)||{}).kind:'wall';return kind?leadNeed(i.t,kind):null}
 // A brush panel has BRUSHN entry points along its strip, so a lead can come in from outside the rack anywhere along it
 const BRUSHN=24,isBrush=t=>!!t&&t.draw==='brush';
 const REARP=1000,pk=p=>p>=REARP?p-REARP:p;// a patch panel's rear-side jack i is port REARP+i (it shares jack i's settings)
@@ -1279,6 +1381,8 @@ function normalize(o){
     if((d.fit===10||d.fit===19)&&mountsOf(t).some(m=>m.std===d.fit))x.fit=d.fit;else if((d.fit==='s'||d.fit==='c')&&t.shelf)x.fit=d.fit;
     if(d.face==='r')x.face='r';// fitted to the rear rails
     if(d.inw)x.inw=1;// turned round to face into the rack
+    if(Number.isInteger(d.psu)&&d.psu>=1&&d.psu<=4)x.psu=d.psu;// power supplies fitted (2.7)
+    if(d.pwr&&typeof d.pwr==='object'){const w={};for(const [k,v] of Object.entries(d.pwr))if(/^([0-3]|r)$/.test(k)&&v&&typeof v.d==='string'&&v.d.length<=40&&Number.isInteger(v.p)&&v.p>=0&&v.p<48)w[k]={d:v.d,p:v.d==='wall'?0:v.p};if(Object.keys(w).length)x.pwr=w}
     if(typeof d.on==='string'&&t.shelf){x.on=d.on.slice(0,40);x.x=Number.isFinite(d.x)?Math.max(0,Math.round(d.x)):0;x.fit='s';x.rack=rk[d.rack]?d.rack:null;if(!x.rack)x.u=null;return x}
     if(x.u!=null){const r=rk[d.rack]||racks[0],m=pickMount(t,r,x.fit);
       if(m&&x.fit!=='s'&&x.u>=1&&x.u+m.h-1<=r.size+.01){x.rack=r.id;if(t.mounts||x.fit)x.fit=fitOf(m)}else x.u=null}
@@ -1288,6 +1392,12 @@ function normalize(o){
   // are, with their leads, and saved back untouched, so nothing is lost.
   const unk=o.devices.filter(d=>d&&typeof d==='object'&&d.id!=null&&!T[d.type]).slice(0,500),uids=new Set(unk.map(d=>String(d.id)));
   const ids=new Set(devices.map(d=>d.id));
+  // power plugs: only into a socket that exists, one plug per socket (a unit this copy doesn't know keeps its plugs)
+  {const dv=Object.fromEntries(devices.map(d=>[d.id,d])),seen=new Set();
+    for(const x of devices){if(!x.pwr)continue;const ok=new Set(inletsOf(x).map(i=>i.k));
+      for(const k of Object.keys(x.pwr)){const v=x.pwr[k],s=dv[v.d],at=v.d+':'+v.p;
+        if(ok.has(k)&&(v.d==='wall'||uids.has(v.d)||s&&s!==x&&socketsOf(s).some(q=>q.p===v.p))&&!seen.has(at)){if(v.d!=='wall')seen.add(at)}else delete x.pwr[k]}
+      if(!Object.keys(x.pwr).length)delete x.pwr}}
   const np=Object.fromEntries(devices.map(d=>[d.id,nports(T[d.type])]));
   const isPP=Object.fromEntries(devices.map(d=>[d.id,T[d.type].draw==='patch']));
   const okEnd=e=>e&&ids.has(String(e.d))&&Number.isInteger(e.p)&&(e.p>=0&&e.p<np[String(e.d)]||isPP[String(e.d)]&&e.p>=REARP&&e.p<REARP+np[String(e.d)]);
@@ -1811,6 +1921,10 @@ function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
   if(t.draw==='net'){const g=geoOf(d);x=Math.min(g.lk,...g.map.map(p=>p.x))}
   else if(t.draw==='switch')x=146;else if(t.draw==='mx')x=270;else if(t.draw==='patch')x=t.w===10?64:120;
   return x==null?null:Math.max(22,Math.min(70,x/f.fw*100-2)).toFixed(1)+'%'}
+// a unit's power inlets on its back panel (2.7), at the left as seen from behind; green when plugged in
+function pinHTML(d){const ins=inletsOf(d);if(!ins.length)return '';const fw=frame(d).fw,hm=frame(d).hm,w=Math.min(26,fw*.08),gap=5;
+  return `<span class="pins">${ins.map((i,j)=>{const c=(d.pwr||{})[i.k],s=c&&c.d!=='wall'?byId(c.d):null,to=c?(c.d==='wall'?'a wall socket':s?sockName(s,c.p):'another unit'):'not plugged in';
+    return `<i class="${c?'on':''}" style="left:${((8+j*(w+gap))/fw*100).toFixed(2)}%;width:${(w/fw*100).toFixed(2)}%;bottom:${(hm*.22/hm*100).toFixed(2)}%;height:${Math.min(56,(26/hm)*100).toFixed(2)}%" title="${esc(d.label)} ${esc(inletName(d,i))}: ${esc(to)}">${esc(PSH[i.t]||'')}</i>`}).join('')}</span>`}
 function devHTML(d,rk,o={}){
   const t=T[d.type],m=MT(d),h=m.h,lw=labRoom(d),rear=o.face==='r',lws=(lw?`--lw:${lw};`:'')+(t.face?(L=>`--lx:${(L.l/frame(d).fw*100).toFixed(1)}%;--ly:${(L.y*100).toFixed(1)}%;`+(L.f<1?`--lf:${L.f.toFixed(2)};`:''))(faceLab(d)):'');
   if(o.behind){// kit on the other side of the rack: a faded block you can't pick up from this view
@@ -1819,15 +1933,15 @@ function devHTML(d,rk,o={}){
       :`top:calc(var(--u) * ${rk.size-(d.u+h-1)});height:calc(var(--u) * ${h})`;
     const wd=!sh&&m.std===10&&RW(rk)===WMM?' w10 ear':'';
     // seen from behind: its back panel's ports (a patch panel's rear jacks, a UPS's outlets...) can take leads
-    const bp=o.back?backPorts(d):[],bf=o.back&&!sh&&t.backFace;
-    if(bp.length||bf){const fw=frame(d).fw,hm=frame(d).hm,linked=new Set((S.leads||[]).flatMap(l=>[l.a,l.b]).filter(x=>x.d===d.id).map(x=>x.p));
+    const bp=o.back?backPorts(d):[],bf=o.back&&!sh&&t.backFace,pins=o.back&&!sh?pinHTML(d):'';
+    if(bp.length||bf||pins){const fw=frame(d).fw,hm=frame(d).hm,linked=new Set((S.leads||[]).flatMap(l=>[l.a,l.b]).filter(x=>x.d===d.id).map(x=>x.p));
       const hotP=leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
       const ps=bp.map(p=>{const g=portGeo(d,p);if(!g)return '';const v=(d.ports||{})[pk(p)],pp=t.draw==='patch';
         const pos=`left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(g.y0/hm*100).toFixed(2)}%;height:${((g.y1-g.y0)/hm*100).toFixed(2)}%`;
         // a patch panel's rear jacks carry the same numbers as the front, under each jack
         const num=pp?`<b class="bn" style="left:${((fw-g.x-g.w)/fw*100).toFixed(2)}%;width:${(g.w/fw*100).toFixed(2)}%;bottom:${(Math.max(0,g.y0-5.4)/hm*100).toFixed(2)}%;height:${(4.6/hm*100).toFixed(2)}%">${p-REARP+1}</b>`:'';
         return num+`<i data-p="${p}" class="${pp?'pp':KCLS[g.kind]||(g.sfp?'sf':'sp')}${pp&&v&&PT[v.t]?' on':''}${linked.has(p)?' ld':''}${hotP===p?' hot':''}" style="${pos}${pp&&v&&PT[v.t]?`;--c:${PT[v.t].c}`:''}" title="${esc(portName(d,p))}"></i>`}).join('');
-      return `<div class="dev behind back${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (back, ${side})"><div class="face">${bf?`<div class="fsvg" style="left:0;width:100%;bottom:2%;height:${(43/hm*100).toFixed(2)}%">${window.RACK_FACE.svg(bf,{})}</div>`:''}<div class="pa">${ps}</div></div></div>`}
+      return `<div class="dev behind back${wd}" data-id="${esc(d.id)}" style="${pos}" title="${esc(d.label)} · ${esc(t.name)} (back, ${side})"><div class="face">${bf?`<div class="fsvg" style="left:0;width:100%;bottom:2%;height:${(43/hm*100).toFixed(2)}%">${window.RACK_FACE.svg(bf,{})}</div>`:''}<div class="pa">${ps}</div>${pins}</div></div>`}
     return `<div class="dev behind${wd}" style="${pos}" aria-hidden="true" title="${esc(d.label)} · ${esc(t.name)} (at the ${side})"><div class="face"><span class="labs"><span class="lab">${esc(d.label)} · ${side}</span></span></div></div>`;
   }
   const ported=['patch','switch','mx','net','fibre','pdu','server'].includes(t.draw)?' ported':'';
@@ -2306,8 +2420,40 @@ function renderEditor(){
   :m.shelf?`<p class="note" style="margin:0">Drag it onto a shelf in the rack.</p><div class="tools t1"><button data-act="del" class="danger">Delete</button></div>`
   :`<div class="two"><label class="f">Rack<select id="ed-rack">${S.racks.map(r=>`<option value="${esc(r.id)}"${r.id===(d.rack||R().id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
   <label class="f">Place at U (bottom)<input id="ed-u" type="number" min="1" max="60" inputmode="numeric" value="${d.u==null?'':Math.floor(d.u+.001)}"></label></div>
-  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (a third of a U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (a third of a U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger">Delete</button></div>`}`+(isPP?panelView(d):'');
+  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (a third of a U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (a third of a U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger">Delete</button></div>`}`+pwBlock(d)+(isPP?panelView(d):'');
 }
+// Unit tab: the unit's power inlet(s) and what each is plugged into; for a PDU or UPS, how full it is
+function pwBlock(d){const p=pwOf(d),ks=socketsOf(d);if(!p&&!ks.length)return '';const t=T[d.type];let h='<fieldset class="rkf pwf"><legend>Power</legend>';
+  if(p){const L=[PIN[p.t].n+((p.n||1)>1?` × ${p.n}`:''),p.alt?'or '+PIN[p.alt].n.toLowerCase():'',p.r?'plus an RPS input':'',t.watts?`up to ${t.watts} W`:''].filter(Boolean).join(', ');
+    h+=`<p class="note" style="margin:0">${esc(L)}${p.a?` · ${esc(p.a)}`:''}</p>`+(p.chk?'<p class="note warn" style="margin:0">Not confirmed from the datasheet: check the inlet before buying leads.</p>':'');
+    if(p.s){const n0=p.n||1;h+=`<label class="f">Power supplies fitted<select id="ed-psu">${Array.from({length:p.s-n0+1},(_,i)=>n0+i).map(n=>`<option value="${n}"${n===psuN(d)?' selected':''}>${n}${n===n0?' (as shipped)':''}</option>`).join('')}</select></label>`}
+    h+=inletsOf(d).map(i=>{const ln=plugNote(d,i);return `<label class="f">${esc(inletName(d,i))}${i.opt?' (optional)':''}${sockSel(d,i)}</label>`+(ln&&ln.txt?`<p class="note${ln.bad||ln.warn?' warn':''}" style="margin:0">${esc(ln.txt)}</p>`:'')}).join('')}
+  if(ks.length)h+=srcNote(d);
+  return h+'</fieldset>'}
+function srcNote(d){const ks=socketsOf(d),L=pwLoad(d.id),used=ks.filter(k=>pwAt(d.id,k.p)).length,mx=srcMax(d);
+  return `<p class="note" style="margin:0">${esc(d.label||T[d.type].name)}: ${used} of ${ks.length} ${ks[0].kind==='rps'?'RPS outputs':'sockets'} in use${L.w?`, up to ${L.w} W`:''}${mx?` (its supply allows about ${mx} W)`:''}.</p>`
+    +(mx&&L.w>mx?'<p class="note warn" style="margin:0">More than its supply allows if everything ran flat out. Check the real load, or spread the kit out.</p>':'')}
+// a unit that goes or loses its sockets takes its plugs with it; inlets the unit no longer has are unplugged
+function prunePwr(){const dv=new Map(S.devices.map(d=>[d.id,d])),uk=new Set((S.unk||[]).map(d=>String(d.id)));
+  for(const d of S.devices){if(!d.pwr)continue;const ok=new Set(inletsOf(d).map(i=>i.k));
+    for(const k of Object.keys(d.pwr)){const v=d.pwr[k],s=dv.get(v.d);if(!ok.has(k)||v.d!=='wall'&&!uk.has(v.d)&&!(s&&socketsOf(s).some(q=>q.p===v.p)))delete d.pwr[k]}
+    if(!Object.keys(d.pwr).length)delete d.pwr}}
+// every unit that takes power, in rack order, then the tray
+function pwUnits(){return S.devices.filter(d=>d.status!=='remove'&&(inletsOf(d).length||pwOf(d)&&pwOf(d).t!=='none')).sort((a,b)=>(a.u==null)-(b.u==null)||byRackPos(a,b))}
+// the leads to buy, by kind: {txt: count}
+function pwShop(){const shop={};for(const d of pwUnits())for(const i of inletsOf(d)){const ln=plugNote(d,i);if(ln&&!ln.bad&&/ lead/.test(ln.txt)&&!/adapter needs/.test(ln.txt)){const k=ln.txt.replace(/[:(].*$/,'').trim();shop[k]=(shop[k]||0)+1}}return shop}
+function renderPower(){const el=$('#pwlist');if(!el)return;prunePwr();const us=pwUnits();let open=0;
+  const rows=us.map(d=>{const p=pwOf(d),ins=inletsOf(d),t=T[d.type];
+    const head=`<div class="pwh"><b>${esc(d.label||t.name)}</b> <small>${esc(t.name)}${d.u==null?' · in the tray':''}</small></div><div class="pwi">${esc(p?PIN[p.t].n+((p.n||1)>1?` × ${p.n}`:'')+(p.alt?', or '+PIN[p.alt].n.toLowerCase():''):'')}${t.watts?` · up to ${t.watts} W`:''}${p&&p.chk?' · <span class="warn">check the datasheet</span>':''}</div>`;
+    const lines=ins.map(i=>{const ln=plugNote(d,i),plugged=(d.pwr||{})[i.k];if(!plugged&&!i.opt)open++;
+      return `<div class="pwr"><span class="pwk">${esc(inletName(d,i))}${i.opt?' <small>(optional)</small>':''}</span>${sockSel(d,i)}${ln&&ln.txt?`<span class="note${ln.bad||ln.warn?' warn':''}">${esc(ln.txt)}</span>`:''}</div>`}).join('');
+    return `<div class="pwu${S.sel===d.id?' sel':''}" data-pwu="${esc(d.id)}">${head}${lines||(p&&p.t==='poe'?'<div class="note">Powered from a PoE switch port or injector: no socket needed.</div>':p&&p.t==='hw'?'<div class="note">Hard-wired: an electrician connects it.</div>':'')}</div>`}).join('');
+  badge('#bd-power',open);
+  el.innerHTML=us.length?rows:'<p class="note" style="margin:0">No powered kit in the plan yet.</p>';
+  const srcs=S.devices.filter(d=>isSource(d)&&d.status!=='remove'),shop=pwShop(),ks=Object.keys(shop).sort();
+  $('#pwsum').innerHTML=(open?`<p class="note warn">${open} power inlet${open>1?'s are':' is'} not plugged in yet.</p>`:'')
+    +(srcs.length?`<h3>PDUs and UPSs</h3>${srcs.map(srcNote).join('')}`:'<p class="note">No PDU or UPS in the plan: add one from the library (PDUs and power, or UPS) to plug kit into.</p>')
+    +(ks.length?`<h3>Power leads to buy</h3><p class="note" style="margin:0">${ks.map(k=>`${shop[k]} × ${esc(k)}`).join('<br>')}</p>`:'')}
 // The ways a model can be mounted, as choices for the Unit tab: '19', '10' or 's' (on a shelf).
 function mountOpts(t){
   const o=(t.mounts?t.mounts:[]).map(m=>({v:String(m.std),n:`${m.std}" rack, ${m.h}U`+(m.how==='kit'?`, with ${m.kit||'a rack kit'}${m.kit?' (sold separately)':''}`:m.how==='tp'?`, ${m.note||'third-party bracket'}`:', ears included')}));
@@ -2339,7 +2485,7 @@ function renderCounts(){
   const swp=sws.reduce((a,d)=>a+copper(d),0),pn=sws.reduce((a,d)=>a+(T[d.type].poeN||0),0),pw=sws.reduce((a,d)=>a+(T[d.type].poe||0),0);
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${pn} PoE ports${pw?`, ${pw} W`:''}</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,swp-total)} <small>on ${sws.length} switch${sws.length===1?'':'es'}</small></dd></div>`+'';
 }
-function paint(){syncShelves();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPals();renderBuild();renderTopo()}
+function paint(){syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPower();renderPals();renderBuild();renderTopo()}
 // A brush entry point only holds data (what it feeds, its label) while a cable comes in there
 function tidyBrush(){for(const d of S.devices){if(!isBrush(T[d.type])||!d.ports)continue;for(const k of Object.keys(d.ports))if(!leadAt(d.id,+k))delete d.ports[k]}}
 function render(){tidyBrush();paint();save()}
@@ -2363,7 +2509,7 @@ const saveLib=()=>{try{localStorage.setItem(LIBK,JSON.stringify({...lib,open:[..
 function badges(t){const ms=t.mounts?t.mounts.map(m=>m.std):[t.w===10?10:19],b=[];
   if(ms.includes(19))b.push('<i>19"</i>');if(ms.includes(10))b.push('<i>10"</i>');if(t.shelf)b.push('<i class="s">Shelf</i>');return b.join('')}
 function palHTML(k,t){
-  const tip=[t.sku,t.fam,t.note,t.eol&&'End of sale: '+t.eol].filter(Boolean).join(' · ');
+  const tip=[t.sku,t.fam,t.note,t.eol&&'End of sale: '+t.eol,t.pw&&t.pw.t!=='none'&&'Power: '+PIN[t.pw.t].n+((t.pw.n||1)>1?` × ${t.pw.n}`:'')+(t.pw.alt?' or '+PIN[t.pw.alt].n.toLowerCase():'')].filter(Boolean).join(' · ');
   return `<div class="pal${t.custom?' mine':''}" data-tpl="${esc(k)}" data-h="${Math.min(4,t.h)}" tabindex="0" role="button"${tip?` title="${esc(tip)}"`:''}><span class="pn">${esc(t.name)}<small><span class="bd">${badges(t)}</span>${t.sku&&!t.name.includes(t.sku)?`<em>${esc(t.sku)}</em>`:''}</small></span><b>${t.mounts&&!t.mounts.length?'':t.h+'U'}</b></div>`;
 }
 // Redraw the list only when a filter, the search or the kit changes (it's called on every repaint).
@@ -2447,7 +2593,8 @@ function renderPreview(){
   $('#k-prev').innerHTML=dv(false,name)+(L.map.some(g=>g.back)?dv(true,'Back'):'');
 }
 $('#k-w').addEventListener('change',syncLook);
-$('#k-look').addEventListener('change',syncLook);
+$('#k-look').addEventListener('change',()=>{syncLook();$('#k-pw').value=KITPW[$('#k-look').value]||'none'});
+$('#k-pw').innerHTML=Object.entries(PIN).filter(([k])=>k!=='rps').map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');$('#k-pw').value='c14';
 $('#k-h').addEventListener('input',renderPreview);
 $('#k-name').addEventListener('input',()=>{if($('#k-look').value==='net')renderPreview()});
 $('#k-groups').addEventListener('input',e=>{const r=e.target.closest('[data-g]');if(!r)return;const g=kGroups[+r.dataset.g];if(!g)return;g[e.target.dataset.f]=e.target.value;renderPreview()});
@@ -2459,6 +2606,7 @@ function kitForm(k){// k = a kit entry to edit, or null to go back to adding
   $('#k-w').value=k&&k.w===10?'10':'19';
   if(k){$('#k-look').value=k.look;$('#k-h').value=k.h;kGroups=k.look==='net'?k.groups.map(g=>({...g})):[{n:'LAN',c:8,t:'rj'}]}
   else kGroups=[{n:'LAN',c:8,t:'rj'}];
+  $('#k-pw').value=k?k.pw||KITPW[k.look]||'none':KITPW[$('#k-look').value]||'none';$('#k-pwn').value=String(k&&k.pwn||1);
   $('#k-add').textContent=k?'Save':'Add';$('#k-editbar').hidden=!k;$('#k-editmsg').textContent=k?`Editing ${k.name}`:'';
   syncLook();
 }
@@ -2470,7 +2618,7 @@ $('#k-add').onclick=()=>{
   const old=kEdit&&S.kit.find(x=>x.id===kEdit);
   if(Object.entries(T).some(([id,t])=>id!==kEdit&&t.name.toLowerCase()===name.toLowerCase())){toast(`There's already a "${name}" in the list`);return}
   if(look==='net'&&!cleanGroups(kGroups).length){toast('Give at least one group a number of ports');return}
-  const k=cleanKit([{id:old?old.id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value,w:kW(),groups:kGroups}])[0];
+  const k=cleanKit([{id:old?old.id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value,w:kW(),groups:kGroups,pw:$('#k-pw').value,pwn:$('#k-pwn').value}])[0];
   if(old){saveKit(old,k);return}
   snap();S.kit.push(k);registerKit(S.kit);kitForm(null);render();toast(`${k.name} added. Drag it onto the rack or tap it.`);
 };
@@ -2858,6 +3006,11 @@ document.addEventListener('dblclick',e=>{
 /* ---- editor and keyboard ---- */
 $('#ed').addEventListener('focusin',e=>{if(e.target.id==='ed-label')snap()});
 $('#ed').addEventListener('input',e=>{if(e.target.id==='ed-label'){const d=byId(S.sel);if(d){d.label=e.target.value.slice(0,40);renderRack();renderTray();save()}}});
+// power: a socket picked for an inlet (Unit or Power tab), or the number of power supplies fitted
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-pw]');
+  if(e.target.id==='ed-psu'){const d=byId(S.sel);if(d){snap();d.psu=+e.target.value;render()}return}
+  if(!s)return;const d=byId(s.dataset.pw);if(!d)return;const v=s.value,k=s.dataset.k;
+  if(!v)plugIn(d,k,null);else if(v==='wall')plugIn(d,k,'wall',0);else{const i=v.lastIndexOf(':');if(plugIn(d,k,v.slice(0,i),+v.slice(i+1))===false)render()}});
 $('#ed').addEventListener('change',e=>{
   if(e.target.id==='ed-status'){const d=byId(S.sel);if(d){snap();d.status=e.target.value;render()}}
   if(e.target.id==='ed-mount'){const d=byId(S.sel),v=e.target.value;if(d)setMount(d,v==='s'||v==='c'?v:+v)}
@@ -3157,11 +3310,19 @@ function buildPrint(o){
       h+=`<section class="psec">${printHead('Cable labels')}<p class="pnote">Two per lead, one for each end. Each label shows the port that end plugs into, then where the other end goes. Cut along the dashed lines.</p>`
         +(sc.length?`<div class="plabs">${sc.map(x=>[[x.da,x.A,x.db,x.B],[x.db,x.B,x.da,x.A]].map(([d1,e1,d2,e2])=>`<div class="plab" style="--c:${leadColour(x.l)}"><i></i><b>${esc(portShort(d1,e1.p))}</b><span>to ${esc(portShort(d2,e2.p))}</span><em>${leadNo(x.l)}</em></div>`).join('')).join('')}</div>`:'<p>No leads planned yet.</p>')+'</section>';
     }
+    if(o.power){const rows=[];
+      for(const d of pwUnits()){const ins=inletsOf(d),p=pwOf(d);
+        if(!ins.length){rows.push(`<tr><td>${esc(d.label)}</td><td>${esc(p?PIN[p.t].n:'')}</td><td colspan="2">${p&&p.t==='poe'?'From a PoE port, no socket':p&&p.t==='hw'?'Hard-wired':''}</td></tr>`);continue}
+        for(const i of ins){const c=(d.pwr||{})[i.k],s=c&&c.d!=='wall'?byId(c.d):null,ln=plugNote(d,i);
+          rows.push(`<tr><td>${esc(d.label)}</td><td>${esc(inletName(d,i))}</td><td>${c?esc(c.d==='wall'?'Wall socket':s?sockName(s,c.p):'Another unit'):i.opt?'(optional)':'<b>Not plugged in</b>'}</td><td>${ln?esc(ln.txt):''}</td></tr>`)}}
+      const shop=pwShop(),ks=Object.keys(shop).sort();
+      h+=`<section class="psec">${printHead('Power plan')}`+(rows.length?`<table class="ptab"><thead><tr><th>Unit</th><th>Inlet</th><th>Plugged into</th><th>Lead</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+        +(ks.length?`<p class="pnote"><b>To order:</b> ${ks.map(k=>`${shop[k]} × ${esc(k)}`).join(', ')}</p>`:''):'<p>No powered kit in the plan.</p>')+'</section>'}
   }finally{S.sel=sel;showLeads=sl}
   return h||'<p>Nothing was picked to print.</p>';
 }
 function preparePrint(o){const el=$('#print');el.innerHTML=buildPrint(o);document.body.classList.add('printing');drawLeads(el,{print:1})}
-const PRT='pgi-rack-planner-print',PRT_IDS=['rack','leads','sched','map','unused','labels'];
+const PRT='pgi-rack-planner-print',PRT_IDS=['rack','leads','sched','map','unused','labels','power'];
 $('#b-print').onclick=()=>{let o={};try{o=JSON.parse(localStorage.getItem(PRT))||{}}catch(e){}
   PRT_IDS.forEach(k=>{if(typeof o[k]==='boolean')$('#prt-'+k).checked=o[k]});$('#prt').showModal()};
 $('#prt-go').onclick=()=>{const o=Object.fromEntries(PRT_IDS.map(k=>[k,$('#prt-'+k).checked]));

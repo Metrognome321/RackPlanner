@@ -285,6 +285,33 @@ Each rack has its own **Cabinet cable management** settings under the **Rack** t
 - The **Cable management** tick box above the rack shows or hides it all (and the route dots) without changing
   any routes. Turning a rack's cable management off puts its leads back on the simple routes used before.
 
+## Power
+
+Every model in the library knows its power inlet, taken from its datasheet: an **IEC C14** (takes the usual
+C13 lead), **C16** (a C15 lead, on Cisco's 1100 W supplies), **C20** (a C19 lead), a figure-8 or cloverleaf
+inlet, an **external power adapter**, **USB-C**, **PoE** (powered from a switch port or injector), DC terminals,
+or a fixed lead with a UK plug. It also knows how many power supplies the model ships with, whether it has room
+for a second one, and whether it has a UniFi RPS input. Hover over a model in the library to see it. About one
+model in seven is marked **check the datasheet**, where the inlet isn't confirmed.
+
+Select a unit and its **Power** box (on the Unit tab) shows its inlets. For each one, pick what it plugs into:
+a socket on a PDU or UPS in the plan, a USP-RPS output (for an RPS input), or a wall socket. Then it tells you
+the lead to use, e.g. "UK plug to C13 lead (a kettle lead)" on a UK PDU, or "C14 to C15 lead" on a C13 PDU. It
+warns when a plug won't fit, e.g. a C20 plug on a C13 socket, a US plug, or mains kit on a low-voltage DC strip.
+A socket takes one plug, so sockets in use are greyed out with the unit that's in them. Kit with room for a
+second power supply has **Power supplies fitted**, so each supply can go to a different PDU (an A and B feed).
+
+The **Power** tab lists every powered unit with the same choices, so you can plug in the whole rack in one
+place. The number on the tab counts inlets not plugged in yet. Below the list it shows:
+- each PDU and UPS: how many sockets are in use, and the most it might have to supply. That counts the kit
+  plugged in at its datasheet maximum, plus whatever a PDU plugged into a UPS feeds in turn, against what its own
+  plug allows (about 2990 W for a UK 13 A plug, 2300 W for a C14).
+- the power leads to buy, by type.
+
+From behind (the Rear view), each unit's inlets are drawn on its back panel, green when plugged in, and hover
+shows what each one is plugged into. Your own equipment gets a **Power in** and **Power supplies** choice when
+you add it. Printing has a **Power plan** page: every inlet, what it plugs into, the lead, and the leads to order.
+
 ## Printing
 
 Press **Print…** at the top of the page and pick what to print. Each part starts on a new A4 page;
@@ -296,6 +323,7 @@ choose "Save as PDF" as the printer to get a PDF.
   and lead length, a Done column to tick, and the leads to order.
 - **Patch panel port map:** each panel's ports with what they feed, the port label and what they're
   patched to. Unused ports are left out unless you ask for them.
+- **Power plan:** every power inlet, what it plugs into and the lead it needs, and the power leads to order.
 - **Cable labels:** two cut-out labels per lead, one for each end. Each shows the port that end plugs
   into first, then where the other end goes, e.g. `PP-01/1 to MS150-1/1` and `MS150-1/1 to PP-01/1`,
   with the lead number and a stripe in the lead's colour.
