@@ -1294,12 +1294,12 @@ for(const k of ['sw10','mx85']){const g=netLayout(T[k].groups,1,FW(T[k]));Object
 const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.RACK_CATALOG:null;
 {const DRAWS=new Set(['net','patch','fibre','brush','mgr','hook','shelf','blank','vent','pdu','ups','server']),str=(v,n)=>v==null?'':String(v).slice(0,n);
   for(const it of CAT?CAT.items:[]){
-    if(!it||!/^(ui|mr|cs|gn)-[a-z0-9-]{1,48}$/.test(it.id)||T[it.id]||!DRAWS.has(it.draw))continue;
+    if(!it||!/^(ui|mr|cs|gn|ext)-[a-z0-9-]{1,48}$/.test(it.id)||T[it.id]||!DRAWS.has(it.draw))continue;
     const ms=(Array.isArray(it.mounts)?it.mounts:[]).filter(m=>m&&(m.std===10||m.std===19)&&Number.isInteger(m.h)&&m.h>=1&&m.h<=10)
       .filter((m,i,a)=>a.findIndex(x=>x.std===m.std)===i).map(m=>({std:m.std,h:m.h,how:['ears','kit','tp'].includes(m.how)?m.how:'ears',kit:str(m.kit,40),note:str(m.note,100)}));
     const s=it.shelf,sh=s&&s.w>=20&&s.w<=440&&s.h>=5&&s.h<=400?{w:Math.round(s.w),h:Math.round(s.h),est:!!s.est}:null;
     if(!ms.length&&!sh)continue;
-    const t={name:str(it.name||it.sku||'Device',48),draw:it.draw,pre:str(it.pre||'Unit-',13),b:['unifi','meraki','cisco','general'].includes(it.b)?it.b:'general',cat:str(it.cat,24),
+    const t={name:str(it.name||it.sku||'Device',48),draw:it.draw,pre:str(it.pre||'Unit-',13),b:['unifi','meraki','cisco','general','dell','hpe','synology','fortinet','paloalto','mikrotik','aruba','apc'].includes(it.b)?it.b:'general',cat:str(it.cat,24),
       sku:str(it.sku,40),fam:str(it.fam,40),mounts:ms,shelf:sh,poe:+it.poe||0,poeN:+it.poeN||0,watts:+it.watts||0,role:str(it.role,10),stack:!!it.stack,
       note:str(it.note,160),eol:str(it.eol,60),old:!!it.old,dep:+it.dep>=10&&+it.dep<=1500?Math.round(+it.dep):0,h:ms.length?ms[0].h:Math.max(1,Math.ceil(sh.h/MMU))};
     if(ms.length&&ms.every(m=>m.std===10))t.w=10;
@@ -1314,7 +1314,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
     if(t.draw==='patch'){const p=parseInt(it.ports,10);if(!(p>=1&&p<=24*t.h&&(t.w!==10||p<=12)))continue;t.ports=p}
     // a PDU's sockets: how many, what kind (UK, IEC C13, or a low-voltage DC strip), and whether it has a switch or surge light
     if(t.draw==='pdu')Object.assign(t,{so:Math.max(1,Math.min(24,parseInt(it.so,10)||8)),sock:/\bDC\b/.test(t.name)?'dc':it.uk?'uk':'c13',
-      c19:+((t.name.match(/(\d+)\s*x\s*C19/i)||[])[1]||0),sw:/\bswitched/i.test(t.name)||/\bswitched channels/i.test(t.note),surge:/surge/i.test(t.name)});// from the name: notes also mention sister models
+      c19:+it.c19||+((t.name.match(/(\d+)\s*x\s*C19/i)||[])[1]||0),sw:/\bswitched/i.test(t.name)||/\bswitched channels/i.test(t.note),surge:/surge/i.test(t.name)});// from the name: notes also mention sister models
     if(t.cat==='ups'&&+it.so>0&&ms.length)t.bso={n:Math.min(16,+it.so),sock:it.uk?'uk':'c13',c19:Math.min(+it.c19||0,+it.so)};// its sockets, on the back
     // a drawn front panel (faces.js) for models that have one; its ports must be the catalogue's ports
     const fc=window.RACK_FACES&&window.RACK_FACES[it.id];
@@ -2312,10 +2312,19 @@ function leadRoute(l){
           add(B.x,B.y,B.zc);
           add(B.x,B.y,B.z);
         }
+      }else if(viaObjs.every(v=>v.kind==='mgr')&&A.lk===B.lk&&!A.ext&&!B.ext){
+        // Pure horizontal cable manager: drop strictly vertical from port A directly into manager channel,
+        // run cleanly horizontally inside the manager duct (staggered lanes), then strictly vertical to port B!
+        const yMgr=v0.y+Math.max(-11,Math.min(11,laneOff*0.65));
+        add(A.x,A.y,A.zc);
+        add(A.x,yMgr,A.zc);
+        if(Math.abs(B.x-A.x)>1.2)add(B.x,yMgr,B.zc);
+        add(B.x,B.y,B.zc);
+        add(B.x,B.y,B.z);
       }else{
         const ea={x:A.x,y:ya,z:A.zc},eb={x:B.x,y:yb,z:B.zc};
         // Stagger side-channel X slightly per lead so vertical bundles run cleanly side-by-side
-        const viaAdj=viaObjs.map(v=>v.kind==='side'?{...v,x:v.x+(v.side==='L'?-1:1)*laneOff}:v.kind==='mgr'?{...v,y:v.y+laneOff*0.7}:v);
+        const viaAdj=viaObjs.map(v=>v.kind==='side'?{...v,x:v.x+(v.side==='L'?-1:1)*laneOff}:v.kind==='mgr'?{...v,y:v.y+laneOff*0.6}:v);
         const seq=[A,sa,ea,...viaAdj,eb,sb,B];
         for(let i=1;i<seq.length;i++){
           const seg=legs(seq[i-1],seq[i]);
@@ -2468,7 +2477,7 @@ function drawLeads(root=$('#racks'),o={}){
     const r=rackOf(sv.dataset.rack),sl=sv.parentElement,w=sl.clientWidth,h=sl.clientHeight;if(!r||!w||!h)continue;
     const F=sl.dataset.face||'f',top=r.size*MMU,sx=w/RW(r),sy=h/top,u=MMU*sy;
     const VX=x=>lxpx(sl,r,F,x),P=q=>[VX(q[0]),(top-q[1])*sy];
-    const cw=Math.max(3,u*.17);let s='',cmS='',dots='';
+    const cw=Math.max(2.0,Math.min(4.0,u*.078));let s='',cmS='',dots='';
     const anc=anchors(r),cm=cmOf(r),byA=Object.fromEntries(anc.map(a=>[a.id,a]));
     // cabinet cable management, drawn in the side space: rings, finger duct or a tray at the front; rear bars in the rear view
     if(cm.on&&showCM){for(const sd of ['L','R']){const look=F==='r'?(cm.rear?'bar':'none'):(sd==='L'?cm.left:cm.right);if(look==='none')continue;
@@ -2483,7 +2492,7 @@ function drawLeads(root=$('#racks'),o={}){
       const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
       const vA=q.A.lk===F,vB=q.B.lk===F,hasPass=q.passIdx>0&&!!q.passPt;
       if(!vA&&!vB&&!hasPass)return;
-      const c=leadColour(l),on=!o.print&&selL===l.id;
+      const c=leadColour(l),on=!o.print&&selL===l.id,cW=on?cw+0.9:cw;
       const end=(E)=>{
         if(E.ext){const [ex,ey]=P([E.x,E.y]);return {x:ex,y0:ey-4,y1:ey+4,pw:8,ey,ext:1,label:E.label||''}}
         const g=E.g;let x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
@@ -2508,37 +2517,36 @@ function drawLeads(root=$('#racks'),o={}){
 
       let path;
       if(q.direct&&!hasPass&&Math.abs(A.ey-B.ey)<2){
-        const sag=Math.max(u*.52,Math.abs(B.x-A.x)*.20);
+        const sag=Math.max(u*.42,Math.abs(B.x-A.x)*.16);
         path=`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
       }else{
         const p2=pts.slice();
         if(!isSubB){const ax=p2[0][0];p2[0]=[A.x,A.ey];if(Math.abs(A.x-ax)>.5)for(let i=1;i<n-1&&Math.abs(p2[i][0]-ax)<.5;i++)p2[i]=[A.x,p2[i][1]]}
         if(!isSubA){const bx=p2[n-1][0];p2[n-1]=[B.x,B.ey];if(Math.abs(B.x-bx)>.5)for(let i=n-2;i>0&&Math.abs(p2[i][0]-bx)<.5;i--)p2[i]=[B.x,p2[i][1]]}
-        path=roundPath(p2,Math.min(u*.34,9));
+        path=roundPath(p2,Math.min(u*.22,6));
       }
-      const op=far?' stroke-dasharray="7 5" opacity=".55"':'';
+      const op=far?' stroke-dasharray="6 4" opacity=".52"':'';
       s+=`<g class="ld${on?' on':''}"${op}>`
-        +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".5" stroke-width="${(cw+2).toFixed(1)}" transform="translate(1.5 2.5)" filter="url(#ldsh-${esc(r.id)})"/>`
-        +`<path class="cb" d="${path}" stroke="${shade(c,-.55)}" stroke-width="${(cw+1.4).toFixed(1)}"/>`
-        +`<path class="cb" d="${path}" stroke="${c}" stroke-width="${cw.toFixed(1)}"/>`
-        +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".32" stroke-width="${(cw*.3).toFixed(1)}"/>`
-        +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(10,cw*2.6).toFixed(1)}"/>`:'')+'</g>';
+        +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".28" stroke-width="${(cW+0.9).toFixed(1)}" transform="translate(0.7 1.1)" filter="url(#ldsh-${esc(r.id)})"/>`
+        +`<path class="cb" d="${path}" stroke="${shade(c,-.58)}" stroke-width="${(cW+1.0).toFixed(1)}"/>`
+        +`<path class="cb" d="${path}" stroke="${c}" stroke-width="${cW.toFixed(1)}"/>`
+        +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".28" stroke-width="${(cW*.26).toFixed(1)}"/>`
+        +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(10,cW*3.2).toFixed(1)}"/>`:'')+'</g>';
 
-      // Draw plugs (for internal ports) or External exit tag (for external ends)
+      // Draw compact port plugs (so ports & label strips stay legible) or External exit tag
       for(const [E,vis] of [[A,vA],[B,vB]]){
         if(!vis||E.br)continue;
         if(E.ext){
           const tag=E.label?E.label:'External';
           const tx=Math.max(32,Math.min(w-32,E.x)),ty=Math.max(14,E.ey-4);
-          s+=`<circle cx="${E.x.toFixed(1)}" cy="${E.ey.toFixed(1)}" r="${(cw*.75).toFixed(1)}" fill="#0f172a" stroke="${c}" stroke-width="1.6"/>`
+          s+=`<circle cx="${E.x.toFixed(1)}" cy="${E.ey.toFixed(1)}" r="${(cw*.82).toFixed(1)}" fill="#0f172a" stroke="${c}" stroke-width="1.4"/>`
             +`<text x="${tx.toFixed(1)}" y="${(ty-5).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="600" font-family="system-ui,sans-serif" style="pointer-events:none">${esc(tag.slice(0,22))}</text>`;
           continue;
         }
-        const ph=E.y1-E.y0,bw=Math.max(E.pw*1.08,cw+3),bh=Math.max(ph*1.08,cw+3),bx=E.x-bw/2,by=E.ey-bh/2;
-        s+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(3,bw*.2).toFixed(1)}" fill="${shade(c,-.08)}" stroke="${shade(c,-.6)}" stroke-width=".9"/>`
-          +`<rect x="${(bx+bw*.14).toFixed(1)}" y="${(by+bh*.14).toFixed(1)}" width="${(bw*.72).toFixed(1)}" height="${(bh*.72).toFixed(1)}" rx="${Math.min(2,bw*.15).toFixed(1)}" fill="${shade(c,.12)}" fill-opacity=".55"/>`
-          +`<circle cx="${E.x.toFixed(1)}" cy="${E.ey.toFixed(1)}" r="${(cw*.62).toFixed(1)}" fill="${c}" stroke="${shade(c,-.55)}" stroke-width=".8"/>`
-          +`<circle cx="${(E.x-cw*.18).toFixed(1)}" cy="${(E.ey-cw*.18).toFixed(1)}" r="${(cw*.2).toFixed(1)}" fill="#fff" fill-opacity=".35"/>`;
+        const ph=E.y1-E.y0,bw=Math.min(E.pw*.9,Math.max(E.pw*.72,cw+1.8)),bh=Math.min(ph*.88,Math.max(ph*.7,cw+1.8)),bx=E.x-bw/2,by=E.ey-bh/2;
+        s+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(2.2,bw*.22).toFixed(1)}" fill="${shade(c,-.08)}" stroke="${shade(c,-.6)}" stroke-width=".8"/>`
+          +`<circle cx="${E.x.toFixed(1)}" cy="${E.ey.toFixed(1)}" r="${(cw*.52).toFixed(1)}" fill="${c}" stroke="${shade(c,-.55)}" stroke-width=".7"/>`
+          +`<circle cx="${(E.x-cw*.15).toFixed(1)}" cy="${(E.ey-cw*.15).toFixed(1)}" r="${(cw*.18).toFixed(1)}" fill="#fff" fill-opacity=".38"/>`;
       }
 
       // Draw amber brush pass-through ring on BOTH Front and Rear views (always draggable!)
@@ -2546,9 +2554,9 @@ function drawLeads(root=$('#racks'),o={}){
         const [bx,by]=P([q.passPt.x,q.passPt.y]);
         const vi=q.via?q.via.indexOf(q.passPt.id):0;
         if(on){
-          dots+=`<circle class="lh br-dot" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(7,u*.24).toFixed(1)}"><title>Drag left or right to move cable along the brush panel</title></circle>`;
+          dots+=`<circle class="lh br-dot" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(5.5,Math.min(8,u*.18)).toFixed(1)}"><title>Drag left or right to move cable along the brush panel</title></circle>`;
         }else{
-          dots+=`<circle class="br-pass" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(4.8,u*.16).toFixed(1)}"><title>Brush pass-through · Click to select or drag left/right to slide</title></circle>`;
+          dots+=`<circle class="br-pass" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(3.8,Math.min(5.5,u*.12)).toFixed(1)}"><title>Brush pass-through · Click to select or drag left/right to slide</title></circle>`;
         }
       }
 
@@ -2556,30 +2564,44 @@ function drawLeads(root=$('#racks'),o={}){
       if(on&&live&&q.via){
         q.via.forEach((id,k)=>{const a=byA[id];if(!a||a.pass||(a.f!==F&&!cm.on))return;if(a.f!==F)return;
           const [x,y]=P([a.x,a.y]);
-          dots+=`<circle class="lh" data-lh="${k}" data-l="${esc(l.id)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(6,u*.22).toFixed(1)}"/>`});
+          dots+=`<circle class="lh" data-lh="${k}" data-l="${esc(l.id)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(5,Math.min(7.5,u*.17)).toFixed(1)}"/>`});
       }
     });
-    // Draw visual 2D Power Cables (heavy-gauge insulated cords + moulded boots)
+    // Draw visual 2D Power Cables (sleek insulated cords; rear-only paths stay on Rear view, never cluttering Front!)
     if(showPower){
-      const pls=powerLeadsOf(r.id),pwW=Math.max(4.2,u*0.21);
+      const pls=powerLeadsOf(r.id),pwW=Math.max(2.4,Math.min(4.4,u*0.088));
       pls.forEach(pl=>{
         const visA=pl.fromSide===F,visB=pl.toSide===F;
         if(!visA&&!visB)return;
-        const pts=pl.pts.map(P).filter((p,i,arr)=>!i||Math.hypot(p[0]-arr[i-1][0],p[1]-arr[i-1][1])>0.8);
-        if(pts.length<2)return;
-        const path=roundPath(pts,u*0.65);
-        const partial=!(visA&&visB),op=partial?' stroke-dasharray="9 5" opacity=".72"':' opacity=".92"';
+        const allPts=pl.pts.map(P).filter((p,i,arr)=>!i||Math.hypot(p[0]-arr[i-1][0],p[1]-arr[i-1][1])>0.8);
+        if(allPts.length<2)return;
+        let pts=allPts,partial=!(visA&&visB),stubEnd=null;
+        // On Front view, if only one end (e.g. a front-mounted PDU socket) faces Front while the device inlet is on the Rear,
+        // draw ONLY the neat horizontal run from the visible front socket to the side channel (never draw rear runs over front ports!).
+        if(F==='f'&&partial){
+          const visPt=visA?allPts[0]:allPts[allPts.length-1];
+          const chX=allPts[Math.min(2,allPts.length-1)][0];
+          pts=[visPt,[chX,visPt[1]]];
+          stubEnd=[chX,visPt[1]];
+          partial=false;
+        }
+        const path=roundPath(pts,Math.min(u*0.32,9));
+        const op=partial?' stroke-dasharray="7 4" opacity=".68"':' opacity=".92"';
         s+=`<g class="pw-ld"${op}>`
-          +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".55" stroke-width="${(pwW+2.4).toFixed(1)}" transform="translate(1.5 2.5)" filter="url(#ldsh-${esc(r.id)})"/>`
-          +`<path class="cb" d="${path}" stroke="#090d14" stroke-width="${(pwW+1.8).toFixed(1)}"/>`
+          +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".3" stroke-width="${(pwW+1.0).toFixed(1)}" transform="translate(0.7 1.1)" filter="url(#ldsh-${esc(r.id)})"/>`
+          +`<path class="cb" d="${path}" stroke="#090d14" stroke-width="${(pwW+1.1).toFixed(1)}"/>`
           +`<path class="cb" d="${path}" stroke="${pl.color}" stroke-width="${pwW.toFixed(1)}"/>`
-          +`<path class="cb" d="${path}" stroke="#ffffff" stroke-opacity=".28" stroke-width="${(pwW*0.26).toFixed(1)}"/>`
+          +`<path class="cb" d="${path}" stroke="#ffffff" stroke-opacity=".25" stroke-width="${(pwW*0.24).toFixed(1)}"/>`
           +'</g>';
-        for(const [pt,vis] of [[pts[0],visA],[pts[pts.length-1],visB]]){
+        const bootEnds=stubEnd?[[pts[0],true]]:[[allPts[0],visA],[allPts[allPts.length-1],visB]];
+        for(const [pt,vis] of bootEnds){
           if(!vis)continue;
-          const rBoot=Math.max(4.5,pwW*0.85);
-          s+=`<rect x="${(pt[0]-rBoot).toFixed(1)}" y="${(pt[1]-rBoot*0.85).toFixed(1)}" width="${(rBoot*2).toFixed(1)}" height="${(rBoot*1.7).toFixed(1)}" rx="2.5" fill="#181c24" stroke="${pl.color}" stroke-width="1.4"/>`
-            +`<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="${(pwW*0.42).toFixed(1)}" fill="${pl.color}"/>`;
+          const rBoot=Math.max(3.2,pwW*0.72);
+          s+=`<rect x="${(pt[0]-rBoot).toFixed(1)}" y="${(pt[1]-rBoot*0.82).toFixed(1)}" width="${(rBoot*2).toFixed(1)}" height="${(rBoot*1.64).toFixed(1)}" rx="2" fill="#181c24" stroke="${pl.color}" stroke-width="1.2"/>`
+            +`<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="${(pwW*0.36).toFixed(1)}" fill="${pl.color}"/>`;
+        }
+        if(stubEnd){
+          s+=`<circle cx="${stubEnd[0].toFixed(1)}" cy="${stubEnd[1].toFixed(1)}" r="${(pwW*0.62).toFixed(1)}" fill="#0f172a" stroke="${pl.color}" stroke-width="1.3"><title>Passes to rear rail</title></circle>`;
         }
       });
     }
@@ -2589,11 +2611,11 @@ function drawLeads(root=$('#racks'),o={}){
         if(lhDrag.brushOnly&&a.dev!==lhDrag.brushDev)return;
         if(!lhDrag.brushOnly&&a.f!==F&&!a.pass)return;
         const [x,y]=P([a.x,a.y]);
-        dots=`<circle class="anc${lhDrag.hot===a.id?' hot':''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(3.2,u*.11).toFixed(1)}"/>`+dots;
+        dots=`<circle class="anc${lhDrag.hot===a.id?' hot':''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(3.0,Math.min(4.5,u*.1)).toFixed(1)}"/>`+dots;
       });
     }
     sv.setAttribute('viewBox',`0 0 ${w} ${h}`);
-    sv.innerHTML=`<defs><filter id="ldsh-${esc(r.id)}" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><g class="cm">${cmS}</g>${s}${dots}`;
+    sv.innerHTML=`<defs><filter id="ldsh-${esc(r.id)}" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.7"/></filter></defs><g class="cm">${cmS}</g>${s}${dots}`;
   }
 }
 /* ---- selecting patch leads & dragging brush pass-throughs / route dots ---- */
@@ -4592,15 +4614,16 @@ function buildTemplateData(kind){
   if(kind==='enterprise42'){
     const rack={id:'r1',name:'MDF Core 01',size:42,std:19,mm:800,dep:1000,use:880,cm:{on:true,left:'fingers',right:'fingers',rear:true}};
     put('ext-fan-1u','r1',42,'Top Exhaust Fan Tray');
-    const fib=put('ext-fibre-1u-24','r1',41,'FPP-01 OM4 Backbone');
+    put('ext-fibre-1u-24','r1',41,'FPP-01 OM4 Backbone');
     const pp1=put('patch24','r1',40,'PP-01 Floor 1 East');
     mapPatch(pp1,[[0,7,'pc','DESK'],[8,15,'ap','AP-F1'],[16,23,'cam','CAM-EXT']]);
-    put('cablemgr2','r1',39,'CM-01 Horizontal', 'new', {});
+    put('cablemgr','r1',39,'CM-01 Horizontal');
     const sw1=put('ext-aruba-1930-48p','r1',38,'SW-ACCESS-01 (PoE+)');
     const pp2=put('patch24','r1',37,'PP-02 Floor 2 West');
     mapPatch(pp2,[[0,11,'pc','DESK-F2'],[12,19,'ap','AP-F2'],[20,23,'mgmt','OOB']]);
-    put('cablemgr2','r1',36,'CM-02 Horizontal');
+    put('cablemgr','r1',36,'CM-02 Horizontal');
     const sw2=put('ext-aruba-1930-24p','r1',35,'SW-ACCESS-02 (PoE+)');
+    put('cablemgr','r1',34,'CM-03 Core Uplink Tidy');
     const core=put('ext-mt-crs326','r1',33,'SW-CORE-AGG-01');
     const fw1=put('ext-fg-100f','r1',31,'FW-EDGE-01 (Primary)');
     const fw2=put('ext-fg-100f','r1',30,'FW-EDGE-02 (HA Spare)');
@@ -4611,12 +4634,12 @@ function buildTemplateData(kind){
     const srv2=put('ext-dell-r650','r1',20,'ESX-HOST-02 (R650)');
     const srv3=put('ext-dell-r750','r1',17,'GPU-NODE-01 (R750)');
     const nas=put('ext-syn-rs2423','r1',14,'SAN-NAS-01 (RS2423RP+)');
-    const pduA=put('ext-apc-ap7921b','r1',9,'PDU-A (Primary 16A)', 'new', {face:'r'});
-    const pduB=put('ext-apc-ap7921b','r1',7,'PDU-B (Redundant 16A)', 'new', {face:'r'});
+    const pduA=put('ext-apc-ap7921b','r1',9,'PDU-A (Primary 16A)','new',{face:'r'});
+    const pduB=put('ext-apc-ap7921b','r1',7,'PDU-B (Redundant 16A)','new',{face:'r'});
     const upsA=put('ext-apc-smt3000rmi2uc','r1',3,'UPS-A (Smart-UPS 3000)');
     const upsB=put('ext-apc-smt3000rmi2uc','r1',1,'UPS-B (Smart-UPS 3000)');
 
-    // Structured copper & fibre patching
+    // Structured copper & fibre patching (clean vertical drops through horizontal managers)
     for(let i=0;i<16;i++)addLead(pp1.id,i,sw1.id,i,'cat6');
     for(let i=0;i<12;i++)addLead(pp2.id,i,sw2.id,i,'cat6');
     addLead(sw1.id,48,core.id,24,'dac');
@@ -4625,7 +4648,7 @@ function buildTemplateData(kind){
     addLead(core.id,1,fw2.id,6,'cat6a');
     addLead(fw1.id,0,fw2.id,0,'cat6a');
 
-    // Dual-path A/B Power Wiring
+    // Dual-path A/B Power Wiring (all neatly routed on Rear rails)
     upsA.pwr={0:{d:'wall',p:0}};
     upsB.pwr={0:{d:'wall',p:0}};
     pduA.pwr={0:{d:upsA.id,p:8}};
@@ -4647,8 +4670,9 @@ function buildTemplateData(kind){
     const rack={id:'r1',name:'Branch IDF 01',size:12,std:19,mm:600,dep:600,use:510,cm:{on:true,left:'rings',right:'rings',rear:true}};
     const pp=put('patch24','r1',12,'PP-01 Office Drops');
     mapPatch(pp,[[0,7,'pc','DESK'],[8,11,'ap','WIFI-AP'],[12,15,'cam','CCTV']]);
-    put('brush','r1',11,'Brush Tidy');
+    put('cablemgr','r1',11,'CM-01 Horizontal Tidy');
     const sw=put('ext-aruba-1930-24p','r1',10,'SW-BRANCH-01 (24P PoE+)');
+    put('brush','r1',9,'Brush Pass-Through');
     const fw=put('ext-fg-100f','r1',8,'FW-BRANCH-01 (FortiGate)');
     const sh=put('shelf','r1',6,'ISP Equipment Shelf');
     const ont=put('ext-isp-ont','r1',6,'ISP 10G Fibre ONT','new',{on:sh.id,x:40,fit:'s'});
@@ -4680,10 +4704,10 @@ function buildTemplateData(kind){
   const sh1=put('shelf10','r1',5,'Compute Shelf 1');
   const ont=put('ext-isp-ont','r1',5,'Fibre ONT','new',{on:sh1.id,x:28,fit:'s'});
   put('shelf10','r1',3,'Mini PC Cluster Shelf');
-  const pdu=put('pdu10','r1',1,'10" PDU (4-Way)');
+  const pdu=put('pdu10','r1',1,'10" PDU (3-Way)','new',{face:'r'});
 
   for(let i=0;i<8;i++)addLead(pp.id,i,sw.id,i,'cat6');
-  addLead(sw.id,0,rt.id,1,'cat6a');
+  addLead(sw.id,8,rt.id,8,'dac');
   addLead(ont.id,1,rt.id,0,'cat6a');
 
   pdu.pwr={0:{d:'wall',p:0}};
@@ -4691,7 +4715,7 @@ function buildTemplateData(kind){
   rt.pwr={0:{d:pdu.id,p:1}};
   ont.pwr={0:{d:pdu.id,p:2}};
 
-  return {name:'10" Homelab Mini Rack',data:{v:3,racks:[rack],devices,leads,key,notes:'10-inch mini homelab rack featuring MikroTik RB5009 PoE router, 12-port keystone patch panel, fibre ONT, and dedicated 10" PDU.'}};
+  return {name:'10" Homelab Mini Rack',data:{v:3,racks:[rack],devices,leads,key,notes:'10-inch mini homelab rack featuring MikroTik RB5009 PoE router, 12-port keystone patch panel, fibre ONT, and rear-mounted 10" PDU.'}};
 }
 
 async function openShowcaseTemplate(kind){

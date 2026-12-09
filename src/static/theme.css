@@ -666,6 +666,18 @@ label.f input:focus, label.f select:focus, select:focus, input:focus, textarea:f
   letter-spacing: 0.04em;
   text-transform: none;
   color: #cbd5e1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.rackwrap.r10 .rackhead {
+  font-size: 11px;
+  gap: 2px 8px;
+}
+.rackhead > span {
+  white-space: nowrap;
 }
 
 /* Interactive Power Inlets & PDU/UPS Output Sockets in 2D */
