@@ -553,6 +553,20 @@ export function mount(el, bridge, opts = {}) {
   }
 
   let content = null, buildMats = [], faceMats = [], picks = [], trayGroups = [], rackBoxes = [];
+  // cut: 'all', or 'f' / 'r' to show only the front or back half: the other half's kit is left out and the
+  // cabinet (frame, rails, doors, cable management) is cut through at the middle of the rails' depth.
+  let cut = ['f', 'r'].includes(opts.cut) ? opts.cut : 'all';
+  const cutHalf = face => cut === 'all' || (face === 'r' ? 'r' : 'f') === cut;
+  /** Boxes [x0,x1,y0,y1,z0,z1] trimmed to the half on show (z measured back from the front rails). */
+  function trim(list, mid) {
+    if (cut === 'all') return list;
+    const out = [];
+    for (const [x0, x1, y0, y1, z0, z1] of list) {
+      const a = cut === 'r' ? Math.max(z0, mid) : z0, b = cut === 'f' ? Math.min(z1, mid) : z1;
+      if (b - a > 0.05) out.push([x0, x1, y0, y1, a, b]);
+    }
+    return out;
+  }
   let xray = !!opts.xray, showCM = typeof opts.showCM === 'boolean' ? opts.showCM : null, lastSnapCM;
   let view = VIEWS[opts.view] ? opts.view : 'iso', rackSig = null, curId = null, dead = false, lost = false;
   let freeCam = false;      // true once the user orbits/zooms/pans away from the last preset
@@ -584,7 +598,7 @@ export function mount(el, bridge, opts = {}) {
 
   function buildCabinet(g, r, D, isCur) {
     const { rw, xL, xR, yB, yT, zF, zR, use, top } = D;
-    const P = 8, post = 26, zA = zF + 6, zB = zR - 6, yP = yB + 50;
+    const P = 8, post = 26, zA = zF + 6, zB = zR - 6, yP = yB + 50, zMid = use / 2;
     const frame = [
       [xL + 3, xR - 3, yB, yP, zA + 10, zB - 10],                                       // plinth
       [xL + P, xL + P + post, yP, yT - 6, zA, zA + post], [xR - P - post, xR - P, yP, yT - 6, zA, zA + post],
@@ -595,12 +609,12 @@ export function mount(el, bridge, opts = {}) {
     // Beams carrying the rails (top and bottom, front and rear) and side braces between rails.
     for (const z of [0, use - 20]) frame.push([xL + P, xR - P, top + 8, top + 22, z, z + 20], [xL + P, xR - P, yP, 0, z, z + 20]);
     for (const x of [-16, rw + 10]) frame.push([x, x + 6, top + 8, top + 22, 0, use], [x, x + 6, yP, 0, 0, use]);
-    g.add(boxes(frame, M.frame));
+    g.add(boxes(trim(frame, zMid), M.frame));
 
     const rails = [];
     for (const [z0, z1, fz0, fz1] of [[0, 3, 0, 22], [use - 3, use, use - 22, use]])
       rails.push([-16, 0, 0, top, z0, z1], [-16, -13, 0, top, fz0, fz1], [rw, rw + 16, 0, top, z0, z1], [rw + 13, rw + 16, 0, top, fz0, fz1]);
-    g.add(boxes(rails, M.rail));
+    g.add(boxes(trim(rails, zMid), M.rail));
 
     // Square mounting holes (3 per U) on the faces of all four rails, ticks every U on the front-left rail.
     const holes = [], ticks = [];
@@ -613,8 +627,8 @@ export function mount(el, bridge, opts = {}) {
       }
     }
     for (let n = 0; n <= r.size; n++) ticks.push([-16, 0, n * U - 0.45, n * U + 0.45, -0.7, -0.4]);
-    g.add(boxes(holes, M.hole), boxes(ticks, M.tick));
-    for (let n = 5; n <= r.size; n += 5) {
+    g.add(boxes(trim(holes, zMid), M.hole), boxes(trim(ticks, zMid), M.tick));
+    for (let n = 5; cut !== 'r' && n <= r.size; n += 5) {
       const m = new THREE.Mesh(PLANE, bm(new THREE.MeshBasicMaterial({ map: tex(`num|${n}`, () => paintText(String(n), 72, '#bfefff', '#11161b')), toneMapped: false, ...DECAL })));
       m.position.set(-8, (n - 1) * U + U / 2, 0.8); m.scale.set(15, 10.5, 1);
       g.add(m);
@@ -631,7 +645,7 @@ export function mount(el, bridge, opts = {}) {
         [xL + 4, xR - 4, yT - 10 - s, yT - 10, z0 - 1, z1 + 1], [xL + 4, xR - 4, yP + 2, yP + 2 + s, z0 - 1, z1 + 1]);
     }
     panels.push([xR - 4 - s * 0.75, xR - 4 - s * 0.35, mid - 80, mid + 80, zF - 10, zF - 1]);   // door handle
-    g.add(boxes(panels, M.panel), boxes(glass, M.glass));
+    g.add(boxes(trim(panels, zMid), M.panel), boxes(trim(glass, zMid), M.glass));
 
     // Floor glow and outline under the current rack, and a name tag above every rack.
     if (isCur) {
@@ -793,11 +807,12 @@ export function mount(el, bridge, opts = {}) {
       cursor += D.W + GAP; maxDep = Math.max(maxDep, D.dep);
     }
 
-    for (const u of snap.units || []) {
+    const units = (snap.units || []).filter(u => u && cutHalf(u.face));
+    for (const u of units) {
       const e = u?.draw === 'shelf' && byId.get(u.rack), x = +u.x || 0;
       if (e && u.w > 0) e.shelves.push({ x0: x, x1: x + +u.w, y: +u.y || 0 });   // the plate, at the bottom of its U
     }
-    for (const u of snap.units || []) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
+    for (const u of units) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
     // The relief, one instanced draw per kind of cavity and per proud part, per rack.
     for (const e of byId.values()) {
       for (const [k, list] of e.cav) { const [kind, rf, pins] = k.split('|'); e.g.add(boxes(list, cavMat(kind, rf === '1', pins))); }
@@ -811,6 +826,7 @@ export function mount(el, bridge, opts = {}) {
     const leadMats = new Map();
     for (const l of snap.leads || []) {
       const e = byId.get(l?.rack); if (!e) continue;
+      if (cut !== 'all' && Array.isArray(l.ends) && !l.ends.some(cutHalf)) continue;   // both ends in the hidden half
       const pts = [];
       for (const p of l.pts || []) {
         if (!Array.isArray(p) || p.length < 3 || !p.every(Number.isFinite)) continue;
@@ -832,7 +848,7 @@ export function mount(el, bridge, opts = {}) {
       if (!r.cm?.on) continue;
       const list = traysByRack.get(r.id) || defaultTrays(r, D);
       const metal = [], plastic = [];
-      for (const t of list) { const p = trayParts(t); metal.push(...p.metal); plastic.push(...p.plastic); }
+      for (const t of list) { const p = trayParts(t); metal.push(...trim(p.metal, D.use / 2)); plastic.push(...trim(p.plastic, D.use / 2)); }
       const grp = new THREE.Group();
       if (metal.length) grp.add(boxes(metal, M.metal));
       if (plastic.length) grp.add(boxes(plastic, M.plastic));
@@ -1010,6 +1026,8 @@ export function mount(el, bridge, opts = {}) {
     update() { if (!dead) build(); },
     setXray(on) { xray = !!on; applyXray(); requestRender(); },
     setShowCM(on) { showCM = !!on; applyCM(); requestRender(); },
+    /** 'all', or 'f' / 'r': show only the front or back half of each rack. */
+    setCut(c) { c = ['f', 'r'].includes(c) ? c : 'all'; if (c !== cut && !dead) { cut = c; build(); } },
     setView(name) { if (!dead) frame(name, null, true); },
     /** Bring the racks back to the middle of the view, keeping the angle the user has turned to. */
     recenter() {

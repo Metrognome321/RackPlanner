@@ -231,6 +231,11 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Flat patch panels (2.6.2):** `tdep(t)` caps any `patch` draw at `PANEL_DEP` (40 mm, a keystone panel with its
   jacks); the generic panels' typical depth is that too. `depOf`, `deepOf`, the side view and the 3D snapshot all read
   depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
+- **3D half cut (2.6.9):** `RP3D`'s `setCut('all'|'f'|'r')` (opts.cut on mount; `cut3` and `#v3cut` in index.html).
+  build() leaves out units whose face (`u.face`) is in the hidden half and leads whose `ends` (faces of both ends,
+  added to the snapshot) are both hidden; `trim(list, use/2)` cuts the cabinet boxes (frame, rails, holes, ticks,
+  panels, glass) and the cable management at mid-rail depth; U numbers go in Back half. Choosing a half moves
+  the camera to look in through the cut (Front for the back half, Rear for the front half) if it's at a preset.
 - **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
   come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
 - **Lead CSV (2.6.8):** Export leads writes the lead schedule as CSV with each end as unit label + port name;

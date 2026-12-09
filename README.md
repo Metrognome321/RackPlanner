@@ -239,7 +239,13 @@ The buttons above the rack switch the view:
 - **Side:** a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
   Striped bars have no depth listed. Click one to select it.
 - **3D:** drag to turn the rack, scroll to zoom in on the spot under the mouse, and use the Angled, Front, Rear, Left and Right buttons. **Re-center** brings the rack back to the middle of the view without changing the angle.
-  **X-ray** makes the cabinet and kit see-through so you can see inside and what's at the back. Click a unit to
+  **X-ray** makes the cabinet and kit see-through so you can see inside and what's at the back.
+  **Whole rack / Front half / Back half** cuts the rack in two at the middle of its depth, so kit on the front
+  rails and kit on the rear rails can each be seen on their own. **Back half** takes away the front half of the
+  cabinet (door included) and everything on the front rails, and turns the camera to look in from the front.
+  **Front half** takes away the back half and the rear kit, and looks in from behind, so you see the backs of
+  the front kit. Long kit is never cut: a deep switch on the front rails shows whole in Front half. Leads show
+  if at least one end is in the half on show. It stays as set until you change it. Click a unit to
   select it. 3D is for looking: move kit and leads in the Front and Rear views. If a computer can't show 3D
   (some remote desktops and older PCs), the app says so and everything else works as normal.
 

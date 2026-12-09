@@ -737,6 +737,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       <div class="vbar" id="v3cam" role="group" aria-label="3D camera" hidden><button data-cam="iso">Angled</button><button data-cam="front">Front</button><button data-cam="rear">Rear</button><button data-cam="left">Left</button><button data-cam="right">Right</button><button data-cam="center" title="Bring the rack back to the middle of the view">Re-center</button></div>
       <label class="vtog" title="Show the cabinet's cable management and cable routes"><input type="checkbox" id="v-cm">Cable management</label><label class="vtog" id="v-pk-l" hidden title="Fade the kit on the near rails so you can reach kit on the far rails that faces into the rack"><input type="checkbox" id="v-pk">Look past near kit</label>
       <label class="vtog" id="v-xr-l" hidden title="See-through cabinet and kit"><input type="checkbox" id="v-xr">X-ray</label>
+      <div class="vbar" id="v3cut" role="group" aria-label="Show part of the rack" hidden><button data-cut="all" title="The whole rack">Whole rack</button><button data-cut="f" title="Only kit on the front rails: the back half of the cabinet is cut away, so turn round to see behind the front kit">Front half</button><button data-cut="r" title="Only kit on the rear rails: the front half of the cabinet and its kit are taken away">Back half</button></div>
       <div class="vbar" id="vbar" role="group" aria-label="Zoom"><button data-z="out" aria-label="Zoom out" title="Zoom out">−</button><span id="zv" aria-live="polite">100%</span><button data-z="in" aria-label="Zoom in" title="Zoom in">+</button><button data-z="1" title="Actual size (100%)">Actual</button><button data-z="fit" title="Fit the rack to the screen">Fit</button></div></div>
     <div class="racks" id="racks"></div>
   </div>
@@ -2121,7 +2122,7 @@ function setLeadMode(m){
   renderRack();
 }
 /* ---- views: 'f' front, 'r' rear (as seen from behind), 's' side (depth), '3' 3D; remembered in this browser ---- */
-const VK='pgi-rack-planner-view',CMK='pgi-rack-planner-showcm';let vmode='f',showCM=true,xray=false,selL=null,peek=false;
+const VK='pgi-rack-planner-view',CMK='pgi-rack-planner-showcm';let vmode='f',showCM=true,xray=false,cut3='all',selL=null,peek=false;
 try{const v=localStorage.getItem(VK);if(['f','r','s','3'].includes(v))vmode=v;showCM=localStorage.getItem(CMK)!=='0'}catch(e){}
 const viewFace=()=>vmode==='r'?'r':'f';
 // a rack's cable management: off unless turned on; side rings/fingers/tray and rear bars
@@ -2142,7 +2143,7 @@ function snap3d(){
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),labs:patchLabs(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
-    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice()),direct:q.direct})});
+    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),pts:q.pts.map(p=>p.slice()),direct:q.direct,ends:[l.a,l.b].map(e=>{const d=byId(e.d);return d?faceOf(d):'f'})})});
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
       if(k!=='none')trays.push({rack:r.id,side:sd,kind:k,x:sx[sd]-20,w:40,y0:0,y1:top,z:15,d:60});
@@ -2158,7 +2159,7 @@ function show3d(){
   el.innerHTML='<div class="v3" id="v3"><p class="v3msg">Loading the 3D view…</p></div>';v3busy=true;
   import('./rack3d.js').then(m=>{v3busy=false;if(vmode!=='3')return;const box=$('#v3');if(!box)return;
     if(!m.supported()){box.innerHTML=`<p class="v3msg">3D isn't available on this computer (it needs WebGL, which some remote desktops and older PCs don't have). Everything else works as normal.</p>`;return}
-    box.innerHTML='';v3=m.mount(box,window.RP3D,{});v3.setShowCM(showCM);v3.setXray(xray);
+    box.innerHTML='';v3=m.mount(box,window.RP3D,{cut:cut3});v3.setShowCM(showCM);v3.setXray(xray);
   }).catch(err=>{v3busy=false;const box=$('#v3');if(box)box.innerHTML=`<p class="v3msg">The 3D view couldn't start (${esc(err.message||err)}). Refresh the page to try again.</p>`});
 }
 function stop3d(){if(v3){try{v3.destroy()}catch(e){}v3=null}}
@@ -2206,7 +2207,7 @@ function renderRack(){
   ['cm-left','cm-right','cm-rear','b-tidy'].forEach(id=>$('#'+id).disabled=!cm.on);
   $('#cm-note').textContent=cm.on?`Leads route through the side ${cm.left===cm.right?cm.left:cm.left+' / '+cm.right}${cm.rear?' and the rear bars':''} and any cable managers. Drag a lead's dots to re-route it.`:'Off: leads take simple routes, as before.';
   document.querySelectorAll('#vmode [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===vmode)));
-  $('#v-cm').checked=showCM;$('#v-pk-l').hidden=!(vmode==='f'||vmode==='r')||!S.devices.some(d=>d.u!=null&&d.inw&&!d.on);$('#v-pk').checked=peek;$('#v3cam').hidden=$('#v-xr-l').hidden=vmode!=='3';$('#vbar').hidden=vmode==='3';$('#v-xr').checked=xray;
+  $('#v-cm').checked=showCM;$('#v-pk-l').hidden=!(vmode==='f'||vmode==='r')||!S.devices.some(d=>d.u!=null&&d.inw&&!d.on);$('#v-pk').checked=peek;$('#v3cam').hidden=$('#v-xr-l').hidden=$('#v3cut').hidden=vmode!=='3';document.querySelectorAll('#v3cut [data-cut]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cut===cut3)));$('#vbar').hidden=vmode==='3';$('#v-xr').checked=xray;
 }
 function renderTray(){
   const st=S.devices.filter(d=>d.u==null);
@@ -2571,6 +2572,10 @@ $('#vmode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 $('#v-pk').addEventListener('change',e=>{peek=e.target.checked;renderRack()});
 $('#v-cm').addEventListener('change',e=>{showCM=e.target.checked;try{localStorage.setItem(CMK,showCM?'1':'0')}catch(err){}if(v3)v3.setShowCM(showCM);renderRack()});
 $('#v-xr').addEventListener('change',e=>{xray=e.target.checked;if(v3)v3.setXray(xray)});
+$('#v3cut').addEventListener('click',e=>{const b=e.target.closest('[data-cut]');if(!b||b.dataset.cut===cut3)return;cut3=b.dataset.cut;
+  document.querySelectorAll('#v3cut [data-cut]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cut===cut3)));if(v3)v3.setCut(cut3);
+  // look in from the cut: the back half from the front, the front half from behind
+  if(v3&&cut3!=='all'&&v3.view)v3.setView(cut3==='r'?'front':'rear')});
 $('#v3cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b||!v3)return;if(b.dataset.cam==='center')v3.recenter();else v3.setView(b.dataset.cam)});
 $('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d);return d&&d.rack===r.id&&l.via});
   if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>{if(!(l.via&&l.via.length===1&&/:[bh]\d+$/.test(l.via[0])))delete l.via});render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
