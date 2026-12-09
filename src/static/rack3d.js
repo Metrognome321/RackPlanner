@@ -984,11 +984,13 @@ export function mount(el, bridge, opts = {}) {
       addRel(rel.knobs, R.knob);
     }
 
+    const eh = shelf ? fh : h;
     if (isCyl) {
       const rad = Math.min(w, dd) / 2;
       const cx3 = x + w / 2, cz3 = -(z0 + z1) / 2;
       fm.transparent = true;
       fm.alphaTest = 0.08;
+      fm.userData.keepAlpha = true;
       const face = new THREE.Mesh(CYL_ARC, fm);
       face.scale.set(rad + 0.55, fh, rad + 0.55);
       face.position.set(cx3, yf + fh / 2, cz3);
@@ -1009,7 +1011,6 @@ export function mount(el, bridge, opts = {}) {
       face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
       ug.add(face); picks.push(face);
 
-      const eh = shelf ? fh : h;
       const tmp = new THREE.BoxGeometry(w, eh, dd);
       const em = sel ? M.edge.sel : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
       const lines = new THREE.LineSegments(new THREE.EdgesGeometry(tmp), em);
@@ -1254,6 +1255,7 @@ export function mount(el, bridge, opts = {}) {
     for (const m of Object.values(FIN)) set(m, xray ? 0.45 : bp ? 0.72 : 1, !xray && !bp);
     set(M.bodyUnknown, xray ? 0.35 : 0.72, !xray);
     for (const m of faceMats) set(m, xray ? 0.88 : 1, true);
+    for (const m of faceMats) if (m.userData?.keepAlpha) { m.transparent = true; m.needsUpdate = true; }
   }
   function applyCM() { for (const g of trayGroups) g.visible = !!showCM; }
   function applyVisibility() {
@@ -1556,7 +1558,7 @@ export function mount(el, bridge, opts = {}) {
       texCache.clear();
       for (const m of sharedMats) m.dispose();
       for (const t of Object.values(pinTex)) t.dispose();
-      BOX.dispose(); PLANE.dispose(); CONE.dispose();
+      BOX.dispose(); PLANE.dispose(); CONE.dispose(); CYL.dispose(); CYL_CAP.dispose(); CYL_RING.dispose(); CYL_ARC.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
