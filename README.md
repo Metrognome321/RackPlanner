@@ -381,6 +381,18 @@ dropdowns move its other end.
 
 ## Data and backups
 
+### Sending a plan to someone else
+
+- **Export plan** (in the plans menu under the plan name at the top, or Rack tab → Save or share) saves the open
+  plan as a file, e.g. `Comms rack.rackplan.json`. It holds everything: racks, kit, leads, port settings, the
+  key, your own equipment and the rack photo. Email it, put it on a share, or keep it as a backup.
+- **Import plan** (same places) opens such a file as a **new plan**, so nothing already in RackPlanner is
+  replaced. It keeps the plan's name, adding "(imported)" if a plan of that name already exists, and brings the
+  photo with it. It also takes a file of text saved from "Copy layout"; that plan is named after the file.
+- To move only the leads into a plan someone already has, use Export leads / Import leads on the Leads tab.
+
+### Where plans are kept
+
 The team can keep several rack plans. Pick one, or start a new one, from the plan name at the
 top of the page. Each plan has its own folder in `data/plans/`:
 
@@ -392,7 +404,7 @@ top of the page. Each plan has its own folder in `data/plans/`:
 - Deleted plans are moved to `data/deleted/`. To get one back, stop the server and move its
   folder back into `data/plans/`.
 - A layout from an older version (`data/layout.json`) is moved into the first plan automatically.
-- "Copy layout" / "Paste a layout" in the page also work for ad-hoc backups.
+- "Export plan" / "Import plan" save a plan to a file and open one as a new plan (see above). "Copy layout" / "Paste a layout" still work for quick copies; pasting replaces the open plan.
 - "Export leads (CSV)" / "Import leads" in the Leads tab move just the leads to another plan or another copy of RackPlanner.
 
 ## Things to know

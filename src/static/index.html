@@ -682,7 +682,9 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <h2>Rack plans</h2>
     <div class="plist2" id="plan-list"></div>
     <div class="tools"><button id="pl-new" class="pri">New plan</button><button id="pl-copy">Save a copy</button><button id="pl-ren">Rename</button><button id="pl-del" class="danger">Delete</button></div>
+    <div class="tools"><button data-px="exp" title="Save this plan as a file to send to someone, or keep as a backup">Export plan</button><button data-px="imp" title="Open a plan file someone sent you, as a new plan">Import plan</button></div>
   </div>
+  <input type="file" id="px-in" accept=".json,application/json" hidden>
   <nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a></nav>
   <div class="tbar">
     <button id="b-undo" class="ic" style="--i:var(--i-undo)">Undo</button>
@@ -812,7 +814,8 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
         </div>
         <div class="card">
           <h2>Save or share</h2>
-          <div class="tools"><button id="b-copy">Copy layout</button></div>
+          <div class="tools"><button data-px="exp" title="Save this plan as a file to send to someone, or keep as a backup">Export plan</button><button data-px="imp" title="Open a plan file someone sent you, as a new plan">Import plan</button><button id="b-copy">Copy layout</button></div>
+          <p class="note" style="margin:6px 0 0">Export plan saves a file with everything in this plan, photo included. Import plan opens one as a new plan, so nothing here is replaced.</p>
           <details id="io-d"><summary>Paste a layout</summary>
             <textarea id="io" spellcheck="false" aria-label="Layout JSON"></textarea>
             <div class="tools" style="margin-top:8px"><button id="b-load">Load layout</button></div>
@@ -1684,6 +1687,54 @@ $('#pd-go').onclick=async()=>{
   }catch(e){toast(mode==='del'?"The plan couldn't be deleted. Try again.":"That didn't work. Check the connection and try again.")}
 };
 $('#me').addEventListener('input',e=>{try{localStorage.setItem(ME,e.target.value.trim())}catch(err){}});
+
+/* ---- plan files: Export plan saves {app,kind:'plan',name,data,photo}; Import plan opens one (or a pasted-layout
+   file) as a new plan, so nothing open is replaced. The photo travels as a JPEG data URL. ---- */
+const blobURL=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+async function planPhoto(){
+  if(!S.photo)return null;
+  try{if(remote){const r=await fetch(api('photo')+'?v='+S.photo);if(!r.ok)return null;return await blobURL(await r.blob())}
+    return localStorage.getItem(pkey())}catch(e){return null}
+}
+async function exportPlan(){
+  togglePlans(false);if(remote&&dirty){clearTimeout(pushT);await push()}
+  const photo=await planPhoto(),name=planName();
+  const doc={app:'RackPlanner',kind:'plan',version:appVer||'',exported:new Date().toISOString(),name,data:data(),photo:photo&&/^data:image\/jpeg;base64,/.test(photo)?photo:null};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,1)],{type:'application/json'}));
+  a.download=(name.replace(/[\/:*?"<>|]+/g,'-').trim()||'Rack plan')+'.rackplan.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  toast(`Exported ${name}${doc.photo?' with its photo':''}`);
+}
+async function importPlan(file){
+  let doc=null;try{doc=JSON.parse(await file.text())}catch(e){}
+  // a file from Export plan, or the text of Copy layout saved as a file
+  const isPlan=doc&&doc.kind==='plan'&&doc.data,d=isPlan?doc.data:doc;
+  if(!d||!normalize(d)){toast("That isn't a RackPlanner plan file");return}
+  const raw=JSON.parse(JSON.stringify(d));delete raw.photo;
+  let base=String(isPlan&&doc.name||file.name.replace(/(\.rackplan)?\.json$/i,'')||'Imported plan').trim().slice(0,48)||'Imported plan',name=base;
+  for(let n=1;plans.some(p=>p.name.toLowerCase()===name.toLowerCase());n++)name=`${base} (imported${n>1?' '+n:''})`;
+  const photo=isPlan&&typeof doc.photo==='string'&&/^data:image\/jpeg;base64,/.test(doc.photo)&&doc.photo.length<7e6?doc.photo:null;
+  try{
+    let id;
+    if(remote){
+      if(dirty){clearTimeout(pushT);await push()}
+      const r=await fetch('api/plans',{method:'POST',headers:JSONH,body:JSON.stringify({name,data:raw,by:myName()})});
+      if(r.status===409){toast('The server already has as many plans as it keeps. Delete one first.');return}
+      if(!r.ok)throw new Error(String(r.status));id=(await r.json()).id;await loadPlans();
+    }else{id='l'+Date.now().toString(36);localStorage.setItem(skey(id),JSON.stringify(normalize(raw)));plans.push({id,name});saveLocalPlans()}
+    await openPlan(id);
+    let ph=false;
+    if(photo)try{
+      if(remote){const r=await fetch(api('photo'),{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:await (await fetch(photo)).blob()});if(!r.ok)throw new Error(String(r.status));S.photo=(await r.json()).id}
+      else{localStorage.setItem(pkey(),photo);S.photo='l'+Date.now().toString(36)}
+      save();render();ph=true}catch(e){}
+    toast(`Imported ${name} as a new plan${photo?ph?', with its photo':" (the photo couldn't be added)":''}`);
+  }catch(e){toast("The plan couldn't be imported. Check the connection and try again.")}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-px]');if(!b)return;
+  if(b.dataset.px==='exp')exportPlan();else{togglePlans(false);$('#px-in').click()}});
+$('#px-in').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(f.size>8e6){toast('That file is too big for a plan');return}importPlan(f)});
 
 /* ---- drawing ---- */
 // A patch panel's label strip colours: {port: colour of what it feeds}

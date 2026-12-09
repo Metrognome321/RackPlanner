@@ -243,6 +243,12 @@ It's a web app for planning an existing comms rack at PG International and fitti
   the camera to look in through the cut (Front for the back half, Rear for the front half) if it's at a preset.
 - **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
   come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
+- **Plan files (2.6.11):** `exportPlan()` downloads `{app:'RackPlanner',kind:'plan',version,exported,name,data,photo}`
+  (`data()` plus the photo as a JPEG data URL, fetched from `api/plans/<id>/photo` or localStorage) as
+  `<name>.rackplan.json`. `importPlan(file)` takes that or a bare layout (Copy layout text), drops `photo` from the
+  data, makes a new plan (POST `api/plans` with the data, or localStorage), opens it, then PUTs the photo and sets
+  `S.photo`. Names get " (imported)" / " (imported 2)" on a clash. Buttons are `[data-px=exp|imp]` in the plans
+  menu and the Save or share card; `#px-in` is the file input. No server change was needed.
 - **Lead CSV (2.6.8):** Export leads writes the lead schedule as CSV with each end as unit label + port name;
   Import leads (`importLeads`) maps them back by label in the open plan, so plans whose unit ids differ can share
   leads. It enforces one lead per port, counts exact duplicates, lists skipped rows in `#limp-msg`, one undo step.
