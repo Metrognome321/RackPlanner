@@ -319,6 +319,18 @@ port that has a lead, the same dropdowns move its other end.
 The **To order** line totals how many of each length you need. Expand "How the length is
 estimated" in the page to see the assumptions.
 
+**Sharing leads with another copy of RackPlanner.** In the Leads tab, **Export leads (CSV)**
+saves every lead as a spreadsheet: number, From unit, From port, To unit, To port, length, lead
+size and what it feeds. Each end is named by the unit's label and port name (e.g. `PP-02`,
+`port 7`), so the file opens in Excel and works in anyone else's plan. **Import leads** reads
+such a file into the plan open on screen, matching units by label (capital letters don't
+matter). You can also type a list by hand: only the From unit, From port, To unit and To port
+columns are needed, a port can be just its number (`7`) or `7R` for a patch panel's rear jack,
+and a file Excel saved with semicolons is fine. Rows that can't go in are listed under the
+buttons and skipped: an unknown unit or port, two units with the same label, or a port that
+already has a lead. Leads already in the plan are counted, not doubled, and Undo takes the
+whole import back out. Lengths are worked out again in the new plan.
+
 **Through to the other side.** A lead between the front and the back of the rack (or into kit that faces into
 the rack) goes through the brush panel or cable tidy plate that makes the shortest route, whether cable
 management is on or off. Only if there's none does it go round the side. To pick the spot yourself: click the
@@ -371,6 +383,7 @@ top of the page. Each plan has its own folder in `data/plans/`:
   folder back into `data/plans/`.
 - A layout from an older version (`data/layout.json`) is moved into the first plan automatically.
 - "Copy layout" / "Paste a layout" in the page also work for ad-hoc backups.
+- "Export leads (CSV)" / "Import leads" in the Leads tab move just the leads to another plan or another copy of RackPlanner.
 
 ## Things to know
 

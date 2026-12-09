@@ -233,6 +233,9 @@ It's a web app for planning an existing comms rack at PG International and fitti
   depth through `tdep`, so a rear panel facing in (`d.inw`) sits 40 mm behind its rails instead of 120.
 - **3D re-center (2.6.2):** `RP3D.recenter()` calls `frame()` with the current camera direction (`along`), so the racks
   come back to the middle at the same angle; the preset buttons still snap to their fixed angles.
+- **Lead CSV (2.6.8):** Export leads writes the lead schedule as CSV with each end as unit label + port name;
+  Import leads (`importLeads`) maps them back by label in the open plan, so plans whose unit ids differ can share
+  leads. It enforces one lead per port, counts exact duplicates, lists skipped rows in `#limp-msg`, one undo step.
 - **Connect from the port popup (2.6.6):** the port picker's lead section has "Connect to" (every unit with ports,
   grouped by rack, `connectRow`) and "Port" (`fillConnPorts`, from `portsOfDev`: front ports with a `portGeo`, brush
   points, and a patch panel's rear jacks; ports in use say where they go). Choosing the port calls `createLead`

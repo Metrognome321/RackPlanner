@@ -764,6 +764,8 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           <label class="chk2"><input type="checkbox" id="show-leads" checked>Show leads on the rack</label>
           <div class="scroll" id="leads" style="margin-top:6px"></div>
           <div class="shop" id="shop"></div>
+          <div class="tools" style="margin-top:8px"><button id="b-lexp" title="A spreadsheet of every lead, by unit label and port, that another copy of RackPlanner can import">Export leads (CSV)</button><button id="b-limp" title="Add leads from a CSV exported by RackPlanner or filled in by hand">Import leads</button><input type="file" id="limp-in" accept=".csv,text/csv,text/plain" hidden></div>
+          <div class="note" id="limp-msg" hidden style="margin-top:6px"></div>
           <details style="margin-top:8px"><summary>How the length is estimated</summary>
             <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Units up to 4U apart are patched directly through the cable manager between them. Units further apart go out to the nearest side of the rack, along it, and back in. Every lead gets 180 mm for the plugs, bend radius and stand-off at both ends, plus 5% slack, and is then rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up). Leads between racks assume 600 mm wide racks side by side, routed over the top. Check a couple of runs with a tape measure before ordering in bulk.</p>
           </details>
@@ -2983,6 +2985,64 @@ $('#b-load').onclick=()=>{
   if(!n){toast("That doesn't look like a saved layout");return}
   snap();S=n;rebuildPT();render();toast('Layout loaded');
 };
+
+/* ---- leads as CSV: ends are named by unit label and port name, so another plan with the same labels can take them ---- */
+const LCOLS=['No.','From unit','From port','To unit','To port','Length','Lead','Feeds'];
+const csvCell=v=>{v=String(v==null?'':v);return /[",;\n\r]/.test(v)||/^\s|\s$/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const portLabel=(d,p)=>portName(d,p).slice(d.label.length+1);
+$('#b-lexp').onclick=()=>{
+  const rows=schedule();if(!rows.length){toast('No leads to export yet');return}
+  const out=[LCOLS,...rows.map(({l,A,B,da,db})=>{const q=leadRoute(l);return [leadNo(l),da.label,portLabel(da,A.p),db.label,portLabel(db,B.p),q?fmtM(q.est):'',q?q.out?'Cable run':fmtSize(q.size):'',leadFeeds(l)]})];
+  const blob=new Blob(['\ufeff'+out.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(planName().replace(/[\\/:*?"<>|]+/g,'-').trim()||'Rack plan')+' leads.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  toast(`Exported ${rows.length} lead${rows.length>1?'s':''}`)};
+$('#b-limp').onclick=()=>$('#limp-in').click();
+$('#limp-in').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(f.size>2e6){toast('That file is too big for a lead list');return}
+  f.text().then(importLeads,()=>toast("Couldn't read that file"))});
+function parseCSV(txt){
+  txt=txt.replace(/^\ufeff/,'');const first=(txt.split(/\r?\n/).find(x=>x.trim())||'');
+  const sep=[',',';','\t'].map(c=>[c,first.split(c).length]).sort((x,y)=>y[1]-x[1])[0][0];// Excel uses ; in some countries
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;else if(c===sep){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean));
+}
+// a port by its name as exported ("port 7", "SFP 2", "LAN 5", "port 7 (rear)"), or a bare number, or "7R" for a rear jack
+function findPort(d,txt){const k=v=>String(v).toLowerCase().replace(/\s+/g,'');let w=k(txt);
+  if(/^\d+$/.test(w))w='port'+w;else{const m=w.match(/^(?:port)?(\d+)r$/);if(m)w='port'+m[1]+'(rear)'}
+  return portsOfDev(d).find(p=>k(portLabel(d,p))===w)}
+function importLeads(txt){
+  const rows=parseCSV(txt),msg=$('#limp-msg'),hi=rows.findIndex(r=>r.some(c=>/^from unit$/i.test(c)));
+  const say=(h,list)=>{msg.hidden=false;msg.innerHTML=esc(h)+(list.length?'<ul style="margin:4px 0 0;padding-left:18px">'+list.slice(0,30).map(x=>`<li>${esc(x)}</li>`).join('')+(list.length>30?`<li>and ${list.length-30} more</li>`:'')+'</ul>':'')};
+  if(hi<0){say('No leads imported: the file needs a header row with From unit, From port, To unit and To port (as Export leads writes it).',[]);return}
+  const H=rows[hi].map(c=>c.toLowerCase()),col=n=>H.indexOf(n),ci=[col('from unit'),col('from port'),col('to unit'),col('to port')];
+  if(ci.some(i=>i<0)){say('No leads imported: the header row needs From unit, From port, To unit and To port.',[]);return}
+  const unit=lbl=>{const m=S.devices.filter(d=>d.label.trim().toLowerCase()===lbl.toLowerCase());return m.length===1?m[0]:m.length?'twice':null};
+  const all=()=>[...S.leads,...(S.unkLeads||[])],hit=e=>l=>(l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p);
+  const add=[],bad=[];let have=0;
+  rows.slice(hi+1).forEach((r,i)=>{const line=`Row ${hi+i+2}`,[fu,fp,tu,tp]=ci.map(j=>r[j]||'');
+    if(!fu&&!tu)return;const ends=[];
+    for(const [u,p] of [[fu,fp],[tu,tp]]){const d=unit(u);
+      if(!d||d==='twice'){bad.push(`${line}: ${d?`two units are called "${u}"`:`no unit called "${u||'(blank)'}"`}`);return}
+      const q=findPort(d,p);if(q==null){bad.push(`${line}: ${d.label} has no port "${p||'(blank)'}"`);return}ends.push({d:d.id,p:q})}
+    const [a,b]=ends;if(a.d===b.d&&a.p===b.p){bad.push(`${line}: both ends are the same port`);return}
+    if([...all(),...add].some(l=>hit(a)(l)&&hit(b)(l))){have++;return}
+    for(const e of ends){const d=byId(e.d),used=k=>[...all(),...add].some(hit({d:e.d,p:k}));if(!used(e.p))continue;
+      if(isBrush(T[d.type])){let best=null;for(let k=0;k<BRUSHN;k++)if(!used(k)&&(best==null||Math.abs(k-e.p)<Math.abs(best-e.p)))best=k;if(best!=null){e.p=best;continue}}
+      const l=[...all(),...add].find(hit(e)),o=otherEnd(l,e.d,e.p),od=byId(o.d);
+      bad.push(`${line}: ${portName(d,e.p)} already has a lead${od?` to ${portName(od,o.p)}`:''}`);return}
+    add.push({a,b})});
+  if(add.length){snap();let n=Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0));
+    add.forEach(e=>S.leads.push({id:nid(),n:++n,a:e.a,b:e.b}));render()}
+  say(`Imported ${add.length} lead${add.length===1?'':'s'}`+(add.length?' (Undo takes them out again)':'')+(have?`, ${have} already in the plan`:'')+(bad.length?`. ${bad.length} skipped:`:'.'),bad);
+  toast(`Imported ${add.length} lead${add.length===1?'':'s'}`+(bad.length?`, ${bad.length} skipped (see the Leads tab)`:''));
+}
 
 /* ---- printing: rack drawings, lead schedule, panel port map, cable labels ---- */
 // Short port name for labels and tables: PP-01/1, MS150-1/SFP2, Kerio-1/WAN1.
