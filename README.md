@@ -250,7 +250,7 @@ The buttons above the rack switch the view:
   cabinet (door included) and everything on the front rails, and turns the camera to look in from the front.
   **Front half** takes away the back half and the rear kit, and looks in from behind, so you see the backs of
   the front kit. Long kit is never cut: a deep switch on the front rails shows whole in Front half. Leads show
-  if at least one end is in the half on show. It stays as set until you change it. Click a unit to
+  if at least one end is in the half on show (the rails its unit is fitted to, whichever way it faces). It stays as set until you change it. Click a unit to
   select it. 3D is for looking: move kit and leads in the Front and Rear views. If a computer can't show 3D
   (some remote desktops and older PCs), the app says so and everything else works as normal.
 

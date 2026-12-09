@@ -2811,7 +2811,7 @@ function snap3d(){
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),labs:patchLabs(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
-    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),media:l.media||'cat6',pts:q.pts.map(p=>p.slice()),direct:q.direct,ends:[q.A,q.B].map(E=>E.lk||'f')})});
+    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),media:l.media||'cat6',pts:q.pts.map(p=>p.slice()),direct:q.direct,ends:[q.A,q.B].map(E=>E.f||E.lk||'f')})});
     powerLeadsOf(r.id).forEach(pl=>powerLeads.push({id:pl.id,rack:r.id,color:pl.color,kind:pl.kind,pts:pl.pts}));
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
