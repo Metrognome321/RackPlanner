@@ -261,16 +261,11 @@ function paintFace(u, w, h) {
   const dot = (col, x, y, r) => { g.fillStyle = col; g.beginPath(); g.arc(x * s, H - y * s, r * s, 0, Math.PI * 2); g.fill(); };
   const d = u.draw;
 
-  const FS0 = typeof window !== 'undefined' && window.RACK_FACES && u.faceId && window.RACK_FACES[u.faceId];
-  if (FS0 && FS0.shape === 'cylinder') {
-    g.clearRect(0, 0, c.width, H);
-  } else {
-    const gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, '#32353b'); gr.addColorStop(1, '#1a1c20');
-    g.fillStyle = gr; g.fillRect(0, 0, c.width, H);
-    rect('rgba(255,255,255,.12)', 0, h - 0.7, w, 0.7);
-    rect('rgba(0,0,0,.6)', 0, 0, w, 0.7);
-  }
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#32353b'); gr.addColorStop(1, '#1a1c20');
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, H);
+  rect('rgba(255,255,255,.12)', 0, h - 0.7, w, 0.7);
+  rect('rgba(0,0,0,.6)', 0, 0, w, 0.7);
 
   const ports = (u.ports && u.ports.length) ? u.ports : defaultPorts(d, w, h);
   const FS = typeof window !== 'undefined' && window.RACK_FACES && window.RACK_FACE && u.faceId && window.RACK_FACES[u.faceId];
@@ -385,6 +380,58 @@ function paintFace(u, w, h) {
     if (u.status === 'maybe') g.setLineDash([4 * s, 2.5 * s]);
     g.strokeRect(lw / 2, lw / 2, c.width - lw, H - lw);
     g.setLineDash([]);
+  }
+  return c;
+}
+
+/** Seamless 360-degree wrap texture painted directly onto a real 3D cylinder (UDR7 / UDR / UDR 5G Max). */
+function paintCylFace(u, FS, rad, bodyH, footH) {
+  const circ = 2 * Math.PI * rad;
+  const s = Math.min(PX_PER_MM, MAX_TEX / circ, MAX_TEX / bodyH);
+  const c = makeCanvas(circ * s, bodyH * s), g = c.getContext('2d'), H = c.height;
+  const isDark = FS.finish === 'black' || FS.finish === 'charcoal' || FS.finish === 'darkgrey';
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  if (isDark) {
+    gr.addColorStop(0, '#2a2e34'); gr.addColorStop(0.5, '#22262b'); gr.addColorStop(1, '#181b1f');
+  } else {
+    gr.addColorStop(0, '#eef1f5'); gr.addColorStop(0.55, '#e8ecf0'); gr.addColorStop(1, '#dce1e8');
+  }
+  g.fillStyle = gr;
+  g.fillRect(0, 0, c.width, H);
+
+  const b = u.fbox || { x0: 0, y0: 0, s: 1 };
+  const fwMm = FS.fw * b.s, fhMm = FS.fh * b.s;
+  const xOff = (circ - fwMm) / 2;
+  const yTopMm = footH + bodyH;
+  const ports = u.ports || [];
+
+  if (typeof window !== 'undefined' && window.RACK_FACE) {
+    g.save();
+    g.translate(xOff * s, (yTopMm - (b.y0 + fhMm)) * s);
+    window.RACK_FACE.paint(
+      g,
+      FS,
+      { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [], tags: u.tags || {}, labs: u.labs || {}, noBody: true },
+      s * b.s
+    );
+    g.restore();
+  }
+
+  // Crisp subtle unit label pill placed cleanly on the front-left shoulder (no overlapping ports/screen, no square frame)
+  const text = String(u.label || u.model || '').trim();
+  if (text) {
+    const fs = Math.min(bodyH * 0.044, 6.2);
+    g.font = `600 ${fs * s}px ${FONT}`;
+    let t = text;
+    const maxW = Math.min(34, rad * 0.62);
+    while (g.measureText(t).width / s + fs * 1.1 > maxW && t.length > 2) t = t.slice(0, -2) + '…';
+    const pw = g.measureText(t).width / s + fs * 1.1, ph = fs * 1.5;
+    const lx = circ / 2 - 20 - pw;
+    const ly = bodyH * 0.46;
+    g.fillStyle = 'rgba(12,16,22,.84)';
+    g.beginPath(); g.roundRect(lx * s, (bodyH - ly - ph) * s, pw * s, ph * s, ph * s / 2); g.fill();
+    g.fillStyle = '#f4f6f8'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillText(t, (lx + fs * 0.55) * s, (bodyH - ly - ph / 2) * s + fs * 0.06 * s);
   }
   return c;
 }
@@ -552,11 +599,12 @@ export function mount(el, bridge, opts = {}) {
   const BOX = new THREE.BoxGeometry(1, 1, 1);
   const PLANE = new THREE.PlaneGeometry(1, 1);
   const CONE = new THREE.ConeGeometry(1, 1, 10);
-  const CYL = new THREE.CylinderGeometry(1, 1, 1, 40);
-  const CYL_CAP = new THREE.CylinderGeometry(0.86, 1, 1, 40);
-  const CYL_RING = new THREE.TorusGeometry(1, 0.028, 12, 48);
-  const CYL_ARC = new THREE.CylinderGeometry(1, 1, 1, 36, 1, true, -Math.PI * 0.44, Math.PI * 0.88);
-  const shared = new Set([BOX, PLANE, CONE, CYL, CYL_CAP, CYL_RING, CYL_ARC]);
+  const CYL = new THREE.CylinderGeometry(1, 1, 1, 56);
+  const CYL_WRAP = new THREE.CylinderGeometry(1, 1, 1, 56, 1, false, Math.PI, Math.PI * 2);
+  const CYL_CAP = new THREE.CylinderGeometry(0.955, 1, 1, 56);
+  const CYL_RING = new THREE.TorusGeometry(1, 0.015, 12, 64);
+  const CYL_BASE_RING = new THREE.TorusGeometry(1, 0.018, 10, 64);
+  const shared = new Set([BOX, PLANE, CONE, CYL, CYL_WRAP, CYL_CAP, CYL_RING, CYL_BASE_RING]);
 
   const std = (color, metalness, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
   const phys = (color, metalness, roughness, extra = {}) => new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra });
@@ -587,7 +635,7 @@ export function mount(el, bridge, opts = {}) {
     battRing: std(0xc0262d, 0.1, 0.5),
     deep: basic(STATUS.remove, { transparent: true, opacity: 0.6, depthWrite: false }),
     glow: basic(CYAN, { transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }),
-    ledCyan: basic(0x5ee4ff, { toneMapped: false }),
+    ledCyan: basic(0x38bdf8, { toneMapped: false }),
     cur: line(CYAN, 0.75),
     airflowCold: basic(0x38bdf8, { transparent: true, opacity: 0.72 }),
     airflowHot: basic(0xf97316, { transparent: true, opacity: 0.78 }),
@@ -597,7 +645,7 @@ export function mount(el, bridge, opts = {}) {
     silver: std(0xc4cbd4, 0.74, 0.28),
     silverlight: std(0xd8dde3, 0.78, 0.22),
     meraki: std(0xd6dce2, 0.42, 0.36),
-    white: std(0xe8ebef, 0.06, 0.42),
+    white: std(0xe5e9ee, 0.05, 0.44),
     black: std(0x22262b, 0.42, 0.42),
     charcoal: std(0x1c2025, 0.36, 0.46),
     slate: std(0x3a434d, 0.48, 0.40),
@@ -850,28 +898,13 @@ export function mount(el, bridge, opts = {}) {
     const bodyMat = !known ? M.bodyUnknown : (FS && FIN[FS.finish]) || M.body;
     const fz = lookR ? z1 : z0;
     const toXr = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
+    let cylInfo = null;
     if (isCyl) {
-      // True 3D round cylindrical tower (UniFi Dream Router 7 / UDR / UDR 5G Max)
+      // True seamless 360-degree 3D cylindrical tower (UniFi Dream Router 7 / UDR / UDR 5G Max)
       const rad = Math.min(w, dd) / 2;
       const cx3 = x + w / 2, cz3 = -(z0 + z1) / 2;
-      const footH = Math.min(4.5, h * 0.03), capH = Math.min(6, h * 0.045), bodyH = Math.max(10, h - footH - capH);
-      const foot = new THREE.Mesh(CYL, M.plastic);
-      foot.scale.set(rad * 0.90, footH, rad * 0.90);
-      foot.position.set(cx3, y + footH / 2, cz3);
-      ug.add(foot);
-      const cyl = new THREE.Mesh(CYL, bodyMat);
-      cyl.scale.set(rad, bodyH, rad);
-      cyl.position.set(cx3, y + footH + bodyH / 2, cz3);
-      cyl.userData.unitId = u.id; ug.add(cyl); picks.push(cyl);
-      const cap = new THREE.Mesh(CYL_CAP, bodyMat);
-      cap.scale.set(rad, capH, rad);
-      cap.position.set(cx3, y + footH + bodyH + capH / 2, cz3);
-      cap.userData.unitId = u.id; ug.add(cap); picks.push(cap);
-      const halo = new THREE.Mesh(CYL_RING, M.ledCyan);
-      halo.rotation.x = Math.PI / 2;
-      halo.scale.set(rad * 0.995, rad * 0.995, rad * 0.995);
-      halo.position.set(cx3, y + footH + bodyH - 0.6, cz3);
-      ug.add(halo);
+      const footH = Math.min(3.5, h * 0.02), capH = Math.min(3.2, h * 0.02), bodyH = Math.max(10, h - footH - capH);
+      cylInfo = { rad, cx3, cz3, footH, capH, bodyH };
     } else if (shelf) {
       const t = SHELF_T, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
       parts.push([x, x + w, y, y + t, z0, z1], [x, x + w, y, y + fh, zl, zl + t], [x, x + w, y, y + fh * 0.6, zb, zb + t],
@@ -909,7 +942,7 @@ export function mount(el, bridge, opts = {}) {
     }
 
     // Physical rear IEC / DC power inlets rendered on the back of powered units
-    if (u.inlets && u.inlets.length && !shelf) {
+    if (u.inlets && u.inlets.length && !shelf && !isCyl) {
       const bz = lookR ? z0 : z1;
       const dir = lookR ? -1 : 1;
       for (const inl of u.inlets) {
@@ -950,60 +983,110 @@ export function mount(el, bridge, opts = {}) {
       }
     }
 
-    // Faceplate texture
-    const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
-      (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
-    const map = tex(key, () => paintFace(u, w, fh));
-    const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.24, roughness: 0.48, metalness: 0.25, ...DECAL }));
-    faceMats.push(fm);
-    if (rel && rel.holes.length) {
-      fm.alphaMap = tex('alpha|' + key, () => paintAlpha(u, w, fh, rel.holes));
-      fm.alphaTest = 0.5;
-      const toX = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
-      const cavLocal = new Map();
-      for (const o of rel.holes) {
-        const X0 = toX(o.x, o.w), k2 = o.kind + '|' + (lookR ? 1 : 0) + '|' + o.pins;
-        (cavLocal.get(k2) || cavLocal.set(k2, []).get(k2)).push([X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz - o.dep : fz, lookR ? fz : fz + o.dep]);
-      }
-      for (const [k2, list] of cavLocal) {
-        const [kind, rf, pins] = k2.split('|');
-        ug.add(boxes(list, cavMat(kind, rf === '1', pins)));
-      }
-    }
-    if (rel) {
-      const addRel = (list, mat) => {
-        if (!list.length) return;
-        const arr = list.map(o => {
-          const X0 = toXr(o.x, o.w);
-          return [X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz + 0.4 : fz - 0.4 - o.t, lookR ? fz + 0.4 + o.t : fz - 0.4];
-        });
-        ug.add(boxes(arr, mat));
-      };
-      addRel(rel.lens, R.lens);
-      addRel(rel.glass, R.glass);
-      addRel(rel.knobs, R.knob);
-    }
-
     const eh = shelf ? fh : h;
-    if (isCyl) {
-      const rad = Math.min(w, dd) / 2;
-      const cx3 = x + w / 2, cz3 = -(z0 + z1) / 2;
-      fm.transparent = true;
-      fm.alphaTest = 0.08;
-      fm.userData.keepAlpha = true;
-      const face = new THREE.Mesh(CYL_ARC, fm);
-      face.scale.set(rad + 0.55, fh, rad + 0.55);
-      face.position.set(cx3, yf + fh / 2, cz3);
-      if (lookR) face.rotation.y = Math.PI;
-      face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
-      ug.add(face); picks.push(face);
+    if (isCyl && cylInfo) {
+      const { rad, cx3, cz3, footH, capH, bodyH } = cylInfo;
+      const circ = 2 * Math.PI * rad;
+      const b = u.fbox || { x0: 0, y0: 0, s: 1 };
+      const ckey = `cyl|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${u.label}|${u.model}|${rad.toFixed(1)}|${bodyH.toFixed(1)}|` +
+        (u.ports || []).map(p => `${p.i}:${p.used ? 1 : 0}`).join(';');
+      const cmap = tex(ckey, () => paintCylFace(u, FS, rad, bodyH, footH));
+      const sideMat = bm(new THREE.MeshStandardMaterial({
+        map: cmap,
+        emissive: 0xffffff,
+        emissiveMap: cmap,
+        emissiveIntensity: 0.09,
+        roughness: 0.44,
+        metalness: 0.05,
+      }));
+      faceMats.push(sideMat);
+
+      // Anti-slip recessed dark rubber base foot
+      const foot = new THREE.Mesh(CYL, M.plastic);
+      foot.scale.set(rad * 0.91, footH, rad * 0.91);
+      foot.position.set(cx3, y + footH / 2, cz3);
+      ug.add(foot);
+
+      // Single seamless 360-degree cylinder with faceplate painted directly onto the side skin (zero floating layer)
+      const cyl = new THREE.Mesh(CYL_WRAP, [sideMat, bodyMat, M.plastic]);
+      cyl.scale.set(rad, bodyH, rad);
+      cyl.position.set(cx3, y + footH + bodyH / 2, cz3);
+      if (lookR) cyl.rotation.y = Math.PI;
+      cyl.userData.unitId = u.id;
+      cyl.userData.fports = u.ports || [];
+      cyl.userData.fw = w;
+      cyl.userData.fh = fh;
+      cyl.userData.cylMap = { circ, bodyH, footH, xOff: (circ - FS.fw * b.s) / 2 };
+      ug.add(cyl); picks.push(cyl);
+
+      // Subtle beveled top rim + recessed UniFi cyan LED groove + flush inset top lid
+      const cap = new THREE.Mesh(CYL_CAP, bodyMat);
+      cap.scale.set(rad, capH, rad);
+      cap.position.set(cx3, y + footH + bodyH + capH / 2, cz3);
+      cap.userData.unitId = u.id; ug.add(cap); picks.push(cap);
+
+      const halo = new THREE.Mesh(CYL_RING, M.ledCyan);
+      halo.rotation.x = Math.PI / 2;
+      halo.scale.set(rad * 0.92, rad * 0.92, rad * 0.92);
+      halo.position.set(cx3, y + footH + bodyH + capH - 0.15, cz3);
+      ug.add(halo);
+
+      const lid = new THREE.Mesh(CYL, bodyMat);
+      lid.scale.set(rad * 0.895, 1.2, rad * 0.895);
+      lid.position.set(cx3, y + footH + bodyH + capH - 0.1, cz3);
+      lid.userData.unitId = u.id; ug.add(lid); picks.push(lid);
+
+      // Clean circular base ring for selection or non-keep status (never a square outline on a round tower)
+      const ringCol = sel ? CYAN : (u.status !== 'keep' && STATUS[u.status]);
+      if (ringCol) {
+        const rMat = bm(basic(ringCol, { transparent: true, opacity: sel ? 0.95 : 0.82 }));
+        const baseRing = new THREE.Mesh(CYL_BASE_RING, rMat);
+        baseRing.rotation.x = Math.PI / 2;
+        baseRing.scale.set(rad + (sel ? 2.0 : 1.2), rad + (sel ? 2.0 : 1.2), rad + (sel ? 2.0 : 1.2));
+        baseRing.position.set(cx3, y + 1.1, cz3);
+        ug.add(baseRing);
+      }
       if (sel) {
         const sg = new THREE.Mesh(CYL, M.glow);
-        sg.scale.set(rad + 3.2, h + 3, rad + 3.2);
+        sg.scale.set(rad + 2.4, h + 2.2, rad + 2.4);
         sg.position.set(cx3, yf + h / 2, cz3);
         ug.add(sg);
       }
     } else {
+      // Faceplate texture
+      const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+        (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
+      const map = tex(key, () => paintFace(u, w, fh));
+      const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.24, roughness: 0.48, metalness: 0.25, ...DECAL }));
+      faceMats.push(fm);
+      if (rel && rel.holes.length) {
+        fm.alphaMap = tex('alpha|' + key, () => paintAlpha(u, w, fh, rel.holes));
+        fm.alphaTest = 0.5;
+        const toX = (fx, fw2) => lookR ? x + w - fx - fw2 : x + fx;
+        const cavLocal = new Map();
+        for (const o of rel.holes) {
+          const X0 = toX(o.x, o.w), k2 = o.kind + '|' + (lookR ? 1 : 0) + '|' + o.pins;
+          (cavLocal.get(k2) || cavLocal.set(k2, []).get(k2)).push([X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz - o.dep : fz, lookR ? fz : fz + o.dep]);
+        }
+        for (const [k2, list] of cavLocal) {
+          const [kind, rf, pins] = k2.split('|');
+          ug.add(boxes(list, cavMat(kind, rf === '1', pins)));
+        }
+      }
+      if (rel) {
+        const addRel = (list, mat) => {
+          if (!list.length) return;
+          const arr = list.map(o => {
+            const X0 = toXr(o.x, o.w);
+            return [X0, X0 + o.w, yf + o.y, yf + o.y + o.h, lookR ? fz + 0.4 : fz - 0.4 - o.t, lookR ? fz + 0.4 + o.t : fz - 0.4];
+          });
+          ug.add(boxes(arr, mat));
+        };
+        addRel(rel.lens, R.lens);
+        addRel(rel.glass, R.glass);
+        addRel(rel.knobs, R.knob);
+      }
+
       const face = new THREE.Mesh(PLANE, fm);
       face.position.set(x + w / 2, yf + fh / 2, lookR ? -(z1 + 0.4) : -(z0 - 0.4));
       face.scale.set(w, fh, 1);
@@ -1030,7 +1113,14 @@ export function mount(el, bridge, opts = {}) {
       const thGrp = new THREE.Group();
       const tCol = thermalColor(u.watts);
       const tMat = bm(new THREE.MeshBasicMaterial({ color: tCol, transparent: true, opacity: u.watts > 0 ? 0.34 : 0.14, depthWrite: false }));
-      thGrp.add(boxMesh(tMat, [x - 1.5, x + w + 1.5, yf - 1.5, yf + eh + 1.5, z0 - 1.5, z1 + 1.5]));
+      if (isCyl && cylInfo) {
+        const tc = new THREE.Mesh(CYL, tMat);
+        tc.scale.set(cylInfo.rad + 1.5, eh + 3, cylInfo.rad + 1.5);
+        tc.position.set(cylInfo.cx3, yf + eh / 2, cylInfo.cz3);
+        thGrp.add(tc);
+      } else {
+        thGrp.add(boxMesh(tMat, [x - 1.5, x + w + 1.5, yf - 1.5, yf + eh + 1.5, z0 - 1.5, z1 + 1.5]));
+      }
 
       // Cold intake (front) and hot exhaust (rear) 3D streamlines for active powered units
       if ((u.watts || 0) >= 15) {
@@ -1450,7 +1540,9 @@ export function mount(el, bridge, opts = {}) {
     canvas.style.cursor = hit ? 'pointer' : '';
     let port = null, unit = null;
     if (hit && hit.uv && hit.object.userData.fports) {
-      const { fports, fw, fh } = hit.object.userData, x = hit.uv.x * fw, y = hit.uv.y * fh;
+      const { fports, fw, fh, cylMap } = hit.object.userData;
+      const x = cylMap ? hit.uv.x * cylMap.circ - cylMap.xOff : hit.uv.x * fw;
+      const y = cylMap ? cylMap.footH + hit.uv.y * cylMap.bodyH : hit.uv.y * fh;
       let k = -1, best = 1.0001;
       fports.forEach((p, j) => { const dx = Math.max(p.x - x, 0, x - p.x - p.w), dy = Math.max(p.y - y, 0, y - p.y - p.h), dd = Math.hypot(dx, dy); if (dd < best) { best = dd; k = j; } });
       if (k >= 0) { unit = hit.object.userData.unitId; port = fports[k].i != null ? fports[k].i : k; }
@@ -1558,7 +1650,7 @@ export function mount(el, bridge, opts = {}) {
       texCache.clear();
       for (const m of sharedMats) m.dispose();
       for (const t of Object.values(pinTex)) t.dispose();
-      BOX.dispose(); PLANE.dispose(); CONE.dispose(); CYL.dispose(); CYL_CAP.dispose(); CYL_RING.dispose(); CYL_ARC.dispose();
+      BOX.dispose(); PLANE.dispose(); CONE.dispose(); CYL.dispose(); CYL_WRAP.dispose(); CYL_CAP.dispose(); CYL_RING.dispose(); CYL_BASE_RING.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

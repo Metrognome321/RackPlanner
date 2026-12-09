@@ -1222,22 +1222,22 @@
     // 1. Cylindrical Round UniFi Dream Router Towers (UDR7, UDR, UDR 5G Max)
     var cylSpecs = {
       'ui-udr7': {
-        screen: { k: 'screen', x: 45, y: 146, w: 20, h: 20, shape: 'round', s: 'UDR7', sub: 'WiFi 7' },
-        channel: { k: 'frame', x: 43, y: 10, w: 24, h: 132.5, fill: { stops: ['#d9dfe6', '#c5cdd6'] }, stroke: '#9aa2ac' },
+        screen: { k: 'screen', x: 45, y: 151, w: 20, h: 20, shape: 'round', s: 'UDR7', sub: 'WiFi 7' },
+        channel: { k: 'frame', x: 43, y: 10, w: 24, h: 133, fill: { stops: ['#e2e7ed', '#d4dbe3'] }, stroke: '#aeb6c0' },
         logo: { k: 'logo', x: 51.2, y: 26.5, w: 7.6, h: 9.2 },
-        badge: { k: 'text', x: 55, y: 139.5, w: 40, h: 3.6, s: 'DREAM ROUTER 7', a: 'middle', col: '#5a636e', op: 0.85 }
+        badge: { k: 'text', x: 30, y: 145, w: 50, h: 3.3, s: 'DREAM ROUTER 7', a: 'middle', col: '#5a636e', op: 0.85 }
       },
       'ui-udr': {
-        screen: { k: 'screen', x: 46, y: 155, w: 18, h: 18, shape: 'round', s: 'UDR', sub: 'WiFi 6' },
-        channel: { k: 'frame', x: 43, y: 10, w: 24, h: 144, fill: { stops: ['#d9dfe6', '#c5cdd6'] }, stroke: '#9aa2ac' },
-        logo: { k: 'logo', x: 51.2, y: 26, w: 7.6, h: 9.2 },
-        badge: { k: 'text', x: 55, y: 139.5, w: 40, h: 3.4, s: 'DREAM ROUTER', a: 'middle', col: '#5a636e', op: 0.85 }
+        screen: { k: 'screen', x: 46, y: 158, w: 18, h: 18, shape: 'round', s: 'UDR', sub: 'WiFi 6' },
+        channel: { k: 'frame', x: 43, y: 10, w: 24, h: 145, fill: { stops: ['#e2e7ed', '#d4dbe3'] }, stroke: '#aeb6c0' },
+        logo: { k: 'logo', x: 51.2, y: 25, w: 7.6, h: 9.2 },
+        badge: { k: 'text', x: 30, y: 141.5, w: 50, h: 3.2, s: 'DREAM ROUTER', a: 'middle', col: '#5a636e', op: 0.85 }
       },
       'ui-udr-5g-max': {
-        screen: { k: 'screen', x: 43, y: 196, w: 24, h: 24, shape: 'round', s: '5G MAX', sub: 'UDR' },
-        channel: { k: 'frame', x: 40, y: 26, w: 30, h: 160, fill: { stops: ['#d9dfe6', '#c5cdd6'] }, stroke: '#9aa2ac' },
-        logo: { k: 'logo', x: 51.2, y: 14, w: 7.6, h: 9.2 },
-        badge: { k: 'text', x: 55, y: 188, w: 50, h: 3.6, s: 'UDR 5G MAX', a: 'middle', col: '#5a636e', op: 0.85 }
+        screen: { k: 'screen', x: 43, y: 198, w: 24, h: 24, shape: 'round', s: '5G MAX', sub: 'UDR' },
+        channel: { k: 'frame', x: 40, y: 26, w: 30, h: 160, fill: { stops: ['#e2e7ed', '#d4dbe3'] }, stroke: '#aeb6c0' },
+        logo: { k: 'logo', x: 51.2, y: 12, w: 7.6, h: 9.2 },
+        badge: { k: 'text', x: 30, y: 189.5, w: 50, h: 3.5, s: 'UDR 5G MAX', a: 'middle', col: '#5a636e', op: 0.85 }
       }
     };
 

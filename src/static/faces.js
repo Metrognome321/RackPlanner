@@ -1006,7 +1006,7 @@ window.RACK_FACES={
     (state.used || []).forEach(function (i) { used[i] = 1; });
     (state.poeOff || []).forEach(function (i) { poeOff[i] = 1; });
     var f = FIN[spec.finish] || FIN.silver;
-    body(P, spec);
+    if (!state.noBody) body(P, spec);
     var hotEl = null;
     spec.els.forEach(function (e) {
       switch (e.k) {
