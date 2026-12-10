@@ -3585,7 +3585,8 @@ function applyZoom(){
   // showing every rack draws them a little smaller (m)
   const el=$('#racks'),pl=$('.plan'),base=BASEU(),rs=showAll?S.racks:[R()],m=showAll&&S.racks.length>1?.84:1;let z=zoom;
   if(zoom!=='fit'&&!showAll&&vmode!=='3'){// 100% (or any zoom) is at most as wide as the rack area, as before 2.5
-    const cs=getComputedStyle(pl),aw=pl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-8,k=rackDims(R());
+    // offsetWidth, not clientWidth: the cap must not depend on .plan's own scrollbar, or a re-fit can flip between two zooms forever (-8 already leaves room for it)
+    const cs=getComputedStyle(pl),aw=pl.offsetWidth-parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth)-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-8,k=rackDims(R());
     const rail=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail'))||32,wz=(aw-2*rail-24)/((k.ri+2*k.rpu)*base);
     if(zoom===1&&wz>0&&wz<1)z=Math.max(.2,Math.floor(wz*100)/100);
   }
@@ -4106,7 +4107,8 @@ $('#pick-lead').addEventListener('change',e=>{
   createLead(a,b);if(pick){refreshPicker();const el=$('#pick');el.style.top=Math.max(12,Math.min(innerHeight-el.offsetHeight-12,(pick.y||0)+12))+'px'}});
 $('#b-lead').onclick=()=>{if(pick)closePicker();setLeadMode({a:null})};
 $('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b&&!b.hidden){showTab(b.id.slice(3));if(!panes.insp&&WIDE.matches)setPanes({insp:true})}});
-$('.itabs').addEventListener('keydown',e=>{const fw=['ArrowRight','ArrowDown'].includes(e.key),bk=['ArrowLeft','ArrowUp'].includes(e.key);if(!fw&&!bk&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();
+$('.itabs').addEventListener('keydown',e=>{// Up/Down switch tabs only in the collapsed (vertical) rail; in the tab bar they still move the selected unit
+  const v=e.currentTarget.getAttribute('aria-orientation')==='vertical',fw=e.key==='ArrowRight'||(v&&e.key==='ArrowDown'),bk=e.key==='ArrowLeft'||(v&&e.key==='ArrowUp');if(!fw&&!bk&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();if(v&&/^Arrow(Up|Down)$/.test(e.key))e.stopPropagation();
   const t=[...document.querySelectorAll('.itabs [role=tab]')].filter(b=>!b.hidden),i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=e.key==='Home'?t[0]:e.key==='End'?t[t.length-1]:t[(i+(fw?1:t.length-1))%t.length];if(n){showTab(n.id.slice(3));n.focus()}});
 $('#lib-q').addEventListener('input',()=>renderLib());
 $('#lead-cancel').onclick=()=>setLeadMode(null);
