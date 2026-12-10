@@ -13,7 +13,7 @@ const DATA = path.join(__dirname, 'data');
 const PLANS = path.join(DATA, 'plans');
 const DELETED = path.join(DATA, 'deleted');
 
-const VERSION = '2.9.14';
+const VERSION = '2.10.0';
 const MAX_PHOTO = 6 * 1024 * 1024;
 const KEEP_HISTORY = 200;
 const MAX_PLANS = 200;
