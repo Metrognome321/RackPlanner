@@ -2248,8 +2248,8 @@ function autoVia(A,B,r,anc){
   const pick=(f)=>{const ss=sides(f);if(ss.length<2)return ss[0];const sx=SIDEX(r);return Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L)<=Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R)?'L':'R'};
   const dy=Math.abs(A.y-B.y),dx=Math.abs(A.x-B.x);
   if(A.sd===B.sd){const f=A.f;
-    // Vertically aligned ports within 4U: drop straight vertically without side detours
-    if(dx<=10&&dy<=4.2*MMU)return null;
+    // Vertically aligned ports within 4U drop straight down, unless the rack has cable management: then every lead uses it
+    if(dx<=10&&dy<=4.2*MMU&&!cmOf(r).on)return null;
     // Same-row horizontal loop on same unit
     if(dy<3&&A.d&&B.d&&A.d===B.d)return [];
     // Prefer a horizontal cable manager between the two units (even if vertical side CM is off!)
@@ -2257,7 +2257,6 @@ function autoVia(A,B,r,anc){
     const ys=[...new Set(anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y>=lo&&a.y<=hi).map(a=>a.y))].sort((a,b)=>Math.abs(a-(A.y+B.y)/2)-Math.abs(b-(A.y+B.y)/2));
     if(ys.length&&dy<=6*MMU){const fs=anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y===ys[0]),a1=near(fs,A.x).a,b1=near(fs,B.x).a;return a1===b1?[a1.id]:[a1.id,b1.id]}
     if(!cmOf(r).on)return null;
-    if(dy<MMU*1.5)return null;
     const sd=pick(f);if(sd){const a1=side(sd,f,A.y),b1=side(sd,f,B.y);return a1===b1?[a1.id]:[a1.id,b1.id]}
     return null;
   }

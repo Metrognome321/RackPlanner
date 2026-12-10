@@ -280,7 +280,8 @@ Each rack has its own **Cabinet cable management** settings under the **Rack** t
 - **Left side / Right side:** rings, finger duct or a cable tray in the cabinet's side space.
 - **Rear cable bars:** for leads to kit at the back.
 - With it on, new leads route themselves neatly: through a cable manager between the two ports when there is one,
-  otherwise out to a side and along it. Leads between the front and the back go through a brush panel if there is
+  otherwise out to a side and along it. That includes short leads between units close together, such as a
+  firewall to the switch below it: they don't drop straight down past the other kit. Leads between the front and the back go through a brush panel if there is
   one, or along a side.
 - A lead from a top-row port leaves over the top of its unit, and one from a bottom-row port under it, so leads
   never run across the other ports (with cable management on or off).
