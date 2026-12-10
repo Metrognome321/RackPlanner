@@ -120,7 +120,7 @@ label.f[hidden]{display:none}
 .maybe .face{outline:2px dashed var(--may);outline-offset:-2px}
 .maybe .tag{background:var(--may);color:#1d1300}
 .dev.sel{z-index:3;touch-action:none}
-#swapdlg{width:min(560px,94vw)}#sw-q{width:100%;min-height:38px;margin-bottom:8px}.sw-list{display:flex;flex-direction:column;gap:4px;max-height:min(56vh,520px);overflow:auto}.sw-list .pal{cursor:pointer}.sw-list .pal small{display:block}
+#sw-q{width:100%;min-height:38px;margin-bottom:8px}.sw-list{display:flex;flex-direction:column;gap:4px;max-height:min(56vh,520px);overflow:auto}.sw-list .pal{cursor:pointer}.sw-list .pal small{display:block}
 .dev.peer .face{box-shadow:0 0 0 2px #fff,0 0 0 4px #facc15,0 0 18px 2px #facc1588}
 /* non-rectangular hardware (cylindrical towers like UDR7/UDR, rounded polycarbonate desktop kit) */
 .dev.shaped.onshelf>.face{background:transparent;box-shadow:none;overflow:visible}
@@ -135,9 +135,6 @@ label.f[hidden]{display:none}
 .drop.bad{border-color:var(--rem);background:color-mix(in srgb,var(--rem) 20%,transparent);color:#ffe4e6}
 .drop.swap{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 24%,transparent);color:#fef3c7;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 45%,transparent)}
 .plug-box{border:1px solid var(--line);border-radius:var(--r);padding:10px;margin:0 0 10px;background:var(--hairline)}
-.plug-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px}
-.plug-head strong{font-size:13px;color:var(--ink)}
-.plug-head small{color:var(--mute);font-size:11px}
 .plug-sws{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .plug-sw{width:24px;height:24px;min-height:24px;padding:0;border-radius:4px;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);background:var(--pc,#f1f5f9);cursor:pointer;position:relative;display:grid;place-items:center;transition:transform var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease)}
 .plug-sw:hover{transform:translateY(-1px);border-color:var(--ink)}
@@ -171,7 +168,6 @@ label.f[hidden]{display:none}
 .eth-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .eth-foot button{min-height:30px;padding:0 10px;font-size:12px}
 #it-ether:not([hidden]){position:relative}
-#swapdrop{max-width:440px}
 #swapdrop .sd-acts{display:grid;gap:8px;margin-top:14px}
 #swapdrop .sd-acts button{justify-content:center;text-align:center}
 #lsel-plug{min-height:var(--h-sm);padding:0 8px;font-size:12px;border-radius:var(--r)}
@@ -440,6 +436,7 @@ ul.pts li{margin-bottom:8px}
   --i-alert:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v9'/%3E%3Cpath d='M12 19h.01'/%3E%3C/svg%3E");
   --i-warn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.8 21.4 20H2.6z'/%3E%3Cpath d='M12 10v4.4'/%3E%3Cpath d='M12 17.2h.01'/%3E%3C/svg%3E");
   --i-err:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.6v5.4'/%3E%3Cpath d='M12 16.4h.01'/%3E%3C/svg%3E");
+  --i-topo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='4.5' rx='1'/%3E%3Crect x='3' y='16.5' width='6' height='4.5' rx='1'/%3E%3Crect x='15' y='16.5' width='6' height='4.5' rx='1'/%3E%3Cpath d='M12 7.5V12M6 16.5V12h12v4.5'/%3E%3C/svg%3E");
   --i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")}
 /* type: mono for labels, figures and chrome */
 label.f,.stats dt,.poe dt,th,.rtabs button,.sync,.key,.crumb{font-family:var(--mono)}
@@ -611,13 +608,13 @@ svg.leads .cb{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--hw-acc) 33%,tra
 .insp .rset .chk2{grid-column:1/-1}
 .insp .ed .pos{font:500 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-bottom:10px;border-bottom:1px solid var(--line)}
 .insp #ed-label{font:600 20px "IBM Plex Sans Condensed",sans-serif;min-height:46px;color:var(--ink)}
-.insp .ed>.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line)}
+.insp .ed>.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border:1px solid var(--line)}
 .insp .ed>.tools.t1{grid-template-columns:1fr}
-.insp .ed>.tools button.w2{grid-column:span 2;border-top:1px solid var(--line)}.insp .ed>.tools button.w2+button.w2{border-left:1px solid var(--line)}.insp .ed>.tools button.w2:not(.w2+.w2){border-left:0}
-.insp .ed>.tools button{border:0;border-left:1px solid var(--line);min-height:38px;font-size:13px;background:var(--bg)}
-.insp .ed>.tools button:first-child{border-left:0}
+.insp .ed>.tools button{border:0;border-left:1px solid var(--line);min-height:38px;font-size:13px;background:var(--bg);justify-content:center}
+.insp .ed>.tools button:first-child,.insp .ed>.tools.ed-move button:nth-child(odd){border-left:0}
+.insp .ed>.tools.ed-move button:nth-child(n+3){border-top:1px solid var(--line)}
 .insp .ed>.tools button:hover{background:var(--surface-hover)}
-.insp .ed>.tools button.danger{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);color:var(--bad-ink)}
+.insp .ed>.tools button.danger{color:var(--bad-ink)}
 .insp #ed:not(:has(label,.es)){display:grid;justify-items:center;text-align:center;gap:6px;padding:40px 12px;border:1px dashed var(--line)}
 .insp #ed:not(:has(label,.es))::before{content:"";width:36px;height:36px;background:var(--mute);opacity:.6;-webkit-mask:var(--i-unit) center/contain no-repeat;mask:var(--i-unit) center/contain no-repeat;margin-bottom:6px}
 .insp #ed:not(:has(label,.es)) p:first-child{color:var(--ink)}
@@ -704,8 +701,6 @@ footer.status .ver.new{color:var(--acc);text-decoration:underline;cursor:pointer
 @media(prefers-reduced-motion:reduce){.led,.pa i.lk,.pa i.ld,.dev.sel .face,.sync::before{animation:none}}
 
 /* print */
-dialog#prt,dialog#pd,dialog#rk,dialog#ask{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:18px 20px;width:min(460px,calc(100vw - 32px))}
-dialog#prt::backdrop,dialog#pd::backdrop,dialog#rk::backdrop,dialog#ask::backdrop{background:var(--scrim)}
 .rkf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:4px;padding:10px 12px 12px;margin:12px 0 0;min-width:0}
 .rkf legend{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 6px}
 .rkf label:first-of-type{grid-column:1/-1}
@@ -775,9 +770,9 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <div class="plans" id="plans" hidden role="dialog" aria-label="Rack plans">
     <h2>Rack plans</h2>
     <div class="plist2" id="plan-list"></div>
-    <div class="tools"><button id="pl-new" class="pri">New plan</button><button id="pl-copy">Save a copy</button><button id="pl-ren">Rename</button><button id="pl-del" class="danger">Delete</button></div>
-    <div class="tools"><button data-px="exp" title="Save this plan as a file to send to someone, or keep as a backup">Export plan</button><button data-px="imp" title="Open a plan file someone sent you, as a new plan">Import plan</button></div>
-    <div class="tpl-sep">Quick-start showcase templates</div>
+    <div class="tools pl-acts"><button id="pl-new" class="pri">New plan</button><button id="pl-copy">Save a copy</button><button id="pl-ren">Rename</button><button id="pl-del" class="danger" title="Delete this plan" aria-label="Delete this plan">Delete</button></div>
+    <div class="tools pl-file"><button data-px="exp" title="Save this plan as a file to send to someone, or keep as a backup">Export plan</button><button data-px="imp" title="Open a plan file someone sent you, as a new plan">Import plan</button></div>
+    <div class="tpl-sep">Quick-start templates</div>
     <div class="tpl-grid">
       <button type="button" class="tpl-btn" data-tplplan="enterprise42"><strong>Enterprise 42U Core Rack</strong><small>HA firewalls, dual 48P switches, servers, NAS, dual APC PDUs, 3000VA UPS, patched &amp; A/B power-wired</small></button>
       <button type="button" class="tpl-btn" data-tplplan="branch12"><strong>12U Edge Branch Cabinet</strong><small>FortiGate 60F, 24P PoE switch, patch panel, ISP ONT on shelf, 1U PDU &amp; 1500VA UPS</small></button>
@@ -884,7 +879,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       </div>
       <div class="ipane" id="ip-ports" role="tabpanel" aria-labelledby="it-ports" hidden>
         <div class="card">
-          <p class="note" style="margin:0 0 10px">Click a port in the rack to say what it feeds. Tick PoE for kit powered by the switch.</p>
+          <p class="note" style="margin:0 0 10px">Click a rack port to set what it feeds; tick PoE if the switch powers it.</p>
           <div class="keyed" id="keyed"></div>
           <div class="tools" style="margin-top:10px"><button id="b-addkey">Add device type</button></div>
         </div>
@@ -892,7 +887,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       <div class="ipane" id="ip-leads" role="tabpanel" aria-labelledby="it-leads" hidden>
         <div class="card">
           <details class="cb-wrap" id="cb-wrap" open>
-            <summary><span class="cb-sum-l"><span class="cb-chev" aria-hidden="true"></span>Build a data cable</span><small id="cb-ucnt"></small></summary>
+            <summary><span class="cb-sum-l"><span class="cb-chev" aria-hidden="true"></span>Build a lead</span><small id="cb-ucnt"></small></summary>
             <div class="cb-body" id="cb-body">
               <div class="cb-step">
                 <div class="cb-step-h"><span><span class="cb-num">01</span>Source</span><small id="cb-a-side"></small></div>
@@ -928,30 +923,32 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
               </div>
             </div>
           </details>
+          <details class="sec" data-sec="boot" open><summary><h3 class="sec-t">Connector boot</h3> <small id="plug-cur" title="Default 3D RJ45 / SFP connector boot colour">White</small></summary>
           <div class="plug-box" id="plug-box">
-            <div class="plug-head"><strong>3D RJ45 / SFP Connector Boot</strong><small id="plug-cur">White</small></div>
             <div class="plug-sws" id="plug-sw" role="group" aria-label="Default 3D connector boot colour"></div>
             <div class="plug-foot">
-              <span class="note" style="margin:0;font-size:11.5px">Used for new leads &amp; remembered. Transparent glows on UniFi Etherlighting ports.</span>
+              <span class="note" title="The 3D RJ45 / SFP boot colour for new leads. Transparent glows on UniFi Etherlighting ports.">Default for new leads, kept in this browser.</span>
               <button type="button" id="b-plug-all" title="Set every existing lead in this plan to the selected connector colour">Apply to all</button>
             </div>
           </div>
-          <div class="tools" style="justify-content:space-between;margin-bottom:6px">
-            <label class="chk2" style="min-height:32px"><input type="checkbox" id="show-leads" checked>Show leads on rack</label>
-            <button id="b-bpatch" class="pri" title="Patch a consecutive block of ports between two units in one click">Batch patch…</button>
+          </details>
+          <div class="sec-h lt-head">
+            <h3 id="lt-h">Leads</h3>
+            <label class="chk2"><input type="checkbox" id="show-leads" checked><span>Show<span class="sr-only"> leads</span> on rack</span></label>
+            <button id="b-bpatch" class="ic" style="--i:var(--i-lead)" title="Patch a consecutive block of ports between two units in one click">Batch patch…</button>
           </div>
-          <div class="scroll" id="leads" style="margin-top:6px"></div>
+          <div class="scroll" id="leads"></div>
           <div class="shop" id="shop"></div>
-          <div class="tools" style="margin-top:8px"><button id="b-lexp" title="A spreadsheet of every lead, by unit label and port, that another copy of RackPlanner can import">Export leads (CSV)</button><button id="b-limp" title="Add leads from a CSV exported by RackPlanner or filled in by hand">Import leads</button><input type="file" id="limp-in" accept=".csv,text/csv,text/plain" hidden></div>
+          <div class="tools lt-io"><button id="b-lexp" title="A spreadsheet of every lead, by unit label and port, that another copy of RackPlanner can import">Export leads (CSV)</button><button id="b-limp" title="Add leads from a CSV exported by RackPlanner or filled in by hand">Import leads</button><input type="file" id="limp-in" accept=".csv,text/csv,text/plain" hidden></div>
           <div class="note" id="limp-msg" hidden style="margin-top:6px"></div>
-          <details style="margin-top:8px"><summary>How the length is estimated</summary>
+          <details class="lt-how"><summary>How the length is estimated</summary>
             <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Patch leads route vertically first with neat orthogonal bends through cable managers, brush panels, or side channels. Every lead gets 180 mm for plugs, bend radius and stand-off, plus 5% slack, rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up).</p>
           </details>
         </div>
       </div>
       <div class="ipane" id="ip-ether" role="tabpanel" aria-labelledby="it-ether" hidden>
         <div class="card">
-          <p class="note" style="margin:0 0 10px">Configure UniFi Etherlighting™ port illumination for switches in your rack. Use <b>Transparent</b> connectors in 3D Studio to watch patch boots glow with each port's colour.</p>
+          <p class="note" style="margin:0 0 10px">UniFi Etherlighting™ port colours. Transparent boots glow with them in 3D.</p>
           <div id="ether-list"></div>
         </div>
       </div>
@@ -961,15 +958,16 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
             <button id="b-pwr2" class="pwrbtn">Wire visually on rack</button>
             <button id="b-autowire" class="pri" title="Automatically connect PDUs to UPSs and balance unit PSUs across separate A/B sources">Auto-wire A/B power</button>
           </div>
-          <p class="note" style="margin:0 0 8px">Click inlets &amp; PDU/UPS sockets directly in Front/Rear views, use Auto-wire for balanced A/B feeds, or pick sockets below. Power cords render in both 2D and 3D.</p>
+          <p class="note" style="margin:0 0 8px" title="Click inlets and PDU/UPS sockets directly in the Front and Rear views, use Auto-wire for balanced A/B feeds, or pick sockets below. Power cords show in both 2D and 3D.">Click inlets and sockets on the rack, pick them below, or use Auto-wire.</p>
           <div id="pwsum"></div>
           <div id="pwlist" style="margin-top:12px"></div>
         </div>
       </div>
       <div class="ipane" id="ip-rack" role="tabpanel" aria-labelledby="it-rack" hidden>
-        <div class="card">
-          <h2>Racks</h2>
-          <div class="rtabs" id="rtabs" role="group" aria-label="Racks"></div>
+        <div class="card secs">
+          <details class="sec" data-sec="rack" open><summary><h3 class="sec-t">Racks</h3></summary>
+          <div class="sec-b">
+          <div class="rtabs-row"><div class="rtabs" id="rtabs" role="group" aria-label="Racks"></div><button id="b-addrack" class="ic" style="--i:var(--i-plus)" title="Add another rack to this plan">Add rack</button></div>
           <div class="rset">
             <label class="f">Rack name<input id="r-name" maxlength="30"></label>
             <label class="f">Height (U)<input id="r-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
@@ -980,11 +978,14 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
             <label class="f">Cabinet depth (mm)<input id="r-dep" type="number" min="150" max="1400" step="10" inputmode="numeric" list="r-deps"></label>
             <label class="f">Usable depth (mm)<input id="r-use" type="number" min="80" max="1400" step="5" inputmode="numeric" title="Front rail to the back of the cabinet. Leave blank to estimate it."></label>
             <datalist id="r-deps"><option value="250" label="10-inch wall box"><option value="300" label="10-inch wall box"><option value="400" label="10-inch or shallow wall"><option value="450" label="Wall cabinet"><option value="500" label="Wall cabinet"><option value="600" label="Wall or floor cabinet"><option value="800" label="Floor cabinet"><option value="1000" label="Server cabinet"><option value="1200" label="Server cabinet"></datalist>
-            <button id="b-addrack">Add rack</button>
-            <button id="b-delrack" class="danger">Delete rack</button>
             <label class="chk2"><input type="checkbox" id="r-all">Show all racks</label>
           </div>
-          <fieldset class="rkf cmf" id="r-cm"><legend>Cabinet cable management</legend>
+          <div class="tools sec-danger"><button id="b-delrack" class="danger" title="Delete this rack (its kit goes to the tray)">Delete rack</button></div>
+          </div>
+          </details>
+          <details class="sec" data-sec="cm" open><summary><h3 class="sec-t">Cable management</h3></summary>
+          <div class="sec-b">
+          <fieldset class="rkf cmf" id="r-cm"><legend class="sr-only">Cabinet cable management</legend>
             <label class="chk2"><input type="checkbox" id="cm-on">Use cable management in this rack</label>
             <div class="cmroute" role="radiogroup" aria-label="How leads between units route">
               <label class="chk2"><input type="radio" name="cm-route" id="cm-route-neat" value="neat">Neat: through the cable management</label>
@@ -996,29 +997,37 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
             <div class="tools"><button id="b-tidy" title="Route every lead in this rack neatly through the cable management again">Tidy all leads</button></div>
             <p class="note" style="margin:0" id="cm-note"></p>
           </fieldset>
-          <label class="f" style="margin-top:12px">Build type<select id="r-build"><option value="takeover">Taking over an existing rack</option><option value="new">New build</option><option value="existing">Documenting an existing rack</option></select></label>
-          <div class="tools" style="margin-top:12px">
-            <button id="b-clear">Take out removals</button>
-            <button id="b-reset">Reset layout</button>
           </div>
-        </div>
-        <div class="card photo" id="photo-card">
-          <h2>Photo of the existing rack</h2>
+          </details>
+          <details class="sec" data-sec="build" open><summary><h3 class="sec-t">Build</h3></summary>
+          <div class="sec-b">
+          <label class="f">Build type<select id="r-build"><option value="takeover">Taking over an existing rack</option><option value="new">New build</option><option value="existing">Documenting an existing rack</option></select></label>
+          <div class="tools sec-danger">
+            <button id="b-clear" class="danger" title="Delete every unit marked Remove (Undo puts them back)">Take out removals</button>
+            <button id="b-reset" class="danger">Reset layout</button>
+          </div>
+          </div>
+          </details>
+          <details class="sec photo" id="photo-card" data-sec="photo" open><summary><h3 class="sec-t">Photo of the existing rack</h3></summary>
+          <div class="sec-b">
           <div id="photo-box"></div>
-          <div class="tools" style="margin-top:10px"><button id="photo-up">Upload a photo</button><button id="photo-rm" class="danger">Remove photo</button><input type="file" id="photo-in" accept="image/*" hidden></div>
-          <p class="note">Optional. It's shrunk before upload, and phone location data is dropped.</p>
-        </div>
-        <div class="card">
-          <h2>Save or share</h2>
-          <div class="tools"><button data-px="exp" title="Save this plan as a file to send to someone, or keep as a backup">Export plan</button><button data-px="imp" title="Open a plan file someone sent you, as a new plan">Import plan</button><button id="b-copy">Copy layout</button></div>
-          <p class="note" style="margin:6px 0 0">Export plan saves a file with everything in this plan, photo included. Import plan opens one as a new plan, so nothing here is replaced.</p>
+          <div class="tools"><button id="photo-up">Upload a photo</button><button id="photo-rm" class="danger">Remove photo</button><input type="file" id="photo-in" accept="image/*" hidden></div>
+          <p class="note" title="Photos are shrunk before upload, and phone location data is dropped.">Optional. Shrunk, with location data dropped.</p>
+          </div>
+          </details>
+          <details class="sec" data-sec="share" open><summary><h3 class="sec-t">Save and share</h3></summary>
+          <div class="sec-b">
+          <div class="tools"><button data-px="exp" title="Save this plan as a file to send to someone, or keep as a backup">Export plan</button><button data-px="imp" title="Open a plan file someone sent you, as a new plan">Import plan</button><button id="b-copy" title="Copy this layout as text, to paste into another copy of RackPlanner">Copy layout</button></div>
+          <p class="note" title="Export plan saves a file with everything in this plan, photo included. Import plan opens one as a new plan, so nothing here is replaced.">Export saves a file; Import opens one as a new plan.</p>
           <details id="io-d"><summary>Paste a layout</summary>
             <textarea id="io" spellcheck="false" aria-label="Layout JSON"></textarea>
             <div class="tools" style="margin-top:8px"><button id="b-load">Load layout</button></div>
           </details>
-          <label class="f srv" style="margin-top:10px">Your name, shown to the team when you save<input id="me" maxlength="40" autocomplete="name"></label>
+          <label class="f srv">Your name, shown to the team when you save<input id="me" maxlength="40" autocomplete="name"></label>
           <p class="note loc">Changes save automatically in this browser only.</p>
-          <p class="note srv">Changes save to the shared server automatically, and everyone's screen updates within a few seconds.</p>
+          <p class="note srv" title="Changes save to the shared server automatically, and everyone's screen updates within a few seconds.">Saves to the shared server; everyone sees it within seconds.</p>
+          </div>
+          </details>
         </div>
       </div>
     </div>
@@ -1029,8 +1038,9 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <div class="topo">
     <div class="card">
       <h2>How the kit connects</h2>
-      <p class="note" style="margin:0 0 10px">Suggested from the installed kit. Drag boxes to move them; click a box or line to edit it.</p>
-      <div class="tools"><button id="tp-add">Add box</button><button id="tp-unhide" hidden>Show hidden</button><button id="tp-reset">Reset to suggestion</button></div>
+      <p class="note" style="margin:0 0 10px" title="Suggested from the installed kit. Drag boxes to move them; click a box or line to edit it.">Suggested from installed kit. Drag boxes; click to edit.</p>
+      <div class="tools"><button id="tp-add">Add box</button><button id="tp-unhide" hidden>Show hidden</button><button id="tp-reset" class="danger" title="Drop your changes to the diagram (Undo puts them back)">Reset to suggestion</button></div>
+      <div class="tp-empty" id="tp-empty" hidden></div>
       <div class="scroll" style="margin-top:10px"><svg id="tp-svg" role="img" aria-label="Network topology suggested from the installed kit"></svg></div>
       <div id="tp-ed" class="ed" style="margin-top:12px"></div>
     </div>
@@ -1047,27 +1057,27 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <div class="audit-shell">
     <div class="audit-head">
       <div>
-        <h2>Rack Engineering Audit &amp; Bill of Materials</h2>
+        <h2>Audit and bill of materials</h2>
         <p id="audit-sub">Real-time design validation, thermal &amp; power budget, and procurement schedule.</p>
       </div>
       <div class="tools">
         <button id="b-audit-auto" class="pwrbtn">Auto-wire A/B power</button>
-        <button id="b-audit-csv" class="pri">Export Full BOM (CSV)</button>
+        <button id="b-audit-csv" class="pri" title="Equipment, leads and power cords as a spreadsheet">Export BOM (CSV)</button>
       </div>
     </div>
     <div class="kpi-grid" id="audit-kpis"></div>
     <div class="audit-cols">
       <div class="audit-panel">
-        <h3>Design Health Checks <small id="audit-score"></small></h3>
+        <h3>Health checks <small id="audit-score"></small></h3>
         <div class="check-list" id="audit-checks"></div>
       </div>
-      <div style="display:grid;gap:20px">
+      <div class="audit-stack">
         <div class="audit-panel">
-          <h3>Hardware Equipment BOM <small id="audit-eq-n"></small></h3>
+          <h3>Equipment <small id="audit-eq-n"></small></h3>
           <div class="scroll" id="audit-eq"></div>
         </div>
         <div class="audit-panel">
-          <h3>Patch Leads &amp; Power Cords Schedule <small id="audit-cb-n"></small></h3>
+          <h3>Leads and power cords <small id="audit-cb-n"></small></h3>
           <div class="scroll" id="audit-cb"></div>
         </div>
       </div>
@@ -1098,7 +1108,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 </div>
 <div class="pcard" id="pcard" hidden role="tooltip"></div>
 <div class="libpop" id="libpop" hidden role="tooltip"></div>
-<div class="leadbar" id="leadbar" hidden role="toolbar" aria-label="Lead planning"><b class="mstep" id="leadstep">Step 1 of 2</b><span id="leadmsg" role="status" aria-live="polite"></span><button id="lead-view" title="Show the other side of the rack">Switch Front/Rear</button><button id="lead-ext" hidden title="Finish the lead at a point outside the rack">End as External</button><button id="lead-cancel" title="Stop planning this lead (Esc)" aria-keyshortcuts="Escape">Cancel <kbd aria-hidden="true">Esc</kbd></button></div>
+<div class="leadbar" id="leadbar" hidden role="toolbar" aria-label="Lead planning"><b class="mstep" id="leadstep">Step 1 of 2</b><span id="leadmsg" role="status" aria-live="polite"></span><button id="lead-view" title="Show the other side of the rack">Switch Front/Rear</button><button id="lead-ext" hidden title="Finish the lead at a point outside the rack">End as external</button><button id="lead-cancel" title="Stop planning this lead (Esc)" aria-keyshortcuts="Escape">Cancel <kbd aria-hidden="true">Esc</kbd></button></div>
 <div class="pwrbar" id="pwrbar" hidden role="toolbar" aria-label="Power wiring"><span id="pwrmsg" role="status" aria-live="polite"></span><button id="pwr-view" title="Show the other side of the rack">Switch Front/Rear</button><button id="pwr-cancel" title="Finish wiring power (Esc)" aria-keyshortcuts="Escape">Done <kbd aria-hidden="true">Esc</kbd></button></div>
 <div class="lselbar" id="lselbar" hidden role="toolbar" aria-label="Selected lead"><span class="lsel-txt" id="lsel-txt" role="status" aria-live="polite"></span><select id="lsel-plug" aria-label="3D connector boot colour" title="3D RJ45 / SFP connector boot colour"></select><button id="lsel-brush" hidden>Hide via brush</button><button id="lsel-rear" hidden>Side channel</button><button id="lsel-flip" title="Show the other side of the rack">Switch Front/Rear</button><button id="lsel-auto" hidden title="Reset to the automatic route">Auto route</button><button id="lsel-del" class="danger" title="Delete this lead (Del)" aria-keyshortcuts="Delete Backspace">Delete <kbd aria-hidden="true">Del</kbd></button><button id="lsel-done" title="Deselect the lead (Esc)" aria-keyshortcuts="Escape">Done <kbd aria-hidden="true">Esc</kbd></button></div>
 <div class="toast" id="toast" role="status"></div>
@@ -1116,11 +1126,11 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="f">Cabinet depth (mm)<input id="pdr-dep" type="number" min="150" max="1400" step="10" inputmode="numeric" list="r-deps"></label>
     <label class="f">Usable depth (mm)<input id="pdr-use" type="number" min="80" max="1400" step="5" inputmode="numeric" title="Front rail to the back of the cabinet. Leave blank to estimate it."></label>
   </fieldset>
-  <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="pd-x">Cancel</button><button id="pd-go" class="pri">Create</button></div>
+  <div class="tools dlg-act"><button id="pd-x">Cancel</button><button id="pd-go" class="pri">Create</button></div>
 </dialog>
 <dialog id="rk" aria-labelledby="rk-h">
   <h2 id="rk-h">Add a rack</h2>
-  <p class="note" style="margin:0 0 4px">Set the new rack up. You can change all of this later under the Rack tab.</p>
+  <p class="note" style="margin:0 0 4px">You can change all of this later in the Rack tab.</p>
   <fieldset class="rkf">
     <label class="f">Rack name<input id="rkr-name" maxlength="30" autocomplete="off"></label>
     <label class="f">Height (U)<input id="rkr-size" type="number" min="4" max="60" inputmode="numeric" list="r-sizes"></label>
@@ -1129,7 +1139,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="f">Cabinet depth (mm)<input id="rkr-dep" type="number" min="150" max="1400" step="10" inputmode="numeric" list="r-deps"></label>
     <label class="f">Usable depth (mm)<input id="rkr-use" type="number" min="80" max="1400" step="5" inputmode="numeric" title="Front rail to the back of the cabinet. Leave blank to estimate it."></label>
   </fieldset>
-  <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="rk-x">Cancel</button><button id="rk-go" class="pri">Add rack</button></div>
+  <div class="tools dlg-act"><button id="rk-x">Cancel</button><button id="rk-go" class="pri">Add rack</button></div>
 </dialog>
 <dialog id="prt" aria-labelledby="prt-h">
   <h2 id="prt-h">Print</h2>
@@ -1142,24 +1152,24 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="chk2"><input type="checkbox" id="prt-labels">Cable labels, one for each end of every lead</label>
     <label class="chk2"><input type="checkbox" id="prt-power" checked>Power plan (what each unit plugs into, and the leads to buy)</label>
   </div>
-  <p class="note">Each part starts on a new A4 page. To save a PDF, pick "Save as PDF" as the printer.</p>
-  <div class="tools" style="justify-content:flex-end;margin-top:12px"><button id="prt-x">Cancel</button><button id="prt-go" class="pri">Print</button></div>
+  <p class="note" title="To save a PDF, pick &quot;Save as PDF&quot; as the printer.">Each part starts a new A4 page. For a PDF, pick "Save as PDF".</p>
+  <div class="tools dlg-act"><button id="prt-x">Cancel</button><button id="prt-go" class="pri">Print</button></div>
 </dialog>
 <dialog id="ask" aria-labelledby="ask-h">
   <h2 id="ask-h">Put it on a shelf?</h2>
   <p id="ask-t" style="margin:0"></p>
-  <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="ask-x">Cancel</button><button id="ask-ears">No, use rack ears</button><button id="ask-shelf" class="pri">Put it on a shelf</button></div>
+  <div class="tools dlg-act"><button id="ask-x">Cancel</button><button id="ask-ears">No, use rack ears</button><button id="ask-shelf" class="pri">Put it on a shelf</button></div>
 </dialog>
 <dialog id="swapdlg" aria-labelledby="sw-h">
   <h2 id="sw-h">Replace with another model</h2>
   <p class="note" id="sw-note" style="margin:0 0 10px"></p>
   <input id="sw-q" type="search" placeholder="Search model, SKU, brand…" aria-label="Search the equipment library" autocomplete="off">
   <div id="sw-list" class="sw-list" role="listbox" aria-label="Models"></div>
-  <div class="tools" style="justify-content:flex-end;margin-top:12px"><button id="sw-x">Cancel</button></div>
+  <div class="tools dlg-act"><button id="sw-x">Cancel</button></div>
 </dialog>
 <dialog id="bpatch" aria-labelledby="bp-h">
   <h2 id="bp-h">Batch patch ports</h2>
-  <p class="note" style="margin:0 0 12px">Connect a block of consecutive ports between two rack units in a single step.</p>
+  <p class="note" style="margin:0 0 12px">Connect a block of ports between two units in one step.</p>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
     <label class="f">From unit<select id="bp-da"></select></label>
     <label class="f">To unit<select id="bp-db"></select></label>
@@ -1167,28 +1177,28 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="f">Start port (To)<input id="bp-pb" type="number" min="1" value="1" inputmode="numeric"></label>
     <label class="f">Number of leads<input id="bp-cnt" type="number" min="1" max="48" value="12" inputmode="numeric"></label>
     <label class="f">Pattern<select id="bp-pat"><option value="1:1">1 : 1 sequential (1→1, 2→2…)</option><option value="odd">Odd ports only (1, 3, 5…)</option><option value="even">Even ports only (2, 4, 6…)</option></select></label>
-    <label class="f">Cable media<select id="bp-med"><option value="cat6">Cat6 UTP Patch Lead</option><option value="cat6a">Cat6a Shielded 10G</option><option value="fibre">OM4 LC-LC Fibre</option><option value="dac">SFP+ / SFP28 Twinax DAC</option></select></label>
+    <label class="f">Cable media<select id="bp-med"><option value="cat6">Cat6 UTP patch lead</option><option value="cat6a">Cat6a shielded 10G</option><option value="fibre">OM4 LC-LC fibre</option><option value="dac">SFP+ / SFP28 Twinax DAC</option></select></label>
     <label class="f">3D connector boot<select id="bp-plug"></select></label>
   </div>
   <p class="note" id="bp-prev" style="margin:10px 0 0"></p>
-  <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="bp-x">Cancel</button><button id="bp-go" class="pri">Create leads</button></div>
+  <div class="tools dlg-act"><button id="bp-x">Cancel</button><button id="bp-go" class="pri">Create leads</button></div>
 </dialog>
 <dialog id="swapdrop" aria-labelledby="sd-h">
   <h2 id="sd-h">Space already occupied</h2>
   <p id="sd-t" style="margin:0"></p>
   <div class="sd-acts">
     <button type="button" id="sd-swap" class="pri">Swap positions</button>
-    <button type="button" id="sd-model" class="pri" hidden>Replace model (keep leads &amp; label)</button>
-    <button type="button" id="sd-tray">Replace (move existing to Tray)</button>
-    <button type="button" id="sd-del" class="danger">Replace &amp; Delete existing</button>
-    <button type="button" id="sd-x">Cancel</button>
+    <button type="button" id="sd-model" hidden>Replace model (keep leads and label)</button>
+    <button type="button" id="sd-tray">Replace (move existing to the tray)</button>
   </div>
+  <div class="sd-acts sd-danger"><button type="button" id="sd-del" class="danger">Replace and delete existing</button></div>
+  <div class="tools dlg-act"><button type="button" id="sd-x">Cancel</button></div>
 </dialog>
 <dialog id="cmdk" aria-label="Quick find">
   <div class="cmdk-top">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute);flex:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="cmdk-q" type="search" placeholder="Search 460+ devices, placed units, views, or actions…" autocomplete="off">
-    <button id="cmdk-x" style="min-height:26px;padding:0 8px;font-size:11px" aria-label="Esc, close search" title="Close (Esc)">Esc</button>
+    <button id="cmdk-x" aria-label="Esc, close search" title="Close (Esc)">Esc</button>
   </div>
   <div class="cmdk-list" id="cmdk-list"></div>
   <div class="cmdk-foot"><span>↑↓ Navigate · Enter Select</span><span id="cmdk-n"></span></div>
@@ -2146,6 +2156,7 @@ $('#pl-copy').onclick=()=>planDialog('copy');
 $('#pl-ren').onclick=()=>planDialog('ren');
 $('#pl-del').onclick=()=>{if(plans.length>1)planDialog('del')};
 $('#pd-x').onclick=()=>$('#pd').close();
+$('#pd').addEventListener('close',()=>{const a=document.activeElement;if((!a||a===document.body)&&$('#plans').hidden)$('#plan-b').focus()});
 $('#pd-name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#pd-go').click()}});
 $('#pd-go').onclick=async()=>{
   const mode=pdMode,name=$('#pd-name').value.trim().slice(0,60);
@@ -3348,12 +3359,12 @@ function renderLeads(){
   if(selL&&!byLead(selL))selL=null;
   updateLeadSelBar();
   if(typeof renderCableBuilder==='function')renderCableBuilder();
-  if(!ls.length){$('#leads').innerHTML=emptyState('lead','No leads yet','Build a data cable above, use Batch patch, or plan one on the rack.',null,'<button type="button" class="ic" data-es="lead" style="--i:var(--i-lead)">Plan a lead</button>');$('#shop').innerHTML='';return}
+  if(!ls.length){$('#leads').innerHTML=emptyState('lead','No leads yet','Build one above, batch patch, or plan one on the rack.',null,'<button type="button" class="ic" data-es="lead" style="--i:var(--i-lead)">Plan a lead</button>');$('#shop').innerHTML='';return}
   const shop={};
-  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Boot</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6',plg=cleanPlug(l.plug);if(q&&!q.out){const sk=q.size+'|'+med;shop[sk]=(shop[sk]||0)+1}
+  $('#leads').innerHTML=`<table class="lt" aria-labelledby="lt-h"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Boot</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6',plg=cleanPlug(l.plug);if(q&&!q.out){const sk=q.size+'|'+med;shop[sk]=(shop[sk]||0)+1}
     return `<tr data-lrow="${esc(l.id)}" class="${selL===l.id?'sel':''}"><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(endLabel(l.a))}</td><td class="w">${esc(endLabel(l.b))}</td><td><select class="lplug-sel" data-lplug="${esc(l.id)}" aria-label="3D connector boot colour for ${leadNo(l)}">${plugOptsHTML(plg)}</select></td><td>${q?`<button class="lroute" data-lsel="${esc(l.id)}" title="Select lead on rack">${esc(q.mode)}</button>`+(q.hand?` <button class="lauto" data-lauto="${esc(l.id)}" title="Reset to automatic route">Auto</button>`:''):'Not in a rack'}</td><td class="n">${q?fmtM(q.est)+(q.out?' in rack':''):'–'}</td><td class="n"><b>${q?q.out?'External run':fmtSize(q.size):'–'}</b>${l.media&&l.media!=='cat6'?` <small style="color:var(--mute)">${esc(med)}</small>`:''}</td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead" title="Remove lead" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td></tr>`}).join('')}</tbody></table>`;
   const keys=Object.keys(shop).sort((a,b)=>{const [sa,ma]=a.split('|'),[sb,mb]=b.split('|');return (+sa)-(+sb)||ma.localeCompare(mb)});
-  $('#shop').innerHTML=keys.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+keys.map(k=>{const [z,m]=k.split('|');return `<span><b>${shop[k]}</b> × ${fmtSize(+z)} ${esc(m)}</span>`}).join(''):'';
+  $('#shop').innerHTML=keys.length?'<span class="shop-h">To order</span>'+keys.map(k=>{const [z,m]=k.split('|');return `<span><b>${shop[k]}</b> × ${fmtSize(+z)} ${esc(m)}</span>`}).join(''):'';
 }
 // the lead already in port b that stops a new lead a->b going in (none for External or a brush)
 function busyFor(a,b){if(isExtEnd(b))return null;const bd=byId(b.d);if(!bd||isBrush(T[bd.type]))return null;
@@ -3397,7 +3408,7 @@ function setLeadMode(m){
   const fresh=$('#leadbar').hidden;leadMode=m;document.body.classList.toggle('leadmode',!!m);$('#leadbar').hidden=!m;
   if(m){
     $('#lead-ext').hidden=!m.a;$('#leadstep').textContent=m.a?'Step 2 of 2':'Step 1 of 2';
-    barMsg($('#leadmsg'),m.via?`From ${endLabel(m.a)} through ${byId(m.via.d).label}. Now click the target port on the other side, or press "End as External".`:m.a?`From ${endLabel(m.a)}. Now click the target port, a brush panel to pass through, or "End as External".`:'Click the source port on any device, or a brush panel to route through.',fresh);
+    barMsg($('#leadmsg'),m.via?`From ${endLabel(m.a)} through ${byId(m.via.d).label}. Now click the target port on the other side, or press "End as external".`:m.a?`From ${endLabel(m.a)}. Now click the target port, a brush panel to pass through, or "End as external".`:'Click the source port on any device, or a brush panel to route through.',fresh);
   }
   updateLeadSelBar();renderRack();
 }
@@ -3667,11 +3678,13 @@ function renderEditor(){
   ${(!d.on||isFloor(d))&&(!m.shelf||isFloor(d))?(v=>`<label class="f">${isFloor(d)?'Faces':'Fitted to'}<select id="ed-face">${(isFloor(d)?[['f','The front door'],['r','The rear door']]:[['f','Front rails, facing out'],['fi','Front rails, facing into the rack'],['r','Rear rails, facing out the back'],['ri','Rear rails, facing into the rack']]).map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}</select></label>`)(isFloor(d)?faceOf(d):faceOf(d)+(d.inw?'i':'')):''}
   ${clashOf(d)?`<p class="note warn" style="margin:0">Clash: ${esc(clashOf(d).msg)}.</p>`:''}
   ${mount}${isS.length?`<p class="note" style="margin:0">On this shelf: ${isS.map(i=>esc(i.label)).join(', ')}. They move with it.</p>`:''}
-  ${sh||isFloor(d)?`<div class="tools t1"><button data-act="tray" title="Move it to the tray">${isFloor(d)?'Take off the floor':'Take off shelf'}</button><button data-act="del" class="danger" title="Delete this unit (Del)">Delete</button></div>`
-  :m.shelf?`<p class="note" style="margin:0">Drag it onto a shelf in the rack.</p><div class="tools t1"><button data-act="del" class="danger" title="Delete this unit (Del)">Delete</button></div>`
+  ${sh||isFloor(d)?`<div class="tools t1 ed-pri"><button data-act="tray" title="Move it to the tray">${isFloor(d)?'Take off the floor':'Take off shelf'}</button></div>`
+  :m.shelf?`<p class="note" style="margin:0">Drag it onto a shelf in the rack.</p>`
   :`<div class="two"><label class="f">Rack<select id="ed-rack">${S.racks.map(r=>`<option value="${esc(r.id)}"${r.id===(d.rack||R().id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
   <label class="f">Place at U (bottom)<input id="ed-u" type="number" min="1" max="60.5" step="any" inputmode="decimal" value="${d.u==null?'':Number(d.u.toFixed(2))}"></label></div>
-  <div class="tools"><button data-act="place" title="Place it at the rack and U set above">Place</button><button data-act="up" aria-label="Move up 1U" title="Up 1U (Up arrow)" aria-keyshortcuts="ArrowUp">Up 1U</button><button data-act="down" aria-label="Move down 1U" title="Down 1U (Down arrow)" aria-keyshortcuts="ArrowDown">Down 1U</button><button data-act="tray" title="Move it to the tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (1/3 U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (1/3 U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger" title="Delete this unit (Del)" aria-keyshortcuts="Delete Backspace">Delete</button></div>`}`+`<div class="tools t1"><button data-act="swap" title="Swap this unit for another model: it keeps its label, place, leads and power">Replace with another model…</button></div>`+pwBlock(d)+(isPP?panelView(d):'');
+  <div class="tools ed-pri"><button data-act="place" title="Place it at the rack and U set above">Place</button><button data-act="tray" title="Move it to the tray">To tray</button></div>
+  <div class="tools ed-move" role="group" aria-label="Move"><button data-act="up" class="ic" style="--i:var(--i-chev-u)" aria-label="Move up 1U" title="Up 1U (Up arrow)" aria-keyshortcuts="ArrowUp">Up 1U</button><button data-act="down" class="ic" style="--i:var(--i-chev-d)" aria-label="Move down 1U" title="Down 1U (Down arrow)" aria-keyshortcuts="ArrowDown">Down 1U</button><button data-act="hup" class="ic" style="--i:var(--i-chev-u)" aria-label="Move up one rack hole" title="Up one rack hole (1/3 U). Shift+Up arrow" aria-keyshortcuts="Shift+ArrowUp">Up a hole</button><button data-act="hdown" class="ic" style="--i:var(--i-chev-d)" aria-label="Move down one rack hole" title="Down one rack hole (1/3 U). Shift+Down arrow" aria-keyshortcuts="Shift+ArrowDown">Down a hole</button></div>`}`+`<div class="tools t1"><button data-act="swap" title="Swap this unit for another model: it keeps its label, place, leads and power">Replace with another model…</button></div>`
+  +pwBlock(d)+(isPP?panelView(d):'')+`<div class="tools t1 ed-del"><button data-act="del" class="danger" title="Delete this unit (Del)" aria-keyshortcuts="Delete Backspace">Delete</button></div>`;
 }
 // Unit tab: the unit's power inlet(s) and what each is plugged into; for a PDU or UPS, how full it is
 function pwBlock(d){const p=pwOf(d),ks=socketsOf(d);if(!p&&!ks.length)return '';const t=T[d.type];let h='<fieldset class="rkf pwf"><legend>Power</legend>';
@@ -3689,7 +3702,7 @@ function srcNote(d){const ks=socketsOf(d),L=pwLoad(d.id),used=ks.filter(k=>pwAt(
     <div class="pw-meter-top"><strong>${esc(d.label||T[d.type].name)}</strong><span>${L.w} W${mx?` / ${mx} W (${Math.round(L.w/mx*100)}%)`:''}</span></div>
     <div class="pw-bar ${barCls}"><i style="width:${pct}%"></i></div>
     <div class="pw-meter-meta"><span>${used} / ${ks.length} ${ks[0].kind==='rps'?'RPS':'sockets'} used</span><span>${amps} A @ 230V · ${btu.toLocaleString()} BTU/h</span></div>
-    ${mx&&L.w>mx?'<p class="note warn" style="margin:2px 0 0">Overload risk: total max draw exceeds supply rating. Redistribute load across PDUs.</p>':''}
+    ${mx&&L.w>mx?'<p class="note warn" style="margin:2px 0 0">Overloaded: max draw exceeds the rating. Move some load to another PDU or UPS.</p>':''}
   </div>`}
 // a unit that goes or loses its sockets takes its plugs with it; inlets the unit no longer has are unplugged
 function prunePwr(){const dv=new Map(S.devices.map(d=>[d.id,d])),uk=new Set((S.unk||[]).map(d=>String(d.id)));
@@ -3713,8 +3726,8 @@ function renderPower(){const el=$('#pwlist');if(!el)return;prunePwr();const us=p
   const srcs=S.devices.filter(d=>isSource(d)&&d.status!=='remove'),shop=pwShop(),ks=Object.keys(shop).sort();
   $('#pwsum').innerHTML=(open?`<p class="note warn" style="margin:0 0 8px">${open} power inlet${open>1?'s are':' is'} not plugged in yet.</p>`:'')
     +(spof.length?`<p class="note warn" style="margin:0 0 8px">Redundancy alert: ${esc(spof.join(', '))} ${spof.length>1?'have':'has'} dual PSUs plugged into the same source.</p>`:'')
-    +(srcs.length?`<h3 style="margin:6px 0 4px">PDUs &amp; UPS Telemetry</h3>${srcs.map(srcNote).join('')}`:'<p class="note">No PDU or UPS in the plan: add one from the library (Power filter) to wire power.</p>')
-    +(ks.length?`<h3 style="margin:10px 0 4px">Power cords to order</h3><p class="note" style="margin:0">${ks.map(k=>`${shop[k]} × ${esc(k)}`).join('<br>')}</p>`:'')}
+    +(srcs.length?`<h3 style="margin:6px 0 4px">PDU and UPS load</h3>${srcs.map(srcNote).join('')}`:'<p class="note">No PDU or UPS in the plan: add one from the library (Power filter) to wire power.</p>')
+    +(ks.length?`<div class="shop pw-shop"><h3 class="shop-h">Power cords to order</h3>${ks.map(k=>`<span><b>${shop[k]}</b> × ${esc(k)}</span>`).join('')}</div>`:'')}
 // The ways a model can be mounted, as choices for the Unit tab: '19', '10' or 's' (on a shelf).
 function mountOpts(t){
   const o=(t.mounts?t.mounts:[]).map(m=>({v:String(m.std),n:`${m.std}" rack, ${m.h}U`+(m.how==='kit'?`, with ${m.kit||'a rack kit'}${m.kit?' (sold separately)':''}`:m.how==='tp'?`, ${m.note||'third-party bracket'}`:', ears included')}));
@@ -4679,9 +4692,9 @@ function askSwapDrop(dr,tg){
   $('#sd-swap').hidden=!canSwap;
   $('#sd-swap').textContent=canSwap?`Swap positions with ${blks[0].label}`:'Swap positions';
   $('#sd-model').hidden=!canModel;
-  $('#sd-model').textContent=canModel?`Replace ${blks[0].label}'s model (keep leads & label)`:'Replace model';
-  $('#sd-tray').textContent=`Replace (move ${bNames} to Tray)`;
-  $('#sd-del').textContent=`Replace & Delete ${bNames}`;
+  $('#sd-model').textContent=canModel?`Replace ${blks[0].label}'s model (keep leads and label)`:'Replace model';
+  $('#sd-tray').textContent=`Replace (move ${bNames} to the tray)`;
+  $('#sd-del').textContent=`Replace and delete ${bNames}`;
   let done=false;
   const fin=act=>{if(done)return;done=true;if(dl.open)dl.close();if(act)doSwapDrop(dr,tg,act)};
   $('#sd-swap').onclick=()=>fin('swap');
@@ -4809,7 +4822,7 @@ function replaceUnit(d,type){const t=T[type];if(!t||type===d.type)return;
   toast(`${d.label}: ${was} replaced with ${t.name}. ${mine.length-lost.length} lead${mine.length-lost.length===1?'':'s'} kept${lost.length?`, ${lost.length} removed`:''}.${moved?" It didn't fit there, so it went to the tray.":''} Undo puts it back.`)}
 function openSwap(d){const dl=$('#swapdlg'),q=$('#sw-q'),cur=T[d.type],ty=typeOf(cur);
   const nl=S.leads.filter(l=>l.a.d===d.id||l.b.d===d.id).length;
-  $('#sw-note').textContent=`${d.label} (${cur.name}${nl?`, ${nl} lead${nl>1?'s':''}`:''}). Pick the model to put in its place: it keeps its label, place, leads and power.`;
+  $('#sw-note').textContent=`${d.label} (${cur.name}${nl?`, ${nl} lead${nl>1?'s':''}`:''}). It keeps its label, place, leads and power.`;
   const list=()=>{const w=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean),hay=t=>(t.name+' '+(t.sku||'')+' '+(t.fam||'')+' '+t.b+' '+(t.note||'')).toLowerCase();
     const all=Object.entries(T).filter(([k,t])=>k!==d.type&&!t.old&&w.every(x=>hay(t).includes(x)))
       .sort((a,b)=>(typeOf(b[1])===ty)-(typeOf(a[1])===ty)||(b[1].h===cur.h)-(a[1].h===cur.h)||natural(a[1].name,b[1].name)).slice(0,80);
@@ -4968,6 +4981,15 @@ $('#b-delrack').onclick=()=>{
   toast(`Deleted ${r.name}${n?`, ${n} unit${n>1?'s':''} moved to the tray`:''}. Undo brings it back.`);
 };
 $('#r-all').addEventListener('change',e=>{showAll=e.target.checked;try{localStorage.setItem(ALL,showAll?'1':'0')}catch(err){}renderRack()});
+/* ---- inspector sections (<details class="sec" data-sec>): open or closed is a UI preference per browser, never in S ---- */
+{
+  const SK='pgi-rack-planner-sections';let st={};
+  try{const v=JSON.parse(localStorage.getItem(SK)||'{}');if(v&&typeof v==='object')st=v}catch(e){}
+  document.querySelectorAll('details.sec[data-sec]').forEach(d=>{const k=d.dataset.sec;if(typeof st[k]==='boolean')d.open=st[k];
+    d.addEventListener('toggle',()=>{if(st[k]===d.open)return;st[k]=d.open;try{localStorage.setItem(SK,JSON.stringify(st))}catch(e){}})});
+  // something the code opens inside a closed section (e.g. Paste a layout) opens the section too; toggle doesn't bubble, so capture it
+  document.addEventListener('toggle',e=>{const t=e.target;if(!t.open||!t.matches||!t.matches('details.sec details'))return;const s=t.closest('details.sec');if(s&&!s.open)s.open=true},true);
+}
 $('#b-copy').onclick=()=>{
   const txt=JSON.stringify(data(),null,1);
   const fallback=()=>{$('#io').value=txt;$('#io-d').open=true;$('#io').select();toast('Copy the text below')};
@@ -5187,20 +5209,23 @@ function layoutTopo(N){
 function renderTopo(full=true){
   const E=effTopo(),svg=$('#tp-svg');
   $('#tp-unhide').hidden=!E.hidden;$('#tp-unhide').textContent=`Show hidden (${E.hidden})`;
+  const emp=$('#tp-empty');
   if(!E.N.length){svg.setAttribute('viewBox','0 0 960 120');tsel=null;tpos={};
-    svg.innerHTML='<text x="480" y="56" text-anchor="middle" font-size="17" fill-opacity=".75">Nothing installed yet.</text><text x="480" y="82" text-anchor="middle" font-size="15" fill-opacity=".6">Place a router, firewall, switch or server in a rack and a suggested layout appears here.</text>';
+    svg.innerHTML='';svg.style.display='none';emp.hidden=false;
+    emp.innerHTML=emptyState('topo','Nothing installed yet','Place a router, firewall, switch or server in a rack to see a suggested layout.');
     if(full){$('#tp-ed').innerHTML='';renderKit()}return}
+  svg.style.display='';emp.hidden=true;emp.innerHTML='';
   const {W,H}=layoutTopo(E.N),byN=Object.fromEntries(E.N.map(n=>[n.id,n]));
   if(tsel&&!(tsel.n?byN[tsel.n]:E.L.some(l=>l.k===tsel.l))){tsel=null;tconnect=false}
   tpos=Object.fromEntries(E.N.map(n=>[n.id,[n.x,n.y]]));
   const f=v=>v.toFixed(1);let s='';
-  E.L.forEach(l=>{const a=byN[l.a],b=byN[l.b],sel=tsel&&tsel.l===l.k,c=sel?'var(--sel)':l.stack?'var(--new)':'#8d8c86',pts=`x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}"`;
-    s+=`<g class="tl" data-l="${esc(l.k)}"><line ${pts} stroke="transparent" stroke-width="16"/><line ${pts} stroke="${c}" stroke-width="${l.stack||sel?3.5:2.5}"${l.dash?' stroke-dasharray="7 6"':''}/>`;
+  E.L.forEach(l=>{const a=byN[l.a],b=byN[l.b],sel=tsel&&tsel.l===l.k,c=sel?'var(--sel)':l.stack?'var(--new)':'var(--topo-line)',pts=`x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}"`;
+    s+=`<g class="tl${sel?' sel':''}" data-l="${esc(l.k)}"><line ${pts} stroke="transparent" stroke-width="16"/><line ${pts} stroke="${c}" stroke-width="${l.stack||sel?3.5:2.5}"${l.dash?' stroke-dasharray="7 6"':''}/>`;
     if(l.label){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,tw=l.label.length*7.2+14;s+=`<rect x="${f(mx-tw/2)}" y="${f(my-11)}" width="${f(tw)}" height="22" rx="5" fill="var(--card)"/><text x="${f(mx)}" y="${f(my+5)}" text-anchor="middle" font-size="13" fill-opacity=".85">${esc(l.label)}</text>`}
     s+='</g>'});
   E.N.forEach(n=>{const sel=tsel&&tsel.n===n.id,link=tconnect&&tsel&&tsel.n&&tsel.n!==n.id,x=n.x-n.w/2,y=n.y-n.h/2;
-    const st=sel?'var(--sel)':n.kind==='new'?'var(--new)':n.kind==='maybe'?'var(--may)':'#8d8c86';
-    s+=`<g class="tn" data-n="${esc(n.id)}"><rect x="${f(x)}" y="${f(y)}" width="${n.w}" height="${n.h}" rx="${n.pill?n.h/2:8}" fill="var(--card)" stroke="${st}" stroke-width="${sel||n.kind==='new'?3:2}"${n.extra||link?' stroke-dasharray="6 5"':''}/>`;
+    const st=sel?'var(--sel)':n.kind==='new'?'var(--new)':n.kind==='maybe'?'var(--may)':'var(--topo-line)';
+    s+=`<g class="tn${sel?' sel':''}" data-n="${esc(n.id)}"><rect x="${f(x)}" y="${f(y)}" width="${n.w}" height="${n.h}" rx="${n.pill?n.h/2:8}" fill="var(--card)" stroke="${st}" stroke-width="${sel||n.kind==='new'?3:2}"${n.extra||link?' stroke-dasharray="6 5"':''}/>`;
     const cx=n.color&&HEX.test(n.color)?n.x+5:n.x;
     if(n.color&&HEX.test(n.color))s+=`<rect x="${f(x+8)}" y="${f(y+9)}" width="6" height="${n.h-18}" rx="3" fill="${n.color}"/>`;
     s+=n.sub?`<text x="${f(cx)}" y="${f(n.y-4)}" text-anchor="middle" font-size="16" font-weight="600">${esc(n.label)}</text><text x="${f(cx)}" y="${f(n.y+16)}" text-anchor="middle" font-size="13" fill-opacity=".7">${esc(n.sub)}</text>`
@@ -5225,7 +5250,7 @@ function renderKit(){
     if(m.how==='kit'&&m.kit){const k='kit:'+m.kit;g[k]=g[k]||{n:`${m.kit} (rack kit for ${t.name})`,q:0,u:-1};g[k].q++}});
   const rows=Object.values(g);
   $('#tp-kit').innerHTML=rows.length?`<table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rack U</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${r.q}</td><td class="n">${r.u>0?r.u+'U':r.u<0?'–':'on a shelf'}</td></tr>`).join('')}</tbody></table>`
-    :'<p class="note" style="margin:0">No new kit is installed yet. Units marked New show here once they\'re placed in a rack.</p>';
+    :'<p class="note" style="margin:0">No new kit yet. Units marked New show here once placed in a rack.</p>';
   const h=[],by=r=>placed.filter(d=>role(d)===r),pairs=a=>{const c={};a.forEach(d=>c[d.type]=(c[d.type]||0)+1);return Object.entries(c).filter(e=>e[1]>1)};
   const rt=by('router'),sw=by('switch'),active=rt.length||sw.length||by('server').length||nw.length;
   if(active){
@@ -5504,11 +5529,11 @@ $('#pals').addEventListener('click',e=>{
     specs.push(['Height',(t.h||1)+'U'+(t.w===10?' (10")':' (19")')]);
     if(t.d)specs.push(['Depth',t.d+' mm']);
     if(t.ports)specs.push(['Ports',t.ports+(t.poeN?` (${t.poeN} PoE)`:'')]);
-    if(t.poe)specs.push(['PoE Budget',t.poe+' W']);
-    if(t.watts)specs.push(['Max Power',t.watts+' W']);
-    if(t.pw&&t.pw.t&&t.pw.t!=='none'&&PIN[t.pw.t])specs.push(['Power Inlet',PIN[t.pw.t].n+((t.pw.n||1)>1?` × ${t.pw.n}`:'')]);
+    if(t.poe)specs.push(['PoE budget',t.poe+' W']);
+    if(t.watts)specs.push(['Max power',t.watts+' W']);
+    if(t.pw&&t.pw.t&&t.pw.t!=='none'&&PIN[t.pw.t])specs.push(['Power inlet',PIN[t.pw.t].n+((t.pw.n||1)>1?` × ${t.pw.n}`:'')]);
     if(t.so)specs.push(['Outlets',`${t.so}× ${SOCKN[t.sock||'uk']||t.sock||'Outlet'}`]);
-    if(t.bso)specs.push(['UPS Outlets',`${t.bso.n}× ${SOCKN[t.bso.sock||'c13']||'C13'}`]);
+    if(t.bso)specs.push(['UPS outlets',`${t.bso.n}× ${SOCKN[t.bso.sock||'c13']||'C13'}`]);
     pop.innerHTML=`<div class="lp-title">${esc(t.name)}</div><div class="lp-sku">${esc([t.fam,t.sku].filter(Boolean).join(' · ')||t.b)}</div>${faceHtml}<dl class="lp-dl">${specs.map(s=>`<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join('')}</dl>${t.note?`<div class="lp-note">${esc(t.note)}</div>`:''}`;
     pop.hidden=false;
     const rc=el.getBoundingClientRect(),pw=pop.offsetWidth||340,ph=pop.offsetHeight||220;
@@ -5832,11 +5857,11 @@ function renderAudit(){
   $('#audit-score').textContent=badN?`${badN} critical · ${warnN} advisory`:warnN?`${warnN} advisory`:`Score ${score}/100`;
 
   elKpi.innerHTML=`
-    <div class="kpi"><span class="k-lab">Rack Space Used</span><span class="k-val">${usedSlots.size}U <small>/ ${totalU}U</small></span><span class="k-sub">${uPct}% filled · ${totalU-usedSlots.size}U free</span></div>
-    <div class="kpi"><span class="k-lab">Peak Power Draw</span><span class="k-val">${totalW.toLocaleString()} W</span><span class="k-sub">${amps} A @ 230V · ${unplugged?`${unplugged} inlet${unplugged>1?'s':''} unwired`:'All inlets wired'}</span></div>
-    <div class="kpi"><span class="k-lab">Thermal Output</span><span class="k-val">${btu.toLocaleString()} <small>BTU/h</small></span><span class="k-sub">${(btu/12000).toFixed(2)} cooling tons</span></div>
-    <div class="kpi"><span class="k-lab">PoE Capacity</span><span class="k-val">${poeCap} W</span><span class="k-sub">${poeNeedPorts} mapped PoE drop${poeNeedPorts===1?'':'s'} (~${poeEstW} W)</span></div>
-    <div class="kpi"><span class="k-lab">Engineering Score</span><span class="k-val" style="color:${badN?'var(--bad)':warnN?'var(--may)':'var(--new)'}">${score}%</span><span class="k-sub">${badN} critical · ${warnN} warning${warnN===1?'':'s'}</span></div>
+    <div class="kpi"><span class="k-lab">Rack space used</span><span class="k-val">${usedSlots.size}U <small>/ ${totalU}U</small></span><span class="k-sub">${uPct}% filled · ${totalU-usedSlots.size}U free</span></div>
+    <div class="kpi"><span class="k-lab">Peak power draw</span><span class="k-val">${totalW.toLocaleString()} W</span><span class="k-sub">${amps} A @ 230V · ${unplugged?`${unplugged} inlet${unplugged>1?'s':''} unwired`:'All inlets wired'}</span></div>
+    <div class="kpi"><span class="k-lab">Thermal output</span><span class="k-val">${btu.toLocaleString()} <small>BTU/h</small></span><span class="k-sub">${(btu/12000).toFixed(2)} cooling tons</span></div>
+    <div class="kpi"><span class="k-lab">PoE capacity</span><span class="k-val">${poeCap} W</span><span class="k-sub">${poeNeedPorts} mapped PoE drop${poeNeedPorts===1?'':'s'} (~${poeEstW} W)</span></div>
+    <div class="kpi"><span class="k-lab">Engineering score</span><span class="k-val" style="color:${badN?'var(--bad-ink)':warnN?'var(--warn-ink)':'var(--ok-ink)'}">${score}%</span><span class="k-sub">${badN} critical · ${warnN} warning${warnN===1?'':'s'}</span></div>
   `;
 
   elChk.innerHTML=checks.map(c=>`
@@ -5856,7 +5881,7 @@ function renderAudit(){
     eqMap[k].qty++;
     if(m.how==='kit'&&m.kit){
       const kk='kit:'+m.kit;
-      if(!eqMap[kk])eqMap[kk]={name:`Rackmount Kit (${t.name})`,sku:m.kit,status:'New',u:0,w:0,qty:0};
+      if(!eqMap[kk])eqMap[kk]={name:`Rackmount kit (${t.name})`,sku:m.kit,status:'New',u:0,w:0,qty:0};
       eqMap[kk].qty++;
     }
   });
@@ -5870,20 +5895,20 @@ function renderAudit(){
   const leadShop={};
   (S.leads||[]).forEach(l=>{
     const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6';
-    const len=q?(q.out?'External Run':fmtSize(q.size)):'Unplaced';
+    const len=q?(q.out?'External run':fmtSize(q.size)):'Unplaced';
     const k=med+'|'+len;
     leadShop[k]=(leadShop[k]||0)+1;
   });
   Object.entries(leadShop).sort().forEach(([k,qty])=>{
     const [med,len]=k.split('|');
-    cbRows.push({cat:'Data Patch',item:`${med} Patch Lead`,spec:len,qty});
+    cbRows.push({cat:'Data lead',item:`${med} patch lead`,spec:len,qty});
   });
   const pShop=pwShop();
   Object.entries(pShop).sort().forEach(([item,qty])=>{
-    cbRows.push({cat:'Power Cord',item,spec:'1.5 m – 2.0 m',qty});
+    cbRows.push({cat:'Power cord',item,spec:'1.5 m – 2.0 m',qty});
   });
   $('#audit-cb-n').textContent=`${cbRows.reduce((a,r)=>a+r.qty,0)} cables`;
-  elCb.innerHTML=cbRows.length?`<table><thead><tr><th>Category</th><th>Cable Type</th><th>Length / Spec</th><th class="n">Qty</th></tr></thead><tbody>${cbRows.map(r=>`<tr><td>${esc(r.cat)}</td><td>${esc(r.item)}</td><td style="color:var(--mute)">${esc(r.spec)}</td><td class="n">${r.qty}</td></tr>`).join('')}</tbody></table>`
+  elCb.innerHTML=cbRows.length?`<table><thead><tr><th>Category</th><th>Cable type</th><th>Length or spec</th><th class="n">Qty</th></tr></thead><tbody>${cbRows.map(r=>`<tr><td>${esc(r.cat)}</td><td>${esc(r.item)}</td><td style="color:var(--mute)">${esc(r.spec)}</td><td class="n">${r.qty}</td></tr>`).join('')}</tbody></table>`
     :'<p class="note" style="margin:0">No patch leads or power cords wired yet.</p>';
 }
 $('#audit-checks').addEventListener('click',e=>{
@@ -5944,16 +5969,16 @@ $('#b-audit-csv').onclick=()=>{
   function buildItems(q){
     const ql=q.trim().toLowerCase(),out=[];
     const actions=[
-      {t:'Action',title:'Auto-wire A/B Power Redundancy',sub:'Connect PDUs to UPSs and balance dual PSUs',run:()=>autoWirePower()},
-      {t:'Action',title:'Toggle Visual Power Wiring Mode',sub:'Click inlets & PDU sockets directly on the rack',run:()=>togglePowerMode()},
-      {t:'Action',title:'Batch Patch Ports…',sub:'Connect a consecutive block of ports (Cat6 / 10G / OM4 / DAC)',run:()=>$('#b-bpatch').click()},
-      {t:'View',title:'Open 3D Studio View',sub:'Interactive 3D cabinet with doors, thermal & power cables',run:()=>{location.hash='#rack';vmode='3';try{localStorage.setItem(VK,'3')}catch(e){}renderRack()}},
-      {t:'View',title:'Open Rack Audit & BOM',sub:'Health score, thermal BTU, power load, CSV export',run:()=>{location.hash='#audit'}},
-      {t:'View',title:'Open Network Topology Diagram',sub:'Auto-generated logical network map',run:()=>{location.hash='#topology'}},
-      {t:'Template',title:'Load Showcase: Enterprise 42U Core Rack',sub:'Dual UPS, dual 16A PDUs, Dell PowerEdge, FortiGate HA',run:()=>openShowcaseTemplate('enterprise42')},
-      {t:'Template',title:'Load Showcase: 12U Edge Branch Cabinet',sub:'Aruba PoE+, FortiGate, Synology NAS, Smart-UPS 1500',run:()=>openShowcaseTemplate('branch12')},
-      {t:'Template',title:'Load Showcase: 10" Homelab Mini Rack',sub:'MikroTik RB5009, 12-port patch, fibre ONT, 10" PDU',run:()=>openShowcaseTemplate('homelab10')},
-      {t:'Theme',title:'Toggle Dark Studio / Light Architect Theme',sub:'Switch workspace lighting',run:()=>$('#b-theme').click()},
+      {t:'Action',title:'Auto-wire A/B power redundancy',sub:'Connect PDUs to UPSs and balance dual PSUs',run:()=>autoWirePower()},
+      {t:'Action',title:'Toggle visual power wiring mode',sub:'Click inlets & PDU sockets directly on the rack',run:()=>togglePowerMode()},
+      {t:'Action',title:'Batch patch ports…',sub:'Connect a consecutive block of ports (Cat6 / 10G / OM4 / DAC)',run:()=>$('#b-bpatch').click()},
+      {t:'View',title:'Open 3D Studio view',sub:'Interactive 3D cabinet with doors, thermal & power cables',run:()=>{location.hash='#rack';vmode='3';try{localStorage.setItem(VK,'3')}catch(e){}renderRack()}},
+      {t:'View',title:'Open rack audit & BOM',sub:'Health score, thermal BTU, power load, CSV export',run:()=>{location.hash='#audit'}},
+      {t:'View',title:'Open network topology diagram',sub:'Auto-generated logical network map',run:()=>{location.hash='#topology'}},
+      {t:'Template',title:'Load showcase: Enterprise 42U Core Rack',sub:'Dual UPS, dual 16A PDUs, Dell PowerEdge, FortiGate HA',run:()=>openShowcaseTemplate('enterprise42')},
+      {t:'Template',title:'Load showcase: 12U Edge Branch Cabinet',sub:'Aruba PoE+, FortiGate, Synology NAS, Smart-UPS 1500',run:()=>openShowcaseTemplate('branch12')},
+      {t:'Template',title:'Load showcase: 10" Homelab Mini Rack',sub:'MikroTik RB5009, 12-port patch, fibre ONT, 10" PDU',run:()=>openShowcaseTemplate('homelab10')},
+      {t:'Theme',title:'Toggle Dark Studio / Light Architect theme',sub:'Switch workspace lighting',run:()=>$('#b-theme').click()},
       {t:'Help',title:'Keyboard shortcuts',sub:'Every shortcut in one list (press ?)',run:()=>openKeys()}
     ];
     actions.forEach(a=>{if(!ql||(a.title+' '+a.sub+' '+a.t).toLowerCase().includes(ql))out.push(a)});
@@ -5962,7 +5987,7 @@ $('#b-audit-csv').onclick=()=>{
       const t=T[d.type];if(!t)return;
       const txt=`${d.label} ${t.name} ${t.sku||''} ${d.u!=null?uName(d.u):'tray'}`.toLowerCase();
       if(!ql||txt.includes(ql)){
-        out.push({t:'In Plan',title:d.label||t.name,sub:`${t.name} · ${d.u!=null?`${rackOf(d.rack).name} ${uName(d.u)}`:'Tray'}`,run:()=>{if(d.rack)setCur(d.rack);location.hash='#rack';select(d.id)}});
+        out.push({t:'In plan',title:d.label||t.name,sub:`${t.name} · ${d.u!=null?`${rackOf(d.rack).name} ${uName(d.u)}`:'Tray'}`,run:()=>{if(d.rack)setCur(d.rack);location.hash='#rack';select(d.id)}});
       }
     });
     // Hardware catalog search (up to 20 matches)
@@ -5972,7 +5997,7 @@ $('#b-audit-csv').onclick=()=>{
       const hay=`${t.name} ${t.sku||''} ${t.fam||''} ${t.b} ${t.note||''}`.toLowerCase();
       if(!ql&&!libFavs.has(k))continue;
       if(ql&&!ql.split(/\s+/).every(w=>hay.includes(w)))continue;
-      out.push({t:'Add Kit',title:t.name,sub:`${t.h||1}U · ${t.w||19}"${t.watts?` · ${t.watts}W`:''}${t.poe?` · ${t.poe}W PoE`:''} — adds to rack`,run:()=>{
+      out.push({t:'Add kit',title:t.name,sub:`${t.h||1}U · ${t.w||19}"${t.watts?` · ${t.watts}W`:''}${t.poe?` · ${t.poe}W PoE`:''} — adds to rack`,run:()=>{
         pushRecent(k);const rk=R(),m=pickMount(t,rk),h=m?m.h:t.h||1;let pu=null;
         if(m&&!m.shelf){pu=findFreeU(rk,h,k,fitOf(m),'f')}
         snap();const nd=newDev(k,pu!=null?rk.id:null,pu);if(pu!=null&&m&&(t.mounts||nd.fit))nd.fit=fitOf(m);

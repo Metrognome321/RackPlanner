@@ -162,6 +162,7 @@
   --hw-acc: var(--p-cyan-400);
   --hw-acc-hi: var(--p-cyan-200);
   --hw-acc-glow: color-mix(in srgb, var(--p-cyan-400) 55%, transparent);
+  --topo-line: #8d8c86;   /* topology boxes and lines for kit that stays (the Keep grey) */
   --hw-rail-ink: var(--p-slate-400);  /* rail U numbers and floor label: 5.1:1 on the lightest rail stop (#16212c); primitives don't change with the theme */
 
   /* ---- 5. Legacy aliases ---- */
@@ -237,6 +238,7 @@
   --canvas-bg: radial-gradient(circle, rgba(15, 23, 42, 0.08) 1px, transparent 1.2px) 0 0 / 24px 24px,
                linear-gradient(180deg, #edf2f7 0%, #e4ebf3 100%);
   --v3-bg: radial-gradient(ellipse 80% 65% at 50% 25%, #f8fafc 0%, #e2e8f0 70%, #cbd5e1 100%);
+  --topo-line: #6f7682;   /* 4.6:1 on white */
 }
 
 body {
@@ -1569,6 +1571,8 @@ dialog#cmdk::backdrop { background: var(--scrim); }
   outline: none;
 }
 #cmdk-x {
+  min-height: 26px;
+  padding: 0 8px;
   font: 500 var(--fs-xs) var(--font-mono);
   color: var(--mute);
   background: var(--surface-3);
@@ -1655,16 +1659,22 @@ dialog#cmdk::backdrop { background: var(--scrim); }
   color: var(--mute);
 }
 
-dialog:is(#bpatch, #prt, #pd, #rk, #ask, #swapdlg, #swapdrop) {
+/* every <dialog> shares one surface; #cmdk and #keys keep padding 0 and their own widths (id rules above/below) */
+dialog {
   background: var(--surface-1);
   color: var(--ink);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-xl);
   padding: 20px 22px;
   box-shadow: var(--e3);
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
 }
 dialog#bpatch { width: min(500px, calc(100vw - 32px)); }
-dialog::backdrop { background: var(--scrim); }
+dialog#swapdlg { width: min(560px, calc(100vw - 32px)); }
+dialog#swapdrop { width: min(440px, calc(100vw - 32px)); }
+dialog::backdrop { background: var(--scrim, rgba(3, 6, 10, 0.66)); }
 dialog h2 {
   font: 600 var(--fs-lg)/1.25 var(--font-ui);
   letter-spacing: -0.005em;
@@ -2549,6 +2559,338 @@ dialog#keys {
 /* once the dock can wrap, a drawn divider can land at a row's end: the wider gap separates the groups instead */
 .v3bar-sep { display: none; }
 
+/* ==========================================================================
+   Secondary surfaces (v2.10 phase 4): dialogs, inspector sections, leads list,
+   unit actions, plans popover, print dialog, topology. Hooks are the ids and
+   classes the JS already uses; new classes are styling only.
+   ========================================================================== */
+
+/* ---- Dialogs: opacity/transform entrance (no fill-mode); closing stays instant, because
+        #swapdrop and #ask resolve in their close handler ---- */
+@keyframes dlg-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes scrim-in { from { opacity: 0; } }
+dialog[open] { animation: dlg-in var(--dur-2) var(--ease); }
+dialog[open]::backdrop { animation: scrim-in var(--dur-2) var(--ease); }
+/* footer: Cancel, then secondary, then the primary; a separated danger sits above it */
+dialog .dlg-act {
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+dialog .dlg-act button { min-height: var(--h-lg); }
+dialog .note { font-size: var(--fs-md); }
+/* a destructive confirm is solid (planDialog swaps #pd-go between .pri and .danger) */
+dialog .dlg-act button.danger,
+#pd-go.danger {
+  background: var(--bad-solid);
+  border-color: var(--bad-solid);
+  color: var(--on-solid);
+  font-weight: 600;
+}
+dialog .dlg-act button.danger:hover:not(:disabled),
+#pd-go.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bad-solid) 86%, #000);
+  border-color: color-mix(in srgb, var(--bad-solid) 86%, #000);
+}
+/* Space already occupied: choices, then the destructive one set apart, then Cancel */
+#swapdrop .sd-acts button {
+  min-height: var(--h-lg);
+  padding: 8px 12px;
+  white-space: normal;
+  line-height: 1.3;
+}
+#swapdrop .sd-danger {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+#swapdrop .dlg-act { margin-top: var(--sp-2); padding-top: 0; border-top: 0; }
+#swapdrop #sd-t, #ask #ask-t { color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.45; }
+/* Replace with another model: the result rows look like the library list */
+#sw-list .pal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: transparent;
+  cursor: pointer;
+}
+#sw-list .pal:hover,
+#sw-list .pal:focus-visible {
+  background: var(--surface-hover);
+  border-color: var(--line-strong);
+}
+#sw-list .pal.mine { border-style: dashed; border-color: var(--line); }
+#sw-list .pn { min-width: 0; font-size: var(--fs-md); line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+#sw-list .pn small { margin-top: 2px; font: var(--fs-xs) var(--font-mono); color: var(--mute); }
+#sw-list .pal b { font: 500 var(--fs-xs) var(--font-mono); color: var(--mute); }
+#sw-list .lnone { padding: var(--sp-3) 2px; color: var(--mute); font-size: var(--fs-md); }
+#swapdlg #sw-note { font-size: var(--fs-md); }
+/* Print: long labels wrap beside their box; a sub-option dims while its parent is off (visual only) */
+.prt-o .chk2 {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 6px 0;
+  line-height: 1.4;
+}
+.prt-o .chk2 input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; }
+.prt-o .sub2 { padding-left: 28px; }
+.prt-o .chk2 { transition: color var(--dur-1) var(--ease); }
+/* dimmed with colour, not opacity, so the text and the focus ring keep their contrast */
+.prt-o:has(#prt-rack:not(:checked)) .chk2:has(#prt-leads),
+.prt-o:has(#prt-map:not(:checked)) .chk2:has(#prt-unused) { color: var(--mute); }
+
+/* ---- Inspector sections (Rack tab, connector boot): <details class="sec">, open state per browser ---- */
+.insp .card.secs { padding-top: 0; }
+details.sec { border-bottom: 1px solid var(--line); }
+.insp .card.secs > details.sec:last-child { border-bottom: 0; }
+details.sec > summary {
+  min-height: 42px;
+  gap: var(--sp-2);
+  font: 600 var(--fs-md)/1.2 var(--font-ui);
+  color: var(--ink);
+  list-style: none;
+  user-select: none;
+}
+/* one chevron for every section: the same mask chevron as Build a lead (.cb-chev) */
+details.sec > summary::before {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 0;
+  margin: 0 8px 0 0;
+  background: var(--mute);
+  -webkit-mask: var(--i-chev) center/contain no-repeat;
+  mask: var(--i-chev) center/contain no-repeat;
+  transform: none;
+}
+details.sec[open] > summary::before { transform: rotate(90deg); }
+details.sec > summary:hover::before { background: var(--acc); }
+/* the summary text is a real heading (screen-reader heading navigation) that looks like the summary */
+.sec-t { margin: 0; font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }
+details.sec > summary small {
+  margin-left: auto;
+  font: 500 var(--fs-sm) var(--font-mono);
+  color: var(--mute);
+}
+.sec-b {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 2px 0 var(--sp-4);
+  min-width: 0;
+}
+.sec-b > :is(.note, .tools, label.f, .rkf, .rset, details) { margin: 0; }
+.sec-b > .cmf { border: 0; border-radius: 0; padding: 0; }
+.sec-b > details > summary { min-height: 36px; font-size: var(--fs-md); }
+/* the Rack section: rack switcher with Add rack beside it */
+.rtabs-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-2); }
+.rtabs-row .rtabs { flex: 1 1 160px; margin: 0; }
+.rtabs-row #b-addrack { min-height: var(--h); padding: 0 10px; gap: 6px; font-size: var(--fs-sm); }
+.rtabs-row #b-addrack::before { width: 12px; height: 12px; }
+/* danger buttons sit apart at the end of their section, quiet until hovered */
+.sec-danger { padding-top: var(--sp-3); border-top: 1px dashed var(--line); }
+/* secondary destructive actions outside dialog footers are quiet until hovered */
+.insp .sec-b .tools button.danger,
+#v-topo .tools button.danger { border-color: transparent; }
+.insp .sec-b .tools button.danger:hover:not(:disabled),
+#v-topo .tools button.danger:hover:not(:disabled) { border-color: var(--bad-solid); }
+#photo-card .ph { min-height: 96px; }
+
+/* ---- Leads tab: builder, connector boot, the list, To order ---- */
+.cb-wrap > summary::before { content: none; }   /* it has its own mask chevron (.cb-chev) */
+/* connector boot: a card like Build a lead above it */
+#ip-leads details.sec {
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--pane);
+}
+#ip-leads details.sec > summary { min-height: 40px; padding: 0 12px; }
+#ip-leads details.sec .plug-box { margin: 0; padding: 2px 12px 12px; border: 0; background: none; }
+.plug-foot .note { margin: 0; font-size: var(--fs-sm); }
+.sec-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+}
+.sec-h h3 {
+  margin: 0 auto 0 0;
+  font: 600 var(--fs-md)/1.2 var(--font-ui);
+  color: var(--ink);
+}
+.sec-h .chk2 { min-height: var(--h); gap: 6px; font-size: var(--fs-sm); color: var(--ink-soft); }
+.sec-h .chk2 input { width: 16px; height: 16px; }
+.sec-h button { min-height: var(--h); padding: 0 10px; gap: 6px; font-size: var(--fs-sm); }
+.sec-h button.ic::before { width: 14px; height: 14px; }
+/* the lead table keeps its columns (CSV export reads schedule(), not the table): denser rows,
+   zebra, a header that stays put while the list scrolls */
+#leads {
+  max-height: min(56vh, 520px);
+  overflow: auto;
+  scroll-padding-top: 32px;   /* a control focused upwards isn't hidden under the sticky header */
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+#leads:has(> .es) { max-height: none; border-style: dashed; }
+#leads .lt { font-size: var(--fs-sm); border-collapse: separate; border-spacing: 0; }
+#leads .lt th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  font: 500 var(--fs-xs)/1.3 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+#leads .lt td { padding: 5px 6px; border-bottom: 1px solid var(--line); line-height: 1.3; }
+/* From and To wrap to about two lines instead of one word a line; the list scrolls sideways for the rest,
+   with Lead (the size to buy) and the remove button pinned at the right */
+#leads .lt td.w { min-width: 7em; }
+#leads .lplug-sel { max-width: 5.5em; }
+#leads .lt :is(th, td):last-child { position: sticky; right: 0; z-index: 1; background: var(--surface-1); }
+#leads .lt :is(th, td):nth-last-child(2) {
+  position: sticky;
+  right: 34px;
+  z-index: 1;
+  background: var(--surface-1);
+  box-shadow: -1px 0 0 var(--line);
+}
+#leads .lt thead th:is(:last-child, :nth-last-child(2)) { z-index: 2; background: var(--surface-2); }
+#leads .lt td:first-child { font: 500 var(--fs-xs) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--mute); }
+#leads .lt :is(td, th).n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+#leads .lt td.n b { font-weight: 600; color: var(--ink); }
+#leads .lt td:last-child { padding: 0 2px; width: 34px; }
+#leads .lt button.x { width: 30px; min-height: 30px; }
+#leads .lt tbody tr:last-child td { border-bottom: 0; }
+#leads .lt tbody tr:nth-child(even) td { background: var(--zebra); }
+#leads .lt tbody tr:nth-child(even) td:is(:last-child, :nth-last-child(2)) { background: linear-gradient(var(--zebra), var(--zebra)), var(--surface-1); }
+#leads .lt tbody tr:hover td { background: var(--surface-hover); }
+#leads .lt tbody tr.sel td { background: var(--acc-soft); }
+#leads .lt tbody tr.sel td:is(:last-child, :nth-last-child(2)) { background: linear-gradient(var(--acc-soft), var(--acc-soft)), var(--surface-1); }
+#leads .lt tbody tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--acc); color: var(--acc); }
+/* To order chips (leads here, power cords in the Power tab) */
+.shop { gap: 6px; margin-top: var(--sp-3); align-items: center; }
+.shop span {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font: 500 var(--fs-sm)/1.35 var(--font-mono);
+  color: var(--ink-soft);
+  white-space: normal;
+}
+.shop span b { color: var(--ink); }
+.shop .shop-h {
+  flex-basis: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 var(--fs-md)/1.2 var(--font-ui);
+  color: var(--ink);
+}
+#pwsum .pw-shop { margin-top: var(--sp-4); }
+#pwsum .pw-shop .shop-h { margin: 0; font: 600 var(--fs-md)/1.2 var(--font-ui); letter-spacing: normal; text-transform: none; color: var(--ink); }
+.lt-io { margin-top: var(--sp-3); }
+.lt-how { margin-top: var(--sp-2); }
+.lt-how > summary { min-height: 36px; font-size: var(--fs-md); color: var(--ink-soft); }
+
+/* ---- Unit tab: Place / To tray, then the move group, then Replace, then Delete on its own ---- */
+.insp .ed > .tools.ed-move button.ic { gap: 6px; }
+.insp .ed > .tools.ed-move button.ic::before { width: 12px; height: 12px; opacity: 0.8; }
+.insp .ed > .tools.ed-del {
+  overflow: visible;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-3);
+}
+.insp .ed > .tools.ed-del button {
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: transparent;
+}
+.insp .ed > .tools.ed-del button:hover:not(:disabled) {
+  background: var(--bad-solid);
+  border-color: var(--bad-solid);
+  color: var(--on-solid);
+}
+
+/* ---- Plans popover: capped height that scrolls, a short opening fade, Delete set apart ---- */
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } }
+.plans {
+  max-height: min(calc(100vh - var(--hdr-h) - 24px), 680px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.plans:not([hidden]) { animation: pop-in var(--dur-1) var(--ease); }
+.plans .pl-acts #pl-del { margin-left: auto; background: transparent; border-color: transparent; }
+.plans .pl-acts #pl-del:hover:not(:disabled) { background: var(--bad-solid); border-color: var(--bad-solid); color: var(--on-solid); }
+.plans .pl-file { margin-top: var(--sp-2); }
+.plans .plist2 { max-height: none; overflow: visible; }   /* one scroller: the popover itself */
+.plans .pl-file button { background: transparent; border-color: transparent; color: var(--ink-soft); }
+.plans .pl-file button:hover:not(:disabled) { background: var(--surface-hover); color: var(--ink); }
+.tpl-grid { gap: 4px; }
+.tpl-btn { gap: 1px; padding: 6px 10px; }
+.tpl-btn:hover:not(:disabled) { border-color: var(--acc-border); }
+.tpl-btn small {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ---- Topology: panels like Audit, hover and selected glow on boxes and lines, an empty state ---- */
+#v-topo .topo > .card {
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+}
+#tp-svg .tn:active { cursor: grabbing; }
+#tp-svg :is(.tn rect:first-of-type, .tl line:nth-of-type(2)) { transition: filter var(--dur-1) var(--ease); }
+#tp-svg .tn:hover rect:first-of-type { filter: drop-shadow(0 0 5px var(--acc-glow)); }
+#tp-svg .tn.sel rect:first-of-type { filter: drop-shadow(0 0 8px var(--acc-glow)); }
+#tp-svg .tl:hover line:nth-of-type(2) { filter: drop-shadow(0 0 3px var(--acc-glow)); }
+#tp-svg .tl.sel line:nth-of-type(2) { filter: drop-shadow(0 0 5px var(--acc-glow)); }
+/* while the empty state shows, the hidden diagram's wrapper and the empty editor take no space
+   (their margins are inline, hence !important) */
+.tp-empty:not([hidden]) + .scroll { margin-top: 0 !important; }
+#tp-ed:empty { margin-top: 0 !important; }
+.tp-empty .es {
+  margin-top: 10px;
+  padding-block: var(--sp-8);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+}
+#tp-ed:not(:empty) {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+#tp-ed .pos { font: 500 var(--fs-sm)/1.35 var(--font-ui); color: var(--mute); }
+#v-topo ul.pts li { font-size: var(--fs-md); line-height: 1.45; color: var(--ink-soft); }
+#tp-kit table { border-collapse: separate; border-spacing: 0; }
+#tp-kit tbody tr:nth-child(even) td { background: var(--zebra); }
+#tp-kit :is(td, th).n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---- Audit: the right column stacks its two tables ---- */
+.audit-stack { display: grid; gap: 20px; min-width: 0; }
+
 /* ---- Responsive layout: theme values per breakpoint, so index.html's
         <1000px and <600px rules (padding, full-bleed .vtop, 70vh 3D) still win there.
         .vtop margin-bottom stays 18px to match Fit's "+18". ---- */
@@ -2777,7 +3119,15 @@ dialog#keys {
   .lib .tools button,
   .cb-actions .pri,
   #sw-q,
-  #lsel-plug {
+  #lsel-plug,
+  .rtabs-row #b-addrack,
+  .sec-h button,
+  dialog .dlg-act button,
+  #leads .lt button.x,
+  .prt-o .chk2,
+  .sec-h .chk2,
+  .sec-b > details > summary,
+  .lt-how > summary {
     min-height: var(--h-touch);
   }
 }
