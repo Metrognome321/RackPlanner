@@ -604,7 +604,105 @@ export function mount(el, bridge, opts = {}) {
   const CYL_CAP = new THREE.CylinderGeometry(0.955, 1, 1, 56);
   const CYL_RING = new THREE.TorusGeometry(1, 0.015, 12, 64);
   const CYL_BASE_RING = new THREE.TorusGeometry(1, 0.018, 10, 64);
-  const shared = new Set([BOX, PLANE, CONE, CYL, CYL_WRAP, CYL_CAP, CYL_RING, CYL_BASE_RING]);
+
+  // Sculpted procedural RJ45 & SFP connector geometries (local +Z points outward from jack into cable)
+  const makeRoundedRect = (w, h, r) => {
+    const s = new THREE.Shape(), hw = w / 2, hh = h / 2, cr = Math.min(r, hw, hh);
+    s.moveTo(-hw + cr, -hh);
+    s.lineTo(hw - cr, -hh);
+    s.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+    s.lineTo(hw, hh - cr);
+    s.quadraticCurveTo(hw, hh, hw - cr, hh);
+    s.lineTo(-hw + cr, hh);
+    s.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+    s.lineTo(-hw, -hh + cr);
+    s.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+    return s;
+  };
+  // 1. RJ45 clear polycarbonate 8P8C nose (z: -1.4 .. +4.3mm)
+  const RJ_CRYSTAL = new THREE.ExtrudeGeometry(makeRoundedRect(8.8, 6.4, 0.7), {
+    depth: 5.0, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.32, bevelSegments: 3, curveSegments: 6,
+  });
+  RJ_CRYSTAL.translate(0, 0, -1.05);
+  // 2. 8 individual gold 8P8C contact blades recessed inside the clear nose
+  const pinShapes = [];
+  for (let pi = 0; pi < 8; pi++) {
+    const px = -3.15 + pi * 0.90;
+    const ps = new THREE.Shape();
+    ps.moveTo(px - 0.22, -2.6); ps.lineTo(px + 0.22, -2.6);
+    ps.lineTo(px + 0.22, -1.4); ps.lineTo(px - 0.22, -1.4); ps.closePath();
+    pinShapes.push(ps);
+  }
+  const RJ_PINS = new THREE.ExtrudeGeometry(pinShapes, { depth: 2.6, bevelEnabled: false });
+  RJ_PINS.translate(0, 0, 0.4);
+  // 3. Thin angled clear polycarbonate locking tab clip
+  const RJ_LATCH = new THREE.ExtrudeGeometry(makeRoundedRect(3.2, 0.72, 0.25), {
+    depth: 4.8, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.14, bevelSegments: 2, curveSegments: 4,
+  });
+  RJ_LATCH.rotateX(-0.22);
+  RJ_LATCH.translate(0, 3.5, 1.35);
+  // 4. Sculpted pill-rounded molded polymer boot collar (z: 3.9 .. 9.3mm)
+  const RJ_BOOT = new THREE.ExtrudeGeometry(makeRoundedRect(8.2, 6.0, 1.8), {
+    depth: 4.0, bevelEnabled: true, bevelThickness: 0.72, bevelSize: 0.62, bevelSegments: 4, curveSegments: 8,
+  });
+  RJ_BOOT.translate(0, 0, 4.62);
+  // 5. Low-profile curved snagless thumb-tab hood arching smoothly over the clip
+  const hoodShape = new THREE.Shape();
+  hoodShape.moveTo(-2.3, 2.7);
+  hoodShape.quadraticCurveTo(0, 5.1, 2.3, 2.7);
+  hoodShape.lineTo(1.8, 2.3);
+  hoodShape.quadraticCurveTo(0, 4.1, -1.8, 2.3);
+  hoodShape.closePath();
+  const RJ_HOOD = new THREE.ExtrudeGeometry(hoodShape, {
+    depth: 3.4, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.28, bevelSegments: 3, curveSegments: 8,
+  });
+  RJ_HOOD.rotateX(0.14);
+  RJ_HOOD.translate(0, 0.75, 4.7);
+  // 6. Smoothly tapered ribbed strain-relief tail (LatheGeometry rotated to +Z, z: 8.6 .. 16.8mm -> seamless 2.52mm cable match)
+  const makeStrainLathe = (pts2d) => {
+    const g = new THREE.LatheGeometry(pts2d.map(([r, z]) => new THREE.Vector2(r, z)), 22);
+    g.rotateX(Math.PI / 2);
+    return g;
+  };
+  const RJ_TAIL = makeStrainLathe([
+    [3.52, 8.6], [3.46, 9.2], [3.22, 9.9],
+    [3.16, 10.3], [2.88, 10.7], [3.08, 11.1],
+    [2.82, 11.5], [2.98, 11.9], [2.74, 12.3],
+    [2.88, 12.7], [2.68, 13.3], [2.60, 14.8], [2.52, 16.8],
+  ]);
+  // 7. Smooth tapered Etherlighting light-pipe core & soft outer glow envelope (zero blocky cubes)
+  const RJ_CORE = makeStrainLathe([
+    [2.5, 1.5], [2.8, 4.8], [2.55, 8.8], [1.9, 12.8], [1.1, 15.8], [0.01, 16.2],
+  ]);
+  const RJ_HALO = makeStrainLathe([
+    [0.01, 0.2], [4.9, 2.2], [5.4, 6.2], [4.6, 10.6], [3.6, 14.6], [2.2, 17.4], [0.01, 18.0],
+  ]);
+  // 8. Sculpted SFP/SFP+ die-cast housing, thin U-bail latch & tapered LC/DAC boot
+  const SFP_CAGE = new THREE.ExtrudeGeometry(makeRoundedRect(11.6, 7.6, 0.8), {
+    depth: 10.8, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.35, bevelSegments: 3, curveSegments: 6,
+  });
+  SFP_CAGE.translate(0, 0, -1.0);
+  const SFP_BAIL = new THREE.ExtrudeGeometry(makeRoundedRect(10.8, 0.9, 0.35), {
+    depth: 1.2, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.16, bevelSegments: 2, curveSegments: 4,
+  });
+  SFP_BAIL.translate(0, -3.55, 9.7);
+  const SFP_BOOT = new THREE.ExtrudeGeometry(makeRoundedRect(7.4, 5.4, 1.3), {
+    depth: 3.8, bevelEnabled: true, bevelThickness: 0.52, bevelSize: 0.45, bevelSegments: 3, curveSegments: 6,
+  });
+  SFP_BOOT.translate(0, 0, 10.3);
+  const SFP_TAIL = makeStrainLathe([
+    [3.15, 13.9], [2.95, 14.7], [2.62, 15.3], [2.82, 15.8],
+    [2.48, 16.4], [2.65, 16.9], [2.32, 17.7], [2.15, 19.6], [1.95, 20.8],
+  ]);
+  const SFP_HALO = makeStrainLathe([
+    [0.01, 1.0], [6.2, 4.0], [6.0, 10.5], [4.6, 15.0], [3.0, 19.2], [0.01, 20.6],
+  ]);
+
+  const shared = new Set([
+    BOX, PLANE, CONE, CYL, CYL_WRAP, CYL_CAP, CYL_RING, CYL_BASE_RING,
+    RJ_CRYSTAL, RJ_PINS, RJ_LATCH, RJ_BOOT, RJ_HOOD, RJ_TAIL, RJ_CORE, RJ_HALO,
+    SFP_CAGE, SFP_BAIL, SFP_BOOT, SFP_TAIL, SFP_HALO,
+  ]);
 
   const std = (color, metalness, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
   const phys = (color, metalness, roughness, extra = {}) => new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra });
@@ -1260,7 +1358,7 @@ export function mount(el, bridge, opts = {}) {
     }
     for (const u of units) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
 
-    // Data patch leads + realistic 3D RJ45 / SFP connectors
+    // Data patch leads + realistic sculpted 3D RJ45 / SFP connectors
     const PLUG_HEX = {
       white: '#f1f5f9', black: '#1e242c', grey: '#64748b', blue: '#2563eb',
       cyan: '#06b6d4', green: '#16a34a', yellow: '#eab308', orange: '#ea580c',
@@ -1268,15 +1366,13 @@ export function mount(el, bridge, opts = {}) {
     };
     const leadMats = new Map();
     const plugMats = new Map();
-    const plugGoldMat = bm(std('#e6be4c', 0.85, 0.24));
-    const plugSfpMetal = bm(std('#b8c3cf', 0.8, 0.28));
-    const plugClearMat = bm(new THREE.MeshStandardMaterial({
-      color: 0xdbeafe, roughness: 0.14, metalness: 0.05,
-      transparent: true, opacity: 0.52, depthWrite: false,
+    const plugGoldMat = bm(std('#f0c44d', 0.92, 0.16));
+    const plugSfpMetal = bm(std('#b8c3cf', 0.85, 0.24));
+    const plugClearMat = bm(phys(0xeaf4ff, 0.04, 0.08, {
+      transparent: true, opacity: 0.44, depthWrite: false, clearcoat: 1.0, clearcoatRoughness: 0.06,
     }));
-    const plugFrostMat = bm(new THREE.MeshStandardMaterial({
-      color: 0xe6f0f8, roughness: 0.18, metalness: 0.04,
-      transparent: true, opacity: 0.46, depthWrite: false,
+    const plugFrostMat = bm(phys(0xeef6fc, 0.04, 0.18, {
+      transparent: true, opacity: 0.56, depthWrite: false, clearcoat: 0.75, clearcoatRoughness: 0.14,
     }));
     const getPlugMat = (plugKey, cableCol, etherCol, etherBri) => {
       const isTrans = plugKey === 'transparent';
@@ -1285,23 +1381,23 @@ export function mount(el, bridge, opts = {}) {
         const k = `glow|${etherCol}|${Math.round(b * 20)}`;
         if (!plugMats.has(k)) {
           const c = new THREE.Color(etherCol);
-          const lit = c.clone().lerp(new THREE.Color(0xffffff), 0.28);
+          const lit = c.clone().lerp(new THREE.Color(0xffffff), 0.26);
           plugMats.set(k, {
-            boot: bm(new THREE.MeshStandardMaterial({
-              color: lit, emissive: c, emissiveIntensity: 0.8 + 1.35 * b,
-              roughness: 0.14, metalness: 0.04, transparent: true, opacity: 0.82,
+            boot: bm(phys(lit, 0.04, 0.16, {
+              emissive: c, emissiveIntensity: 0.75 + 1.3 * b,
+              transparent: true, opacity: 0.82, clearcoat: 0.85, clearcoatRoughness: 0.12,
             })),
-            crystal: bm(new THREE.MeshStandardMaterial({
-              color: lit, emissive: c, emissiveIntensity: 0.65 + 1.15 * b,
-              roughness: 0.1, metalness: 0.04, transparent: true, opacity: 0.72,
+            crystal: bm(phys(lit, 0.04, 0.09, {
+              emissive: c, emissiveIntensity: 0.65 + 1.15 * b,
+              transparent: true, opacity: 0.72, clearcoat: 1.0, clearcoatRoughness: 0.08,
             })),
             core: bm(new THREE.MeshBasicMaterial({
               color: c.clone().lerp(new THREE.Color(0xffffff), 0.45),
-              transparent: true, opacity: Math.min(0.95, 0.38 + 0.54 * b),
+              transparent: true, opacity: Math.min(0.92, 0.36 + 0.52 * b),
               toneMapped: false,
             })),
             halo: bm(new THREE.MeshBasicMaterial({
-              color: c, transparent: true, opacity: Math.min(0.55, 0.14 + 0.34 * b),
+              color: c, transparent: true, opacity: Math.min(0.42, 0.11 + 0.26 * b),
               blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
             })),
           });
@@ -1315,7 +1411,7 @@ export function mount(el, bridge, opts = {}) {
       const k = `solid|${hex}`;
       if (!plugMats.has(k)) {
         plugMats.set(k, {
-          boot: bm(std(hex, 0.06, 0.36)),
+          boot: bm(std(hex, 0.03, 0.46)),
           crystal: plugClearMat,
           core: null,
           halo: null,
@@ -1329,10 +1425,10 @@ export function mount(el, bridge, opts = {}) {
     const _mx = new THREE.Matrix4();
     const _axX = new THREE.Vector3(), _axY = new THREE.Vector3(), _axZ = new THREE.Vector3();
 
-    const addDataConnector = (parent, ep, nx, isSfp, plugKey, cableCol, etherCol, etherBri) => {
+    const addDataConnector = (parent, ep, nx, isSfp, media, plugKey, cableCol, etherCol, etherBri) => {
       _axZ.copy(nx).sub(ep);
       const segLen = _axZ.length();
-      if (segLen < 1.0) return 0;
+      if (segLen < 1.0) return null;
       _axZ.divideScalar(segLen);
       // Keep connector upright (+Y up) with zero roll around the port axis
       if (Math.abs(_axZ.y) > 0.96) _axX.crossVectors(_xAlt, _axZ).normalize();
@@ -1346,92 +1442,35 @@ export function mount(el, bridge, opts = {}) {
       const pm = getPlugMat(plugKey, cableCol, etherCol, etherBri);
 
       if (isSfp) {
-        // SFP / Fibre / DAC transceiver module + bail latch + rear boot
-        const cage = new THREE.Mesh(BOX, plugSfpMetal);
-        cage.scale.set(12.2, 8.8, 12.0);
-        cage.position.set(0, 0, 4.0);
-        g.add(cage);
-
-        const bail = new THREE.Mesh(BOX, pm.boot);
-        bail.scale.set(12.8, 2.0, 2.2);
-        bail.position.set(0, -3.5, 9.8);
-        g.add(bail);
-
-        const boot = new THREE.Mesh(BOX, pm.boot);
-        boot.scale.set(8.6, 6.8, 6.4);
-        boot.position.set(0, 0, 13.0);
-        g.add(boot);
-
-        const collar = new THREE.Mesh(CYL, pm.boot);
-        collar.rotation.x = Math.PI / 2;
-        collar.scale.set(3.4, 4.2, 3.4);
-        collar.position.set(0, 0, 17.4);
-        g.add(collar);
-
+        // Sculpted die-cast SFP/SFP+ transceiver + thin bail latch + chamfered boot + tapered ribbed tail
+        g.add(new THREE.Mesh(SFP_CAGE, plugSfpMetal));
+        g.add(new THREE.Mesh(SFP_BAIL, pm.boot));
+        g.add(new THREE.Mesh(SFP_BOOT, pm.boot));
+        const tail = new THREE.Mesh(SFP_TAIL, pm.boot);
+        if (media === 'dac') tail.scale.set(1.22, 1.22, 1.0);
+        g.add(tail);
         if (pm.core) {
-          const core = new THREE.Mesh(BOX, pm.core);
-          core.scale.set(5.4, 4.0, 5.2);
-          core.position.set(0, 0, 13.0);
+          const core = new THREE.Mesh(RJ_CORE, pm.core);
+          core.position.set(0, 0, 5.2);
+          core.scale.set(0.75, 0.72, 0.65);
           g.add(core);
         }
-        if (pm.halo) {
-          const halo = new THREE.Mesh(BOX, pm.halo);
-          halo.scale.set(14.8, 11.4, 14.0);
-          halo.position.set(0, 0, 8.2);
-          g.add(halo);
-        }
+        if (pm.halo) g.add(new THREE.Mesh(SFP_HALO, pm.halo));
         parent.add(g);
-        return Math.min(13.5, segLen * 0.55);
+        return { dir: _axZ.clone(), exit: 19.6, minOut: 32.0 };
       }
 
-      // RJ45 connector: clear crystal body + gold contact strip + latch clip + moulded strain-relief boot + collar
-      const crystal = new THREE.Mesh(BOX, pm.crystal);
-      crystal.scale.set(10.0, 8.2, 7.6);
-      crystal.position.set(0, 0, 2.0);
-      g.add(crystal);
-
-      const pins = new THREE.Mesh(BOX, plugGoldMat);
-      pins.scale.set(7.4, 1.5, 3.0);
-      pins.position.set(0, -2.5, 1.2);
-      g.add(pins);
-
-      const latch = new THREE.Mesh(BOX, pm.crystal);
-      latch.scale.set(4.4, 1.7, 6.4);
-      latch.position.set(0, 4.4, 3.6);
-      latch.rotation.x = 0.22;
-      g.add(latch);
-
-      const boot = new THREE.Mesh(BOX, pm.boot);
-      boot.scale.set(10.4, 8.8, 8.8);
-      boot.position.set(0, 0, 9.8);
-      g.add(boot);
-
-      const hood = new THREE.Mesh(BOX, pm.boot);
-      hood.scale.set(6.0, 2.2, 4.6);
-      hood.position.set(0, 4.7, 7.8);
-      hood.rotation.x = 0.16;
-      g.add(hood);
-
-      const collar = new THREE.Mesh(CYL, pm.boot);
-      collar.rotation.x = Math.PI / 2;
-      collar.scale.set(3.8, 4.8, 3.8);
-      collar.position.set(0, 0, 15.6);
-      g.add(collar);
-
-      if (pm.core) {
-        const core = new THREE.Mesh(BOX, pm.core);
-        core.scale.set(6.8, 5.2, 11.2);
-        core.position.set(0, 0, 7.4);
-        g.add(core);
-      }
-      if (pm.halo) {
-        const halo = new THREE.Mesh(BOX, pm.halo);
-        halo.scale.set(13.4, 11.8, 16.4);
-        halo.position.set(0, 0, 8.2);
-        g.add(halo);
-      }
+      // Sculpted RJ45 modular plug: clear crystal body + 8 gold blades + thin release clip + pill-rounded boot + ribbed tapered strain-relief tail
+      g.add(new THREE.Mesh(RJ_CRYSTAL, pm.crystal));
+      g.add(new THREE.Mesh(RJ_PINS, plugGoldMat));
+      g.add(new THREE.Mesh(RJ_LATCH, pm.crystal));
+      g.add(new THREE.Mesh(RJ_BOOT, pm.boot));
+      g.add(new THREE.Mesh(RJ_HOOD, pm.boot));
+      g.add(new THREE.Mesh(RJ_TAIL, pm.boot));
+      if (pm.core) g.add(new THREE.Mesh(RJ_CORE, pm.core));
+      if (pm.halo) g.add(new THREE.Mesh(RJ_HALO, pm.halo));
       parent.add(g);
-      return Math.min(11.5, segLen * 0.55);
+      return { dir: _axZ.clone(), exit: 16.0, minOut: 29.0 };
     };
 
     for (const e of byId.values()) {
@@ -1459,29 +1498,60 @@ export function mount(el, bridge, opts = {}) {
       const plugKey = l.plug || 'white';
       const em = Array.isArray(l.endMeta) ? l.endMeta : [{}, {}];
 
-      // Draw 3D RJ45 / SFP connectors on non-external, non-brush endpoints and tuck cable ends inside the boots
-      const drawPts = pts.map(p => p.clone());
+      // Draw sculpted 3D RJ45 / SFP connectors and align cable exit cleanly with each tapered boot tip
+      let drawPts = pts.map(p => p.clone());
       const m0 = em[0] || {};
+      let c0 = null, c1 = null;
       if (!m0.ext && !m0.brush && (cut === 'all' || !Array.isArray(l.ends) || cutHalf(l.ends[0]))) {
         const isSfp0 = !!(m0.sfp || l.media === 'fibre' || l.media === 'dac');
-        const trim0 = addDataConnector(e.dataLeads, pts[0], pts[1], isSfp0, plugKey, col, m0.etherColor, m0.etherBri);
-        if (trim0 > 0) drawPts[0].addScaledVector(pts[1].clone().sub(pts[0]).normalize(), trim0);
+        c0 = addDataConnector(e.dataLeads, pts[0], pts[1], isSfp0, l.media, plugKey, col, m0.etherColor, m0.etherBri);
       }
       const nLast = pts.length - 1;
       const m1 = em[1] || {};
       if (!m1.ext && !m1.brush && (cut === 'all' || !Array.isArray(l.ends) || cutHalf(l.ends[1]))) {
         const isSfp1 = !!(m1.sfp || l.media === 'fibre' || l.media === 'dac');
-        const trim1 = addDataConnector(e.dataLeads, pts[nLast], pts[nLast - 1], isSfp1, plugKey, col, m1.etherColor, m1.etherBri);
-        if (trim1 > 0) drawPts[nLast].addScaledVector(pts[nLast - 1].clone().sub(pts[nLast]).normalize(), trim1);
+        c1 = addDataConnector(e.dataLeads, pts[nLast], pts[nLast - 1], isSfp1, l.media, plugKey, col, m1.etherColor, m1.etherBri);
+      }
+
+      // Ensure cables exit straight out of the tapered boot tip without piercing or kinking the boot
+      if (drawPts.length === 2) {
+        const mid = [];
+        if (c0) {
+          drawPts[0].copy(pts[0]).addScaledVector(c0.dir, c0.exit);
+          mid.push(pts[0].clone().addScaledVector(c0.dir, c0.minOut));
+        }
+        if (c1) {
+          mid.push(pts[1].clone().addScaledVector(c1.dir, c1.minOut));
+          drawPts[1].copy(pts[1]).addScaledVector(c1.dir, c1.exit);
+        }
+        if (mid.length) drawPts = [drawPts[0], ...mid, drawPts[1]];
+      } else {
+        if (c0) {
+          const seg0 = pts[0].distanceTo(pts[1]);
+          if (seg0 < c0.minOut) drawPts[1].addScaledVector(c0.dir, c0.minOut - seg0);
+          drawPts[0].copy(pts[0]).addScaledVector(c0.dir, c0.exit);
+        }
+        if (c1) {
+          const seg1 = pts[nLast].distanceTo(pts[nLast - 1]);
+          if (seg1 < c1.minOut) drawPts[nLast - 1].addScaledVector(c1.dir, c1.minOut - seg1);
+          drawPts[nLast].copy(pts[nLast]).addScaledVector(c1.dir, c1.exit);
+        }
+        // Keep short front-to-front 4-point patch loops cleanly parallel to the faceplate
+        if (drawPts.length === 4 && c0 && c1 && c0.dir.dot(c1.dir) > 0.95) {
+          const z0 = drawPts[1].dot(c0.dir), z1 = drawPts[2].dot(c0.dir);
+          const zMax = Math.max(z0, z1);
+          if (zMax > z0) drawPts[1].addScaledVector(c0.dir, zMax - z0);
+          if (zMax > z1) drawPts[2].addScaledVector(c0.dir, zMax - z1);
+        }
       }
 
       const isSameRowLoop = l.direct && drawPts.length <= 4 && Math.abs(drawPts[0].y - drawPts[drawPts.length - 1].y) < 3;
-      const curve = isSameRowLoop ? hangCurve(drawPts[0], drawPts[drawPts.length - 1], drawPts[1]) : leadCurve(drawPts, 24);
-      const segs = Math.round(Math.min(700, Math.max(16, curve.getLength() / 3.5)));
-      const radius = l.media === 'fibre' ? 2.1 : l.media === 'dac' ? 3.8 : 3.0;
+      const curve = isSameRowLoop ? hangCurve(drawPts[0], drawPts[drawPts.length - 1], drawPts[1]) : leadCurve(drawPts, 20);
+      const segs = Math.round(Math.min(700, Math.max(18, curve.getLength() / 3.0)));
+      const radius = l.media === 'fibre' ? 1.85 : l.media === 'dac' ? 3.3 : 2.52;
       const mk = col + '|' + (l.media || 'cat6');
-      if (!leadMats.has(mk)) leadMats.set(mk, bm(std(col, l.media === 'dac' ? 0.25 : 0.06, 0.34)));
-      e.dataLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 8, false), leadMats.get(mk)));
+      if (!leadMats.has(mk)) leadMats.set(mk, bm(std(col, l.media === 'dac' ? 0.25 : 0.04, 0.36)));
+      e.dataLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 12, false), leadMats.get(mk)));
     }
 
     // Physical 3D Power Cables (heavy-gauge insulated cords + IEC/UK plug boots)
@@ -1875,7 +1945,7 @@ export function mount(el, bridge, opts = {}) {
       texCache.clear();
       for (const m of sharedMats) m.dispose();
       for (const t of Object.values(pinTex)) t.dispose();
-      BOX.dispose(); PLANE.dispose(); CONE.dispose(); CYL.dispose(); CYL_WRAP.dispose(); CYL_CAP.dispose(); CYL_RING.dispose(); CYL_BASE_RING.dispose();
+      for (const g of shared) g.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
