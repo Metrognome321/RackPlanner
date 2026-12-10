@@ -162,6 +162,7 @@
   --hw-acc: var(--p-cyan-400);
   --hw-acc-hi: var(--p-cyan-200);
   --hw-acc-glow: color-mix(in srgb, var(--p-cyan-400) 55%, transparent);
+  --hw-rail-ink: var(--p-slate-400);  /* rail U numbers and floor label: 5.1:1 on the lightest rail stop (#16212c); primitives don't change with the theme */
 
   /* ---- 5. Legacy aliases ---- */
   --bg: var(--surface-0);
@@ -2218,6 +2219,336 @@ button.icon-only.ic { display: inline-grid; place-items: center; gap: 0; }
 /* ---- Floating bars clear the header and the status bar ---- */
 body:has(#lselbar:not([hidden])) .toast { bottom: calc(var(--status-h) + var(--sp-3) + var(--lselbar-h) + var(--sp-2)); }
 
+/* ==========================================================================
+   Interaction feedback (v2.10 phase 3): drag cues, unit hover and "landed"
+   flash, mode bars, toast kinds, empty states, shortcuts dialog, icon glyphs,
+   status patterns. Every animation here stops under the global reduced-motion
+   block at the end of this file; no keyframe uses fill-mode forwards.
+   ========================================================================== */
+
+/* ---- Drag and drop (body.is-dragging is set by startGhost, cleared by endDrag) ---- */
+body.is-dragging,
+body.is-dragging * { cursor: grabbing !important; }
+body.is-dragging #tray:not(.over) {
+  border-color: var(--acc-border);
+  background: var(--acc-faint);
+}
+body.is-dragging #racks .slots { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-acc) 28%, transparent); }
+.ghost { transition: opacity var(--dur-1) var(--ease); }
+.ghost.over-slot { opacity: 0.45; }
+/* the snapped marker: drawn on the (always dark) rack, so it uses the hardware cyan in both themes */
+.drop {
+  border: 1.5px dashed var(--hw-acc);
+  background: color-mix(in srgb, var(--hw-acc) 16%, transparent);
+  border-radius: var(--r-sm);
+  padding: 0 4px;
+  justify-content: safe center;  /* a label wider than the marker keeps its start (the verb) and clips at the right */
+  overflow: hidden;
+  white-space: nowrap;
+  font: 600 var(--fs-xs)/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: #e6f7ff;
+  text-shadow: 0 1px 2px #000;
+  transition: top 70ms var(--ease), height 70ms var(--ease);
+}
+.drop.bad {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  color: #ffe4e6;
+}
+.drop.swap {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+  color: #fef3c7;
+  box-shadow: none;
+}
+
+/* ---- Units: hover ring (shadow only, never size), and a one-shot "landed" flash ---- */
+.dev > .face { transition: box-shadow var(--dur-1) var(--ease), filter var(--dur-1) var(--ease); }
+body:not(.is-dragging) .dev:not(.sel, .behind, .peer):hover > .face {
+  box-shadow: inset 0 1px 0 #ffffff22, inset 0 -1px 0 #0009, 0 0 0 1.5px color-mix(in srgb, var(--hw-acc) 62%, transparent), 0 4px 14px -6px rgba(0, 0, 0, 0.6);
+}
+/* New kit keeps its green glow under the ring */
+body:not(.is-dragging) .dev.new:not(.sel, .behind, .peer):hover > .face {
+  box-shadow: inset 0 1px 0 #ffffff22, inset 0 -1px 0 #0009, 0 0 0 1.5px color-mix(in srgb, var(--hw-acc) 62%, transparent), 0 0 14px -2px color-mix(in srgb, var(--new) 53%, transparent);
+}
+body:not(.is-dragging) .dev.shaped.onshelf:not(.sel, .behind, .peer):hover > .face {
+  box-shadow: none;
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--hw-acc) 70%, transparent));
+}
+/* shaped New / Keep? items keep their status glow too */
+body:not(.is-dragging) .dev.shaped.onshelf.new:not(.sel, .behind, .peer):hover > .face {
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--hw-acc) 70%, transparent)) drop-shadow(0 0 7px color-mix(in srgb, var(--new) 67%, transparent));
+}
+body:not(.is-dragging) .dev.shaped.onshelf.maybe:not(.sel, .behind, .peer):hover > .face {
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--hw-acc) 70%, transparent)) drop-shadow(0 0 7px color-mix(in srgb, var(--may) 67%, transparent));
+}
+@keyframes landed {
+  from { box-shadow: 0 0 0 1.5px var(--hw-stage-flat), 0 0 0 4px var(--hw-acc), 0 0 26px 4px var(--hw-acc-glow); }
+}
+@keyframes landed-f {
+  from { filter: drop-shadow(0 0 3px var(--hw-acc)) drop-shadow(0 0 14px var(--hw-acc-glow)); }
+}
+.dev.landed > .face { animation: landed 500ms var(--ease) 1; }
+.dev.shaped.onshelf.landed > .face { animation: landed-f 500ms var(--ease) 1; }
+
+/* ---- Glyph icons as masks (the hooks and accessible names are unchanged) ---- */
+.pal-star::before,
+.pal-add::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--i-star) center/contain no-repeat;
+  mask: var(--i-star) center/contain no-repeat;
+}
+.pal-star.on::before { -webkit-mask-image: var(--i-star-on); mask-image: var(--i-star-on); }
+.pal-add::before { -webkit-mask-image: var(--i-plus); mask-image: var(--i-plus); }
+.cb-wrap > summary .cb-chev {
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: var(--i-chev) center/contain no-repeat;
+  mask: var(--i-chev) center/contain no-repeat;
+}
+.check-list .chk-ic::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: var(--chk-i, var(--i-check)) center/contain no-repeat;
+  mask: var(--chk-i, var(--i-check)) center/contain no-repeat;
+}
+.check-list .chk-row.bad .chk-ic { --chk-i: var(--i-alert); }
+.check-list .chk-row.warn .chk-ic { --chk-i: var(--i-warn); }
+.lchips button.ic,
+.v3bar button.ic,
+.v3-fab.ic { gap: 5px; }
+.lchips button.ic::before,
+.v3bar button.ic::before,
+.v3-fab.ic::before { width: 12px; height: 12px; }
+/* an .ic button with the hidden attribute stays hidden (button.ic sets a display) */
+button.ic[hidden] { display: none !important; }
+
+/* ---- Shortcut chips: the same look as the Ctrl K chip on the search button ---- */
+:is(.lselbar, .es, #keys) kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--mute);
+  font: 500 var(--fs-xs)/1 var(--font-mono);
+  text-align: center;
+  white-space: nowrap;
+}
+/* on the accent and amber bars the chip takes the button's own ink */
+:is(.leadbar, .pwrbar) kbd {
+  display: inline-block;
+  padding: 2px 5px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--r-sm);
+  font: 500 var(--fs-xs)/1 var(--font-mono);
+}
+:is(.leadbar, .pwrbar, .lselbar) button kbd { margin-left: 6px; vertical-align: 1px; }
+/* Esc chips mean nothing on a touch screen */
+@media (hover: none) { :is(.leadbar, .pwrbar, .lselbar) button kbd { display: none; } }
+/* mouse gestures (Double-click, Drag) read as plain text, not keys; "or" separates alternatives, "+" joins a chord */
+:is(.es, #keys) kbd.kgest {
+  min-width: 0;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  font-family: var(--font-ui);
+  color: var(--ink-soft);
+}
+:is(.es, #keys) :is(.kor, .kplus) { font-size: var(--fs-xs); color: var(--mute); padding-inline: 2px; }
+
+/* ---- Mode bars: slide and fade in (the bars centre with translateX(-50%), so the keyframes keep it) ---- */
+@keyframes barin { from { opacity: 0; transform: translate(-50%, -6px); } }
+@keyframes barup { from { opacity: 0; transform: translate(-50%, 6px); } }
+.leadbar:not([hidden]),
+.pwrbar:not([hidden]) { animation: barin var(--dur-2) var(--ease); }
+.lselbar:not([hidden]) { animation: barup var(--dur-2) var(--ease); }
+/* the bars sit at left:50%, which would cap their width at half the screen: size them to their content
+   instead (up to 920px), so the step chip and the Esc chips never squeeze the buttons */
+.leadbar,
+.pwrbar { width: max-content; max-width: min(920px, calc(100vw - 24px)); flex-wrap: wrap; row-gap: var(--sp-2); }
+:is(.leadbar, .pwrbar) > :is(button, .mstep) { flex: none; }
+/* the message takes the squeeze, down to a readable width; past that the buttons wrap to a second row */
+:is(.leadbar, .pwrbar) > span { flex: 1 1 240px; min-width: 0; }
+.leadbar .mstep {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--acc-ink) 16%, transparent);
+  font: 600 var(--fs-xs)/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+/* light theme: white on a lightened #0369a1 is 4.3:1, so darken the chip instead (7.9:1) */
+:root[data-ui-theme="light"] .leadbar .mstep { background: color-mix(in srgb, #000 18%, transparent); }
+
+/* ---- Toast: optional kinds (warn / err) with a left rule and an icon; rises in ---- */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 32px));
+  transform: translate(-50%, 6px);
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
+}
+.toast.on { transform: translate(-50%, 0); }
+/* the toast is an inverted surface, so the kind colour is mixed toward the page ground for contrast */
+.toast[data-k="warn"] { --tk: color-mix(in srgb, var(--warn) 70%, var(--surface-0)); --tk-i: var(--i-warn); }
+.toast[data-k="err"] { --tk: color-mix(in srgb, var(--bad) 78%, var(--surface-0)); --tk-i: var(--i-err); }
+.toast:is([data-k="warn"], [data-k="err"]) {
+  padding-left: 13px;
+  box-shadow: inset 3px 0 0 var(--tk), var(--e2);
+}
+.toast:is([data-k="warn"], [data-k="err"])::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--tk);
+  -webkit-mask: var(--tk-i) center/contain no-repeat;
+  mask: var(--tk-i) center/contain no-repeat;
+}
+
+/* visually hidden text for screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Empty states (renderEditor, renderTray, renderLeads) ---- */
+.es {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: var(--sp-5) var(--sp-3);
+  color: var(--mute);
+  text-align: center;
+  font: var(--fs-sm)/1.4 var(--font-ui);
+}
+.es-i {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 2px;
+  background: currentColor;
+  opacity: 0.45;
+  -webkit-mask: var(--i) center/contain no-repeat;
+  mask: var(--i) center/contain no-repeat;
+}
+.es > b { font: 600 var(--fs-base)/1.3 var(--font-ui); color: var(--ink-soft); }
+.es-k {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+}
+.es-k span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.es-k span kbd + kbd { margin-left: 1px; }
+.es > button { margin-top: 6px; }
+.insp #ed > .es { padding-block: var(--sp-8); }
+/* in the tray (already a dashed drop zone) the state is compact and keeps the tray's height */
+.tray .es { align-self: center; padding: var(--sp-2); gap: 3px; }
+.tray .es-i { width: 22px; height: 22px; }
+.tray .es > b { font-size: var(--fs-md); }
+body.is-dragging .tray .es { color: var(--ink-soft); }
+
+/* ---- Keyboard shortcuts dialog ---- */
+dialog#keys {
+  background: var(--surface-1);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xl);
+  padding: 0;
+  width: min(780px, calc(100vw - 32px));
+  max-height: min(86vh, 760px);
+  box-shadow: var(--e3);
+}
+#keys .keys-hd {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 14px 14px 12px 22px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--line);
+}
+#keys .keys-hd h2 { margin: 0; }
+#keys .keys-hd button { min-height: var(--h); width: var(--h); background: transparent; border-color: transparent; color: var(--mute); }
+#keys .keys-hd button:hover:not(:disabled) { color: var(--ink); background: var(--surface-hover); border-color: transparent; }
+#keys .keys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--sp-5) var(--sp-7);
+  padding: var(--sp-4) 22px 22px;
+}
+#keys h3 {
+  margin: 0 0 var(--sp-2);
+  font: 600 var(--fs-xs)/1.2 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+#keys dl { display: grid; gap: 7px; margin: 0; }
+#keys dl > div { display: grid; grid-template-columns: minmax(118px, auto) 1fr; gap: var(--sp-3); align-items: baseline; }
+#keys dt { display: flex; flex-wrap: wrap; gap: 3px; }
+#keys dd { margin: 0; font-size: var(--fs-md); color: var(--ink-soft); }
+
+/* ---- Rack rail U numbers and the floor label: >=4.5:1 on the rail (colour only; #print keeps its own) ---- */
+#racks .rail span,
+#racks .floorz { color: var(--hw-rail-ink); }
+
+/* ---- Status patterns, not colour alone: Remove is hatched, Keep? dashed, New kit double-lined ---- */
+.sdev.remove {
+  background:
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--rem) 42%, transparent) 0 4px, transparent 4px 9px),
+    linear-gradient(90deg, #2a3440, #1c2129);
+}
+.sdev.new:not(.sel) { box-shadow: inset 0 0 0 1px var(--hw-stage-flat), inset 0 0 0 2px var(--new); }
+.sdev.new.over:not(.sel) { box-shadow: inset -4px 0 0 var(--rem), inset 0 0 0 1px var(--hw-stage-flat), inset 0 0 0 2px var(--new); }
+#v-rack > .key span::before { box-sizing: border-box; }
+#v-rack > .key .k-maybe::before { background: color-mix(in srgb, var(--c) 22%, transparent); border: 1.5px dashed var(--c); }
+#v-rack > .key .k-remove::before {
+  background: repeating-linear-gradient(-45deg, var(--c) 0 1.5px, transparent 1.5px 3.5px);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+#v-rack > .key .k-new::before { background: var(--c); box-shadow: 0 0 0 1px var(--surface-1), 0 0 0 2px var(--c); }
+
+/* ---- Firefox scrollbars (Chromium keeps the ::-webkit-scrollbar look above) ---- */
+@supports (-moz-appearance: none) {
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+
+/* ---- 3D dock: wraps to a second row instead of clipping its last buttons (a group wider than
+        the whole dock, on a phone, still scrolls sideways) ---- */
+.v3bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 6px;
+  column-gap: var(--sp-4);
+}
+/* once the dock can wrap, a drawn divider can land at a row's end: the wider gap separates the groups instead */
+.v3bar-sep { display: none; }
+
 /* ---- Responsive layout: theme values per breakpoint, so index.html's
         <1000px and <600px rules (padding, full-bleed .vtop, 70vh 3D) still win there.
         .vtop margin-bottom stays 18px to match Fit's "+18". ---- */
@@ -2226,19 +2557,24 @@ body:has(#lselbar:not([hidden])) .toast { bottom: calc(var(--status-h) + var(--s
   header.top { height: var(--hdr-h); }
   .brandbox, nav.tabs a { min-height: calc(var(--hdr-h) - 1px); }
   /* header groups: brand/plan | view tabs | actions | sync. When space runs short the plan name
-     ellipsises and the sync text clips (its title keeps the full text); tabs and actions keep their size */
+     ellipsises first; tabs, actions and the sync status keep their size */
   header.top > :is(nav.tabs, .tbar) { flex-shrink: 0; }
+  .brandbox { min-width: 0; }
   .brandbox h1 { flex-shrink: 0; white-space: nowrap; }
+  .planb { min-width: 0; }
+  /* sync: dot + a short label ("Saved 16:13", "Saving…", "Offline"); the full text is in its title */
   .sync {
-    display: block;
-    flex-shrink: 100;
-    min-width: calc(2 * var(--sp-3) + 8px);
-    line-height: calc(var(--hdr-h) - 1px);
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 0;
+    padding: 0 var(--sp-3);
+    font-size: 0;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
-  .sync::before { display: inline-block; margin-right: 7px; vertical-align: 1px; }
+  .sync::before { display: inline-block; margin-right: 0; vertical-align: 0; }
+  /* a fixed 12ch box (the longest label, "This browser"), so the toolbar doesn't shift on every save */
+  .sync::after { content: attr(data-short); content: attr(data-short) / ""; display: inline-block; min-width: 12ch; text-align: left; margin-left: 7px; font: 500 var(--fs-sm)/1 var(--font-mono); color: var(--mute); font-variant-numeric: tabular-nums; }
   /* status bar: scrolls sideways with an edge fade instead of clipping the last figures */
   footer.status {
     height: var(--status-h);
@@ -2403,15 +2739,16 @@ body:has(#lselbar:not([hidden])) .toast { bottom: calc(var(--status-h) + var(--s
 }
 @media (min-width: 1000px) and (max-width: 1320px) {
   :root { --plan-pb: 32px; --plan-px: 16px; }
-  /* header: the brand name, Search label and secondary button labels go; sync stays as dot + short label */
+  /* header: the brand name, Search label and secondary button labels go; sync stays as dot + short label (set above) */
   .brandbox h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   nav.tabs a { --tab-px: 10px; }
   .tbar button.ic:not(.pri, .icon-only) { width: var(--h-lg); padding: 0; gap: 0; font-size: 0; justify-content: center; }
   button.cmdbtn { position: relative; }
   button.cmdbtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .sync { display: flex; align-items: center; gap: 0; font-size: 0; padding: 0 var(--sp-3); }
-  .sync::before { margin-right: 0; vertical-align: 0; }
-  .sync::after { content: attr(data-short); content: attr(data-short) / ""; margin-left: 7px; font: 500 var(--fs-sm)/1 var(--font-mono); color: var(--mute); }
+}
+/* up to 1480px the brand name gives way too (the mark stays), so the plan name and sync both fit */
+@media (min-width: 1321px) and (max-width: 1479px) {
+  .brandbox h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 999px) {
   .brandbox { border-right: 0; }
