@@ -238,10 +238,14 @@ list anything that doesn't fit. Allow another 30 to 50 mm behind kit for cables.
 
 The buttons above the rack switch the view:
 
-- **Front:** where you build the rack, as before.
-- **Rear:** the rack as you'd see it standing behind it. Kit fitted to the front shows as faded, striped blocks,
-  or as its back panel if it has ports there.
+- **Front:** where you build the rack. It shows only kit on the front rails.
+- **Rear:** the rack as you'd see it standing behind it. It shows only kit on the rear rails.
   Drag kit onto the rear view to fit it to the rear rails, for example an ONT on a rear shelf.
+- **See from inside:** turns the Front or Rear view round, so you look at those rails from inside the rack. Kit that
+  faces in (like patch panels on the rear rails) shows its front, and kit that faces out shows its back. You can
+  select, move and patch kit from either side. Kit dropped onto the view from inside faces into the rack.
+- A lead to kit that isn't drawn in the view (on the other rails, or the other side of these) ends in a dot, with a
+  label saying where it goes, e.g. "→ MS150-1 · port 1, port 2 · front rails".
 - **Side:** a cut through the cabinet showing how deep each unit is, front on the left and rear on the right.
   Striped bars have no depth listed. Click one to select it.
 - **3D:** drag to turn the rack, scroll to zoom in on the spot under the mouse, and use the Angled, Front, Rear, Left and Right buttons. **Re-center** brings the rack back to the middle of the view without changing the angle.

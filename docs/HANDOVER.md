@@ -261,6 +261,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
   cabled to its UPS automatically.
 - **Excel 14-way C13 PDU (2.8.3):** `D13-14HIEC-EXL`, the 6-way C13 strip with 14 sockets (same housing and inlet; SKU assumed, not confirmed).
 - **Short leads use cable management (2.9.3):** in a rack with cable management on, `autoVia` sends every lead between two units through the side rings (or a horizontal manager between them), including short and vertically aligned ones that used to drop straight. Since 2.9.4 a patch panel lead within 2U (a panel next to its switch) keeps the neat direct loop.
+- **2D views by rails (2.9.9):** Front/Rear show only kit on those rails; 'See from inside' turns the view round to see the other side of the units; leads to kit not shown end in a labelled marker. Details in CLAUDE.md.
 - **App icon (2.9.7):** neon R, bolt and P on the exe (`--icon assets/icon/rackplanner.ico` in the workflow) and the browser tab (`favicon.ico`, `icon-192.png`, `apple-touch-icon.png` linked in index.html's head). Sources and how to rebuild them: CLAUDE.md, Building the exe.
 - **Neat / Direct routing (2.9.6):** Rack tab, Cabinet cable management: radio to route leads between units neatly through the cable management or direct, looped in front of the units.
 - **Side routes (2.9.5):** side-routed leads go across at their exit level, down the side channel (now clear of the ears) only as far as the other port, and straight back in.
