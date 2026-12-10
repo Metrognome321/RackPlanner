@@ -653,6 +653,9 @@ dialog#prt::backdrop,dialog#pd::backdrop,dialog#rk::backdrop,dialog#ask::backdro
 .cmf{grid-template-columns:1fr 1fr;margin-top:14px}
 .cmf .chk2,.cmf .tools,.cmf .note{grid-column:1/-1}
 .cmf label.f:first-of-type{grid-column:auto}
+.cmf .cmroute{grid-column:1/-1;display:grid;padding-left:26px;margin-top:-6px}
+.cmf .cmroute .chk2{white-space:normal;min-height:36px}
+.rkf input[type=checkbox],.rkf input[type=radio]{width:18px;height:18px;flex:none;margin:0;accent-color:var(--acc)}
 #pd input,#pd select{width:100%}
 #pd .note{margin:0 0 4px}
 .prt-o{display:grid;gap:2px}
@@ -898,6 +901,10 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           </div>
           <fieldset class="rkf cmf" id="r-cm"><legend>Cabinet cable management</legend>
             <label class="chk2"><input type="checkbox" id="cm-on">Use cable management in this rack</label>
+            <div class="cmroute" role="radiogroup" aria-label="How leads between units route">
+              <label class="chk2"><input type="radio" name="cm-route" id="cm-route-neat" value="neat">Neat: through the cable management</label>
+              <label class="chk2"><input type="radio" name="cm-route" id="cm-route-direct" value="direct">Direct: over and looped in front of the units</label>
+            </div>
             <label class="f">Left side<select id="cm-left"><option value="none">None</option><option value="rings">Rings</option><option value="fingers">Finger duct</option><option value="tray">Cable tray</option></select></label>
             <label class="f">Right side<select id="cm-right"><option value="none">None</option><option value="rings">Rings</option><option value="fingers">Finger duct</option><option value="tray">Cable tray</option></select></label>
             <label class="chk2"><input type="checkbox" id="cm-rear">Rear cable bars (for kit at the back)</label>
@@ -2249,6 +2256,8 @@ function autoVia(A,B,r,anc){
   const pick=(f)=>{const ss=sides(f);if(ss.length<2)return ss[0];const sx=SIDEX(r);return Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L)<=Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R)?'L':'R'};
   const dy=Math.abs(A.y-B.y),dx=Math.abs(A.x-B.x);
   if(A.sd===B.sd){const f=A.f;
+    // the rack is set to route leads direct: over and looped in front of the units, not through the cable management
+    if(cmOf(r).on&&cmOf(r).route==='direct')return dy<3&&A.d&&B.d&&A.d===B.d?[]:null;
     // Vertically aligned ports within 4U drop straight down, unless the rack has cable management: then every lead uses it
     if(dx<=10&&dy<=4.2*MMU&&!cmOf(r).on)return null;
     // Same-row horizontal loop on same unit
@@ -2844,9 +2853,9 @@ const VK='pgi-rack-planner-view',CMK='pgi-rack-planner-showcm';let vmode='f',sho
 try{const v=localStorage.getItem(VK);if(['f','r','s','3'].includes(v))vmode=v;showCM=localStorage.getItem(CMK)!=='0'}catch(e){}
 const viewFace=()=>vmode==='r'?'r':'f';
 // a rack's cable management: off unless turned on; side rings/fingers/tray and rear bars
-const CM0={on:false,left:'rings',right:'rings',rear:true},CMK_=['none','rings','fingers','tray'];
+const CM0={on:false,left:'rings',right:'rings',rear:true,route:'neat'},CMK_=['none','rings','fingers','tray'];
 const cmOf=r=>r.cm||CM0;
-function cleanCM(c){if(!c||typeof c!=='object')return null;return {on:!!c.on,left:CMK_.includes(c.left)?c.left:'rings',right:CMK_.includes(c.right)?c.right:'rings',rear:c.rear!==false}}
+function cleanCM(c){if(!c||typeof c!=='object')return null;return {on:!!c.on,left:CMK_.includes(c.left)?c.left:'rings',right:CMK_.includes(c.right)?c.right:'rings',rear:c.rear!==false,route:c.route==='direct'?'direct':'neat'}}
 /* ---- 3D view: rack3d.js (and the vendored Three.js) load only when 3D is first chosen. It reads a snapshot of the
    plan through window.RP3D and is for looking: kit and leads are moved in the Front and Rear views. ---- */
 let v3=null,v3busy=false;
@@ -3021,9 +3030,9 @@ function renderRack(){
   $('#r-std').value=c.std;if(document.activeElement!==$('#r-mm'))$('#r-mm').value=c.mm;
   if(document.activeElement!==$('#r-dep'))$('#r-dep').value=c.dep;if(document.activeElement!==$('#r-use'))$('#r-use').value=c.use||'';$('#r-use').placeholder='about '+estUse(c.dep);
   $('#r-all').checked=showAll;$('#b-delrack').disabled=S.racks.length<2;
-  const cm=cmOf(c);$('#cm-on').checked=cm.on;$('#cm-left').value=cm.left;$('#cm-right').value=cm.right;$('#cm-rear').checked=cm.rear;
-  ['cm-left','cm-right','cm-rear','b-tidy'].forEach(id=>$('#'+id).disabled=!cm.on);
-  $('#cm-note').textContent=cm.on?`Leads route through the side ${cm.left===cm.right?cm.left:cm.left+' / '+cm.right}${cm.rear?' and the rear bars':''} and any cable managers. Drag a lead's dots to re-route it.`:'Off: leads take simple routes, as before.';
+  const cm=cmOf(c);$('#cm-on').checked=cm.on;$('#cm-left').value=cm.left;$('#cm-right').value=cm.right;$('#cm-rear').checked=cm.rear;$('#cm-route-neat').checked=cm.route!=='direct';$('#cm-route-direct').checked=cm.route==='direct';
+  ['cm-left','cm-right','cm-rear','b-tidy','cm-route-neat','cm-route-direct'].forEach(id=>$('#'+id).disabled=!cm.on);
+  $('#cm-note').textContent=cm.on&&cm.route==='direct'?`Leads between units go direct, looped in front of the units. Leads between the front and the back still use the side${cm.rear?' and the rear bars':''} or a brush panel.`:cm.on?`Leads route through the side ${cm.left===cm.right?cm.left:cm.left+' / '+cm.right}${cm.rear?' and the rear bars':''} and any cable managers. Drag a lead's dots to re-route it.`:'Off: leads take simple routes, as before.';
   document.querySelectorAll('#vmode [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===vmode)));
   $('#v-cm').checked=showCM;$('#v-cm-l').hidden=vmode==='3';$('#v-pwr').checked=showPower;$('#v-pwr-l').hidden=vmode==='3'||vmode==='s';
   $('#v-pk-l').hidden=!(vmode==='f'||vmode==='r')||!S.devices.some(d=>d.u!=null&&d.inw&&!d.on);$('#v-pk').checked=peek;
@@ -3483,8 +3492,9 @@ $('#v3cut').addEventListener('click',e=>{const b=e.target.closest('[data-cut]');
 $('#v3cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b||!v3)return;if(b.dataset.cam==='center')v3.recenter();else v3.setView(b.dataset.cam)});
 $('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d)||byId(l.b.d);return d&&d.rack===r.id&&l.via});
   if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>{if(!(l.via&&l.via.length===1&&/:[bh]\d+$/.test(l.via[0])))delete l.via});render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
-['cm-on','cm-left','cm-right','cm-rear'].forEach(id=>$('#'+id).addEventListener('change',()=>{const r=R();snap();
-  r.cm={on:$('#cm-on').checked,left:$('#cm-left').value,right:$('#cm-right').value,rear:$('#cm-rear').checked};render();
+['cm-on','cm-left','cm-right','cm-rear','cm-route-neat','cm-route-direct'].forEach(id=>$('#'+id).addEventListener('change',()=>{const r=R();snap();
+  r.cm={on:$('#cm-on').checked,left:$('#cm-left').value,right:$('#cm-right').value,rear:$('#cm-rear').checked,route:$('#cm-route-direct').checked?'direct':'neat'};render();
+  if(id.startsWith('cm-route'))toast(r.cm.route==='direct'?`Leads between units in ${r.name} now go direct, looped in front of the units. Leads you routed by hand keep their route.`:`Leads between units in ${r.name} now route neatly through the cable management. Leads you routed by hand keep their route.`);
   if(id==='cm-on')toast(r.cm.on?`Cable management is on for ${r.name}. New leads route through it; press "Tidy all leads" to re-route the others.`:`Cable management is off for ${r.name}. Leads go back to orthogonal defaults.`)}));
 $('#vbar').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const v=b.dataset.z,z=curZ;
   zoom=v==='fit'?'fit':v==='1'?1:Math.round(Math.max(.2,Math.min(5,z*(v==='in'?1.25:.8)))*100)/100;

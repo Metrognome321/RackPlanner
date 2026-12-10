@@ -279,6 +279,8 @@ Each rack has its own **Cabinet cable management** settings under the **Rack** t
 
 - **Left side / Right side:** rings, finger duct or a cable tray in the cabinet's side space.
 - **Rear cable bars:** for leads to kit at the back.
+- **Neat or Direct:** Neat (the default) routes leads between units through the cable management. Direct takes them
+  straight over, looped in front of the units. Leads you routed by hand keep their route either way.
 - With it on, new leads route themselves neatly: through a cable manager between the two ports when there is one,
   otherwise out to a side and along it. That includes short leads between units close together, such as a
   firewall to the switch below it: they don't drop straight down past the other kit. The exception is a very short
