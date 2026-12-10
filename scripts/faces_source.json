@@ -18401,26 +18401,24 @@
     },
     {
      "id": "g2",
-     "n": "Port",
+     "n": "WAN",
      "c": 2,
      "t": "rj",
-     "cap": "Ports 1-2: 1 GbE WAN (port 1 is marked Internet)"
+     "cap": "2x 1 GbE WAN (Internet 1-2)"
     },
     {
      "id": "g3",
-     "n": "Port",
-     "o": 2,
+     "n": "LAN",
      "c": 8,
      "t": "rj",
-     "cap": "Ports 3-10: 1 GbE LAN"
+     "cap": "8x 1 GbE LAN (3-10)"
     },
     {
      "id": "g4",
-     "n": "SFP",
-     "o": 10,
+     "n": "LAN",
      "c": 2,
      "t": "sfp",
-     "cap": "Ports 11-12: 1G SFP LAN"
+     "cap": "2x 1G SFP LAN (11-12)"
     }
    ],
    "layout": [

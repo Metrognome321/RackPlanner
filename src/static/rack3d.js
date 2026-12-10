@@ -19,7 +19,6 @@ const MAX_TEX = 2048;            // widest face texture
 const FONT = '"IBM Plex Sans Condensed", "Arial Narrow", sans-serif';
 const STATUS = { keep: '#8d8c86', maybe: '#f59e0b', remove: '#f43f5e', new: '#10b981' };
 const CYAN = '#38bdf8';
-const PEER = '#facc15';   // units at the far end of the selected unit's leads
 const LED = '#10b981';
 const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.38, 0.32, 1] };
 const ACTIVE = new Set(['switch', 'mx', 'net', 'server', 'ups', 'fibre']);
@@ -273,7 +272,7 @@ function paintFace(u, w, h) {
   if (FS && u.fbox) {
     const b = u.fbox;
     g.save(); g.translate(b.x0 * s, H - (b.y0 + FS.fh * b.s) * s);
-    window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [], tags: u.tags || {}, labs: u.labs || {} }, s * b.s);
+    window.RACK_FACE.paint(g, FS, { used: ports.filter(p => p.used).map(p => p.i), hot: null, poeOff: u.poeOff || [], tags: u.tags || {}, labs: u.labs || {}, eth: u.eth || null }, s * b.s);
     g.restore();
     const text = String(u.label || u.model || '').trim();
     const obs = FS.els.map(e => ({ x: b.x0 + e.x * b.s, y: b.y0 + e.y * b.s, w: e.w * b.s, h: e.h * b.s, k: e.rear ? 'port' : e.k }));
@@ -636,13 +635,11 @@ export function mount(el, bridge, opts = {}) {
     battRing: std(0xc0262d, 0.1, 0.5),
     deep: basic(STATUS.remove, { transparent: true, opacity: 0.6, depthWrite: false }),
     glow: basic(CYAN, { transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }),
-    peerGlow: basic(PEER, { transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }),
-    leadEnd: basic('#ffffff', { transparent: true, opacity: 0.9, depthWrite: false }),
     ledCyan: basic(0x38bdf8, { toneMapped: false }),
     cur: line(CYAN, 0.75),
     airflowCold: basic(0x38bdf8, { transparent: true, opacity: 0.72 }),
     airflowHot: basic(0xf97316, { transparent: true, opacity: 0.78 }),
-    edge: { keep: line(0x000000, 0.52), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN), peer: line(PEER) },
+    edge: { keep: line(0x000000, 0.52), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN) },
   };
   const FIN = {
     silver: std(0xc4cbd4, 0.74, 0.28),
@@ -878,7 +875,6 @@ export function mount(el, bridge, opts = {}) {
     const z0 = onShelf ? (rear ? D.use - 3 - dd : 3) : inw ? (rear ? D.use : -dd) : rear ? D.use - dd : 0;
     const z1 = onShelf ? (rear ? D.use - 3 : 3 + dd) : inw ? (rear ? D.use + dd : 0) : rear ? D.use : dd;
     const sel = !!u.sel || (selId != null && u.id === selId);
-    const peer = !sel && !!u.peer;
     const shelf = u.draw === 'shelf';
     const fh = shelf ? Math.min(h, SHELF_LIP) : h;
     const yf = y;
@@ -1058,7 +1054,7 @@ export function mount(el, bridge, opts = {}) {
       }
     } else {
       // Faceplate texture
-      const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+      const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${JSON.stringify(u.eth || null)}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
         (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
       const map = tex(key, () => paintFace(u, w, fh));
       const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.24, roughness: 0.48, metalness: 0.25, ...DECAL }));
@@ -1098,14 +1094,48 @@ export function mount(el, bridge, opts = {}) {
       face.userData.unitId = u.id; face.userData.fports = u.ports || []; face.userData.fw = w; face.userData.fh = fh;
       ug.add(face); picks.push(face);
 
+      // 3D Etherlighting port glow strips on UniFi Etherlighting switches
+      if (u.eth && u.eth.on && u.eth.colors && u.ports && u.ports.length) {
+        const bri = Math.max(0.15, Math.min(1, Number(u.eth.bri) || 0.85));
+        const ethByCol = new Map();
+        const fzGlow = lookR ? (z1 + 0.85) : (z0 - 0.85);
+        for (const p of u.ports) {
+          const ec = u.eth.colors[p.i];
+          if (!ec || !/^#[0-9a-f]{6}$/i.test(ec)) continue;
+          const px0 = lookR ? x + w - p.x - p.w : x + p.x;
+          const py0 = yf + p.y;
+          const list = ethByCol.get(ec) || ethByCol.set(ec, []).get(ec);
+          const pad = 0.7;
+          const t = 1.0;
+          // 4-sided glowing bezel ring around the port opening
+          list.push(
+            [px0 - pad, px0 + p.w + pad, py0 + p.h - 0.3, py0 + p.h + pad + 0.4, fzGlow - 0.35, fzGlow + 0.35],
+            [px0 - pad, px0 + p.w + pad, py0 - pad - 0.4, py0 + 0.3, fzGlow - 0.35, fzGlow + 0.35],
+            [px0 - pad, px0 + t * 0.5, py0, py0 + p.h, fzGlow - 0.35, fzGlow + 0.35],
+            [px0 + p.w - t * 0.5, px0 + p.w + pad, py0, py0 + p.h, fzGlow - 0.35, fzGlow + 0.35]
+          );
+        }
+        for (const [ec, list] of ethByCol) {
+          const gm = bm(new THREE.MeshBasicMaterial({
+            color: ec,
+            transparent: true,
+            opacity: Math.min(0.88, 0.32 + 0.52 * bri),
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false,
+          }));
+          ug.add(boxes(list, gm));
+        }
+      }
+
       const tmp = new THREE.BoxGeometry(w, eh, dd);
-      const em = sel ? M.edge.sel : peer ? M.edge.peer : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
+      const em = sel ? M.edge.sel : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
       const lines = new THREE.LineSegments(new THREE.EdgesGeometry(tmp), em);
       tmp.dispose();
       lines.position.set(x + w / 2, yf + eh / 2, -(z0 + z1) / 2);
       if (lines.material.isLineDashedMaterial) lines.computeLineDistances();
       ug.add(lines);
-      if (sel || peer) ug.add(boxMesh(sel ? M.glow : M.peerGlow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
+      if (sel) ug.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
     }
     if (u.deep) {
       const zb = lookR ? z0 : z1;
@@ -1230,8 +1260,180 @@ export function mount(el, bridge, opts = {}) {
     }
     for (const u of units) { const e = byId.get(u?.rack); if (e) buildUnit(e, u, snap.sel); }
 
-    // Data patch leads
+    // Data patch leads + realistic 3D RJ45 / SFP connectors
+    const PLUG_HEX = {
+      white: '#f1f5f9', black: '#1e242c', grey: '#64748b', blue: '#2563eb',
+      cyan: '#06b6d4', green: '#16a34a', yellow: '#eab308', orange: '#ea580c',
+      red: '#dc2626', purple: '#9333ea',
+    };
     const leadMats = new Map();
+    const plugMats = new Map();
+    const plugGoldMat = bm(std('#e6be4c', 0.85, 0.24));
+    const plugSfpMetal = bm(std('#b8c3cf', 0.8, 0.28));
+    const plugClearMat = bm(new THREE.MeshStandardMaterial({
+      color: 0xdbeafe, roughness: 0.14, metalness: 0.05,
+      transparent: true, opacity: 0.52, depthWrite: false,
+    }));
+    const plugFrostMat = bm(new THREE.MeshStandardMaterial({
+      color: 0xe6f0f8, roughness: 0.18, metalness: 0.04,
+      transparent: true, opacity: 0.46, depthWrite: false,
+    }));
+    const getPlugMat = (plugKey, cableCol, etherCol, etherBri) => {
+      const isTrans = plugKey === 'transparent';
+      if (isTrans && etherCol && /^#[0-9a-f]{6}$/i.test(etherCol)) {
+        const b = Math.max(0.15, Math.min(1, Number(etherBri) || 0.85));
+        const k = `glow|${etherCol}|${Math.round(b * 20)}`;
+        if (!plugMats.has(k)) {
+          const c = new THREE.Color(etherCol);
+          const lit = c.clone().lerp(new THREE.Color(0xffffff), 0.28);
+          plugMats.set(k, {
+            boot: bm(new THREE.MeshStandardMaterial({
+              color: lit, emissive: c, emissiveIntensity: 0.8 + 1.35 * b,
+              roughness: 0.14, metalness: 0.04, transparent: true, opacity: 0.82,
+            })),
+            crystal: bm(new THREE.MeshStandardMaterial({
+              color: lit, emissive: c, emissiveIntensity: 0.65 + 1.15 * b,
+              roughness: 0.1, metalness: 0.04, transparent: true, opacity: 0.72,
+            })),
+            core: bm(new THREE.MeshBasicMaterial({
+              color: c.clone().lerp(new THREE.Color(0xffffff), 0.45),
+              transparent: true, opacity: Math.min(0.95, 0.38 + 0.54 * b),
+              toneMapped: false,
+            })),
+            halo: bm(new THREE.MeshBasicMaterial({
+              color: c, transparent: true, opacity: Math.min(0.55, 0.14 + 0.34 * b),
+              blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+            })),
+          });
+        }
+        return plugMats.get(k);
+      }
+      if (isTrans) return { boot: plugFrostMat, crystal: plugClearMat, core: null, halo: null };
+      const hex = plugKey === 'match'
+        ? cableCol
+        : (/^#[0-9a-f]{6}$/i.test(plugKey) ? plugKey : (PLUG_HEX[plugKey] || PLUG_HEX.white));
+      const k = `solid|${hex}`;
+      if (!plugMats.has(k)) {
+        plugMats.set(k, {
+          boot: bm(std(hex, 0.06, 0.36)),
+          crystal: plugClearMat,
+          core: null,
+          halo: null,
+        });
+      }
+      return plugMats.get(k);
+    };
+
+    const _zUp = new THREE.Vector3(0, 1, 0);
+    const _xAlt = new THREE.Vector3(1, 0, 0);
+    const _mx = new THREE.Matrix4();
+    const _axX = new THREE.Vector3(), _axY = new THREE.Vector3(), _axZ = new THREE.Vector3();
+
+    const addDataConnector = (parent, ep, nx, isSfp, plugKey, cableCol, etherCol, etherBri) => {
+      _axZ.copy(nx).sub(ep);
+      const segLen = _axZ.length();
+      if (segLen < 1.0) return 0;
+      _axZ.divideScalar(segLen);
+      // Keep connector upright (+Y up) with zero roll around the port axis
+      if (Math.abs(_axZ.y) > 0.96) _axX.crossVectors(_xAlt, _axZ).normalize();
+      else _axX.crossVectors(_zUp, _axZ).normalize();
+      _axY.crossVectors(_axZ, _axX).normalize();
+      _mx.makeBasis(_axX, _axY, _axZ);
+
+      const g = new THREE.Group();
+      g.position.copy(ep);
+      g.quaternion.setFromRotationMatrix(_mx);
+      const pm = getPlugMat(plugKey, cableCol, etherCol, etherBri);
+
+      if (isSfp) {
+        // SFP / Fibre / DAC transceiver module + bail latch + rear boot
+        const cage = new THREE.Mesh(BOX, plugSfpMetal);
+        cage.scale.set(12.2, 8.8, 12.0);
+        cage.position.set(0, 0, 4.0);
+        g.add(cage);
+
+        const bail = new THREE.Mesh(BOX, pm.boot);
+        bail.scale.set(12.8, 2.0, 2.2);
+        bail.position.set(0, -3.5, 9.8);
+        g.add(bail);
+
+        const boot = new THREE.Mesh(BOX, pm.boot);
+        boot.scale.set(8.6, 6.8, 6.4);
+        boot.position.set(0, 0, 13.0);
+        g.add(boot);
+
+        const collar = new THREE.Mesh(CYL, pm.boot);
+        collar.rotation.x = Math.PI / 2;
+        collar.scale.set(3.4, 4.2, 3.4);
+        collar.position.set(0, 0, 17.4);
+        g.add(collar);
+
+        if (pm.core) {
+          const core = new THREE.Mesh(BOX, pm.core);
+          core.scale.set(5.4, 4.0, 5.2);
+          core.position.set(0, 0, 13.0);
+          g.add(core);
+        }
+        if (pm.halo) {
+          const halo = new THREE.Mesh(BOX, pm.halo);
+          halo.scale.set(14.8, 11.4, 14.0);
+          halo.position.set(0, 0, 8.2);
+          g.add(halo);
+        }
+        parent.add(g);
+        return Math.min(13.5, segLen * 0.55);
+      }
+
+      // RJ45 connector: clear crystal body + gold contact strip + latch clip + moulded strain-relief boot + collar
+      const crystal = new THREE.Mesh(BOX, pm.crystal);
+      crystal.scale.set(10.0, 8.2, 7.6);
+      crystal.position.set(0, 0, 2.0);
+      g.add(crystal);
+
+      const pins = new THREE.Mesh(BOX, plugGoldMat);
+      pins.scale.set(7.4, 1.5, 3.0);
+      pins.position.set(0, -2.5, 1.2);
+      g.add(pins);
+
+      const latch = new THREE.Mesh(BOX, pm.crystal);
+      latch.scale.set(4.4, 1.7, 6.4);
+      latch.position.set(0, 4.4, 3.6);
+      latch.rotation.x = 0.22;
+      g.add(latch);
+
+      const boot = new THREE.Mesh(BOX, pm.boot);
+      boot.scale.set(10.4, 8.8, 8.8);
+      boot.position.set(0, 0, 9.8);
+      g.add(boot);
+
+      const hood = new THREE.Mesh(BOX, pm.boot);
+      hood.scale.set(6.0, 2.2, 4.6);
+      hood.position.set(0, 4.7, 7.8);
+      hood.rotation.x = 0.16;
+      g.add(hood);
+
+      const collar = new THREE.Mesh(CYL, pm.boot);
+      collar.rotation.x = Math.PI / 2;
+      collar.scale.set(3.8, 4.8, 3.8);
+      collar.position.set(0, 0, 15.6);
+      g.add(collar);
+
+      if (pm.core) {
+        const core = new THREE.Mesh(BOX, pm.core);
+        core.scale.set(6.8, 5.2, 11.2);
+        core.position.set(0, 0, 7.4);
+        g.add(core);
+      }
+      if (pm.halo) {
+        const halo = new THREE.Mesh(BOX, pm.halo);
+        halo.scale.set(13.4, 11.8, 16.4);
+        halo.position.set(0, 0, 8.2);
+        g.add(halo);
+      }
+      parent.add(g);
+      return Math.min(11.5, segLen * 0.55);
+    };
+
     for (const e of byId.values()) {
       const lg = new THREE.Group();
       e.g.add(lg);
@@ -1253,25 +1455,33 @@ export function mount(el, bridge, opts = {}) {
         if (!pts.length || pts[pts.length - 1].distanceTo(v) > 0.5) pts.push(v);
       }
       if (pts.length < 2) continue;
-      const isSameRowLoop = l.direct && pts.length <= 4 && Math.abs(pts[0].y - pts[pts.length - 1].y) < 3;
-      const curve = isSameRowLoop ? hangCurve(pts[0], pts[pts.length - 1], pts[1]) : leadCurve(pts, 24);
-      const segs = Math.round(Math.min(700, Math.max(16, curve.getLength() / 3.5)));
       const col = /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#38bdf8';
-      const radius = (l.media === 'fibre' ? 2.1 : l.media === 'dac' ? 3.8 : 3.0) * (l.hl ? 1.35 : 1);
+      const plugKey = l.plug || 'white';
+      const em = Array.isArray(l.endMeta) ? l.endMeta : [{}, {}];
+
+      // Draw 3D RJ45 / SFP connectors on non-external, non-brush endpoints and tuck cable ends inside the boots
+      const drawPts = pts.map(p => p.clone());
+      const m0 = em[0] || {};
+      if (!m0.ext && !m0.brush && (cut === 'all' || !Array.isArray(l.ends) || cutHalf(l.ends[0]))) {
+        const isSfp0 = !!(m0.sfp || l.media === 'fibre' || l.media === 'dac');
+        const trim0 = addDataConnector(e.dataLeads, pts[0], pts[1], isSfp0, plugKey, col, m0.etherColor, m0.etherBri);
+        if (trim0 > 0) drawPts[0].addScaledVector(pts[1].clone().sub(pts[0]).normalize(), trim0);
+      }
+      const nLast = pts.length - 1;
+      const m1 = em[1] || {};
+      if (!m1.ext && !m1.brush && (cut === 'all' || !Array.isArray(l.ends) || cutHalf(l.ends[1]))) {
+        const isSfp1 = !!(m1.sfp || l.media === 'fibre' || l.media === 'dac');
+        const trim1 = addDataConnector(e.dataLeads, pts[nLast], pts[nLast - 1], isSfp1, plugKey, col, m1.etherColor, m1.etherBri);
+        if (trim1 > 0) drawPts[nLast].addScaledVector(pts[nLast - 1].clone().sub(pts[nLast]).normalize(), trim1);
+      }
+
+      const isSameRowLoop = l.direct && drawPts.length <= 4 && Math.abs(drawPts[0].y - drawPts[drawPts.length - 1].y) < 3;
+      const curve = isSameRowLoop ? hangCurve(drawPts[0], drawPts[drawPts.length - 1], drawPts[1]) : leadCurve(drawPts, 24);
+      const segs = Math.round(Math.min(700, Math.max(16, curve.getLength() / 3.5)));
+      const radius = l.media === 'fibre' ? 2.1 : l.media === 'dac' ? 3.8 : 3.0;
       const mk = col + '|' + (l.media || 'cat6');
       if (!leadMats.has(mk)) leadMats.set(mk, bm(std(col, l.media === 'dac' ? 0.25 : 0.06, 0.34)));
       e.dataLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 8, false), leadMats.get(mk)));
-      if (l.hl) {
-        // the selected unit's leads: a glow sleeve in the lead's colour and a bright marker on each end
-        const gk = 'glow|' + col;
-        if (!leadMats.has(gk)) leadMats.set(gk, bm(basic(col, { transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending })));
-        e.dataLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius + 3.5, 8, false), leadMats.get(gk)));
-        for (const ep of [pts[0], pts[pts.length - 1]]) {
-          const dot = new THREE.Mesh(new THREE.SphereGeometry(radius + 3, 14, 10), M.leadEnd);
-          dot.position.copy(ep);
-          e.dataLeads.add(dot);
-        }
-      }
     }
 
     // Physical 3D Power Cables (heavy-gauge insulated cords + IEC/UK plug boots)

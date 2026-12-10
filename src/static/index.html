@@ -7,10 +7,10 @@
 <meta name="description" content="Interactive 2D and 3D network rack planner with power cabling, cable management, thermal visualization, and BOM auditing.">
 <meta property="og:title" content="RackPlanner Studio">
 <meta property="og:description" content="Interactive 2D and 3D network rack planner with power cabling, cable management, thermal visualization, and BOM auditing.">
-<link rel="icon" href="favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0a0c10">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0f17">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -135,6 +135,49 @@ label.f[hidden]{display:none}
 .dev.dragging{opacity:.25}
 .drop{position:absolute;left:0;right:0;border:2px dashed var(--new);background:#3aa84533;border-radius:3px;pointer-events:none;z-index:4;display:flex;align-items:center;justify-content:center;font:600 11px/1 var(--mono);color:#eafff3;text-shadow:0 1px 3px #000}
 .drop.bad{border-color:var(--rem);background:#e0262f33;color:#ffe4e6}
+.drop.swap{border-color:#f59e0b;background:rgba(245,158,11,.24);color:#fef3c7;box-shadow:inset 0 0 0 1px rgba(251,191,36,.45)}
+.plug-box{border:1px solid var(--line);border-radius:6px;padding:10px;margin:0 0 10px;background:rgba(255,255,255,.02)}
+.plug-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px}
+.plug-head strong{font-size:12.5px;color:var(--ink)}
+.plug-head small{color:var(--mute);font-size:11.5px}
+.plug-sws{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.plug-sw{width:24px;height:24px;min-height:24px;padding:0;border-radius:4px;border:1.5px solid rgba(255,255,255,.22);background:var(--pc,#f1f5f9);cursor:pointer;position:relative;display:grid;place-items:center;transition:transform .12s,border-color .12s,box-shadow .12s}
+.plug-sw:hover{transform:translateY(-1px);border-color:#fff}
+.plug-sw[aria-pressed=true]{border-color:var(--sel);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--sel)}
+.plug-sw.trans{background:linear-gradient(135deg,rgba(56,189,248,.35) 0%,rgba(248,250,252,.22) 48%,rgba(168,85,247,.38) 100%);border-style:dashed}
+.plug-sw.trans::after{content:'';width:10px;height:10px;border-radius:2px;background:radial-gradient(circle,#fff 0%,#38bdf8 60%,transparent 100%);box-shadow:0 0 6px #38bdf8}
+.plug-sw.match{background:conic-gradient(#38bdf8,#22c55e,#f59e0b,#ef4444,#a855f7,#38bdf8)}
+.plug-sw.custom-wrap{overflow:hidden;border-style:dotted}
+.plug-sw.custom-wrap input{position:absolute;inset:-4px;width:32px;height:32px;opacity:0;cursor:pointer;min-height:0;padding:0;border:0}
+.plug-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.plug-foot button{min-height:28px;padding:0 9px;font-size:11.5px}
+.lplug-sel{min-height:26px;padding:0 4px;font-size:11px;max-width:84px;border-radius:3px}
+.eth-card{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px;background:rgba(255,255,255,.02)}
+.eth-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.eth-title{display:grid;gap:2px}
+.eth-title strong{font-size:14px;color:var(--ink)}
+.eth-title small{font-size:11.5px;color:var(--mute)}
+.eth-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.eth-grid select,.eth-grid input{min-height:34px;font-size:13px}
+.eth-bri{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-bottom:10px}
+.eth-bri input[type=range]{flex:1;min-height:24px;padding:0;border:0;background:transparent;accent-color:#00d4ff}
+.eth-sws{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.eth-sw{width:22px;height:22px;min-height:22px;padding:0;border-radius:4px;border:1.5px solid rgba(255,255,255,.22);background:var(--ec);cursor:pointer;box-shadow:0 0 8px color-mix(in srgb,var(--ec) 40%,transparent)}
+.eth-sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ec),0 0 12px var(--ec)}
+.eth-ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:4px;background:rgba(0,0,0,.35);padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,.06);margin-bottom:10px}
+.eth-p{min-height:24px;height:24px;padding:0;border-radius:3px;border:1px solid rgba(255,255,255,.15);background:#15181e;color:#cbd5e1;font:600 10.5px/1 var(--mono);cursor:pointer;position:relative;transition:transform .1s,box-shadow .12s}
+.eth-p:hover{transform:scale(1.08);z-index:2;border-color:#fff}
+.eth-p.lit{border-color:var(--ec);background:color-mix(in srgb,var(--ec) 28%,#101318);color:#fff;box-shadow:0 0 8px color-mix(in srgb,var(--ec) 65%,transparent),inset 0 0 4px color-mix(in srgb,var(--ec) 55%,transparent)}
+.eth-p.sfp{border-radius:2px;font-size:9.5px}
+.eth-p.used::after{content:'';position:absolute;right:2px;top:2px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.85}
+.eth-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.eth-foot button{min-height:30px;padding:0 10px;font-size:12px}
+#it-ether:not([hidden]){position:relative}
+#it-ether::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#00d4ff;box-shadow:0 0 7px #00d4ff;margin-right:5px;vertical-align:middle}
+#swapdrop{max-width:440px}
+#swapdrop .sd-acts{display:grid;gap:8px;margin-top:14px}
+#swapdrop .sd-acts button{justify-content:center;text-align:center}
+#lsel-plug{min-height:30px;padding:0 8px;font-size:12px;border-radius:4px}
 .ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 16px #000a)}
 .col{display:flex;flex-direction:column;gap:3px;align-items:flex-end;width:100%}
 .row{display:flex;gap:6px;height:calc(var(--u) - 8px);align-items:center;justify-content:flex-end;width:100%}
@@ -808,6 +851,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       <button role="tab" id="it-unit" aria-controls="ip-unit" aria-selected="true">Unit</button>
       <button role="tab" id="it-ports" aria-controls="ip-ports" aria-selected="false">Ports <i id="bd-ports" hidden></i></button>
       <button role="tab" id="it-leads" aria-controls="ip-leads" aria-selected="false">Leads <i id="bd-leads" hidden></i></button>
+      <button role="tab" id="it-ether" aria-controls="ip-ether" aria-selected="false" hidden>Etherlighting</button>
       <button role="tab" id="it-power" aria-controls="ip-power" aria-selected="false">Power <i id="bd-power" hidden></i></button>
       <button role="tab" id="it-rack" aria-controls="ip-rack" aria-selected="false">Rack</button>
     </div>
@@ -861,6 +905,14 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
               </div>
             </div>
           </details>
+          <div class="plug-box" id="plug-box">
+            <div class="plug-head"><strong>3D RJ45 / SFP Connector Boot</strong><small id="plug-cur">White</small></div>
+            <div class="plug-sws" id="plug-sw" role="group" aria-label="Default 3D connector boot colour"></div>
+            <div class="plug-foot">
+              <span class="note" style="margin:0;font-size:11.5px">Used for new leads &amp; remembered. Transparent glows on UniFi Etherlighting ports.</span>
+              <button type="button" id="b-plug-all" title="Set every existing lead in this plan to the selected connector colour">Apply to all</button>
+            </div>
+          </div>
           <div class="tools" style="justify-content:space-between;margin-bottom:6px">
             <label class="chk2" style="min-height:32px"><input type="checkbox" id="show-leads" checked>Show leads on rack</label>
             <button id="b-bpatch" class="pri" title="Patch a consecutive block of ports between two units in one click">Batch patch…</button>
@@ -872,6 +924,12 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           <details style="margin-top:8px"><summary>How the length is estimated</summary>
             <p class="note">The rack is modelled at real size: 44.45 mm per U and 450 mm between the rails, with every port at its drawn position. Patch leads route vertically first with neat orthogonal bends through cable managers, brush panels, or side channels. Every lead gets 180 mm for plugs, bend radius and stand-off, plus 5% slack, rounded up to the next stock length (0.15, 0.25, 0.3, 0.5, 1, 1.5, 2, 3, 5 m and up).</p>
           </details>
+        </div>
+      </div>
+      <div class="ipane" id="ip-ether" role="tabpanel" aria-labelledby="it-ether" hidden>
+        <div class="card">
+          <p class="note" style="margin:0 0 10px">Configure UniFi Etherlighting™ port illumination for switches in your rack. Use <b>Transparent</b> connectors in 3D Studio to watch patch boots glow with each port's colour.</p>
+          <div id="ether-list"></div>
         </div>
       </div>
       <div class="ipane" id="ip-power" role="tabpanel" aria-labelledby="it-power" hidden>
@@ -1019,7 +1077,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
 <div class="libpop" id="libpop" hidden role="tooltip"></div>
 <div class="leadbar" id="leadbar" hidden role="status"><span id="leadmsg"></span><button id="lead-view">Switch Front/Rear</button><button id="lead-ext" hidden>End as External</button><button id="lead-cancel">Cancel</button></div>
 <div class="pwrbar" id="pwrbar" hidden role="status"><span id="pwrmsg"></span><button id="pwr-view">Switch Front/Rear</button><button id="pwr-cancel">Done</button></div>
-<div class="lselbar" id="lselbar" hidden role="status"><span class="lsel-txt" id="lsel-txt"></span><button id="lsel-flip">Switch Front/Rear</button><button id="lsel-auto" hidden>Auto route</button><button id="lsel-del" class="danger">Delete</button><button id="lsel-done">Done</button></div>
+<div class="lselbar" id="lselbar" hidden role="status"><span class="lsel-txt" id="lsel-txt"></span><select id="lsel-plug" aria-label="3D connector boot colour" title="3D RJ45 / SFP connector boot colour"></select><button id="lsel-brush" hidden>Hide via brush</button><button id="lsel-rear" hidden>Side channel</button><button id="lsel-flip">Switch Front/Rear</button><button id="lsel-auto" hidden>Auto route</button><button id="lsel-del" class="danger">Delete</button><button id="lsel-done">Done</button></div>
 <div class="toast" id="toast" role="status"></div>
 
 <dialog id="pd" aria-labelledby="pd-h">
@@ -1086,10 +1144,22 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
     <label class="f">Start port (To)<input id="bp-pb" type="number" min="1" value="1" inputmode="numeric"></label>
     <label class="f">Number of leads<input id="bp-cnt" type="number" min="1" max="48" value="12" inputmode="numeric"></label>
     <label class="f">Pattern<select id="bp-pat"><option value="1:1">1 : 1 sequential (1→1, 2→2…)</option><option value="odd">Odd ports only (1, 3, 5…)</option><option value="even">Even ports only (2, 4, 6…)</option></select></label>
-    <label class="f" style="grid-column:1/-1">Cable media<select id="bp-med"><option value="cat6">Cat6 UTP Patch Lead</option><option value="cat6a">Cat6a Shielded 10G</option><option value="fibre">OM4 LC-LC Fibre</option><option value="dac">SFP+ / SFP28 Twinax DAC</option></select></label>
+    <label class="f">Cable media<select id="bp-med"><option value="cat6">Cat6 UTP Patch Lead</option><option value="cat6a">Cat6a Shielded 10G</option><option value="fibre">OM4 LC-LC Fibre</option><option value="dac">SFP+ / SFP28 Twinax DAC</option></select></label>
+    <label class="f">3D connector boot<select id="bp-plug"></select></label>
   </div>
   <p class="note" id="bp-prev" style="margin:10px 0 0"></p>
   <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="bp-x">Cancel</button><button id="bp-go" class="pri">Create leads</button></div>
+</dialog>
+<dialog id="swapdrop" aria-labelledby="sd-h">
+  <h2 id="sd-h">Space already occupied</h2>
+  <p id="sd-t" style="margin:0"></p>
+  <div class="sd-acts">
+    <button type="button" id="sd-swap" class="pri">Swap positions</button>
+    <button type="button" id="sd-model" class="pri" hidden>Replace model (keep leads &amp; label)</button>
+    <button type="button" id="sd-tray">Replace (move existing to Tray)</button>
+    <button type="button" id="sd-del" class="danger">Replace &amp; Delete existing</button>
+    <button type="button" id="sd-x">Cancel</button>
+  </div>
 </dialog>
 <dialog id="cmdk" aria-label="Quick find">
   <div class="cmdk-top">
@@ -1120,7 +1190,7 @@ const estUse=dep=>Math.max(100,dep-(dep<=400?50:dep<=600?110:130)),useOf=r=>r.us
 // Patch panels are drawn and planned as flat keystone panels: a plate with the jacks just behind it, never more than
 // PANEL_DEP deep, so a panel turned to face into the rack hardly sticks out past its rails.
 const PANEL_DEP=40;
-const tdep=t=>!t?0:t.draw==='patch'?Math.min(t.dep||PANEL_DEP,PANEL_DEP):(t.dep||0);
+const tdep=t=>!t?0:t.draw==='patch'?Math.min(t.dep||PANEL_DEP,PANEL_DEP):t.draw==='brush'?(t.dep||18):(t.dep||0);
 const T={
   patch24:{name:'Patch panel 24-port',h:1,draw:'patch',ports:24,pre:'PP-'},
   patch48:{name:'Patch panel 48-port',h:2,draw:'patch',ports:48,pre:'PP-'},
@@ -1535,6 +1605,45 @@ function portInfo(d,p){
   const speeds=kind==='patch'||kind==='brush'||KCLS[kind]?[]:SPEEDS.slice(kind==='sfp'?2:0,SPEEDS.indexOf(max)+1);
   return {grp,cap,kind,poe,speeds};
 }
+/* ---- 3D Connector Boot Colours & UniFi Etherlighting constants ---- */
+const PLUGK='pgi-rack-planner-plug';
+const PLUGS=[
+  {id:'white',n:'White',hex:'#f1f5f9'},
+  {id:'transparent',n:'Transparent (Etherlighting)',hex:null,trans:1},
+  {id:'black',n:'Black',hex:'#1e242c'},
+  {id:'grey',n:'Grey',hex:'#64748b'},
+  {id:'blue',n:'Blue',hex:'#2563eb'},
+  {id:'cyan',n:'Cyan',hex:'#06b6d4'},
+  {id:'green',n:'Green',hex:'#16a34a'},
+  {id:'yellow',n:'Yellow',hex:'#eab308'},
+  {id:'orange',n:'Orange',hex:'#ea580c'},
+  {id:'red',n:'Red',hex:'#dc2626'},
+  {id:'purple',n:'Purple',hex:'#9333ea'},
+  {id:'match',n:'Match cable',hex:null,match:1},
+];
+const PLUG_IDS=new Set(PLUGS.map(p=>p.id));
+function cleanPlug(v){if(typeof v!=='string')return 'white';const s=v.trim().toLowerCase();return PLUG_IDS.has(s)||HEX.test(s)?s:'white'}
+let lastPlug='white';
+try{const savedPlug=localStorage.getItem(PLUGK);if(savedPlug)lastPlug=cleanPlug(savedPlug)}catch(e){}
+const ETH_PAL=['#00d4ff','#3b82f6','#6366f1','#a855f7','#ec4899','#ef4444','#f97316','#f59e0b','#22c55e','#14b8a6','#f8fafc'];
+function cleanEther(e){
+  if(!e||typeof e!=='object')return null;
+  const o={
+    on:e.on!==false,
+    mode:['net','speed','solid','port'].includes(e.mode)?e.mode:'net',
+    color:HEX.test(e.color)?e.color:'#00d4ff',
+    bri:Number.isFinite(+e.bri)?Math.max(0.2,Math.min(1,Math.round(+e.bri*20)/20)):0.85,
+    empty:!!e.empty,
+    ports:{}
+  };
+  if(e.ports&&typeof e.ports==='object'){
+    for(const [k,v] of Object.entries(e.ports)){
+      const n=Number(k);
+      if(Number.isInteger(n)&&n>=0&&n<64&&HEX.test(v))o.ports[n]=v;
+    }
+  }
+  return o;
+}
 function normalize(o){
   if(!o||!Array.isArray(o.devices))return null;
   // the in-memory form keeps unknown kit apart (unk/unkLeads); fold it back in so it round-trips through any cache
@@ -1554,6 +1663,7 @@ function normalize(o){
     if(d.inw)x.inw=1;// turned round to face into the rack
     if(Number.isInteger(d.psu)&&d.psu>=1&&d.psu<=4)x.psu=d.psu;// power supplies fitted (2.7)
     if(d.pwr&&typeof d.pwr==='object'){const w={};for(const [k,v] of Object.entries(d.pwr))if(/^([0-3]|r)$/.test(k)&&v&&typeof v.d==='string'&&v.d.length<=40&&Number.isInteger(v.p)&&v.p>=0&&v.p<48)w[k]={d:v.d,p:v.d==='wall'?0:v.p};if(Object.keys(w).length)x.pwr=w}
+    if(d.ether&&typeof d.ether==='object'){const ec=cleanEther(d.ether);if(ec)x.ether=ec}
     if(typeof d.on==='string'&&t.shelf){x.on=d.on.slice(0,40);x.x=Number.isFinite(d.x)?Math.max(0,Math.round(d.x)):0;x.fit='s';x.rack=rk[d.rack]?d.rack:null;if(!x.rack)x.u=null;return x}
     if(x.u!=null){const r=rk[d.rack]||racks[0],m=pickMount(t,r,x.fit);
       if(m&&x.fit!=='s'&&x.u>=1&&x.u+m.h-1<=r.size+.01){x.rack=r.id;if(t.mounts||x.fit)x.fit=fitOf(m)}else x.u=null}
@@ -1578,7 +1688,9 @@ function normalize(o){
   const leads=rawLeads.filter(l=>l&&okEnd(l.a)&&okEnd(l.b)&&!(l.a.d===EXT_ID&&l.b.d===EXT_ID)).map(l=>{const o={id:String(l.id||nid()),n:Number.isInteger(l.n)&&l.n>0&&l.n<100000?l.n:0,a:cleanEnd(l.a),b:cleanEnd(l.b)};
     // a route set by hand: the snap points it goes through
     if(Array.isArray(l.via))o.via=l.via.filter(v=>typeof v==='string'&&/^[\w:.-]{1,80}$/.test(v)).slice(0,16);
+    if(['side','direct'].includes(l.rmode))o.rmode=l.rmode;
     if(['cat6','cat6a','fibre','dac'].includes(l.media))o.media=l.media;
+    if(l.plug)o.plug=cleanPlug(l.plug);
     return o});
   // every lead keeps a number for its cable labels; give old leads (and duplicates) the next free ones
   const taken=new Set(unkLeads.map(l=>l.n).filter(Number.isInteger));leads.forEach(l=>{if(l.n&&!taken.has(l.n))taken.add(l.n);else l.n=0});
@@ -2050,7 +2162,7 @@ function face(d){
     (S.leads||[]).forEach(l=>{if(l.a.d===d.id)used.push(l.a.p);if(l.b.d===d.id)used.push(l.b.p)});
     for(const k in d.ports||{})if(d.ports[k].poe==='off')poeOff.push(+k);
     const hot=pick&&pick.id===d.id?pick.p:leadMode&&leadMode.a&&leadMode.a.d===d.id?leadMode.a.p:null;
-    const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff,tags:patchTags(d),labs:patchLabs(d)});
+    const svg=window.RACK_FACE.svg(b.sp,{used,hot,poeOff,tags:patchTags(d),labs:patchLabs(d),eth:ethStateOf(d)});
     s=`<div class="fsvg" style="left:${(b.x0/b.fw*100).toFixed(2)}%;width:${(b.sp.fw*b.s/b.fw*100).toFixed(2)}%;bottom:${(b.y0/b.hm*100).toFixed(2)}%;height:${(b.sp.fh*b.s/b.hm*100).toFixed(2)}%">${svg}</div>`;
     for(let p=0;p<n;p++){const g=portGeo(d,p);if(!g||g.back)continue;// back panel ports show in the view from behind
       // a patch port says what it feeds (its label strip shows the colour)
@@ -2216,8 +2328,8 @@ function sideHTML(r){
    bottom of U1, z back from the front rails (0 at the front faces, useOf(r) at the rear faces). ---- */
 function endPt(e){if(!e||isExtEnd(e))return null;const d=byId(e.d);if(!d||d.u==null)return null;const r=rackOf(d.rack);if(!r)return null;const g=portGeo(d,e.p);if(!g)return null;
   const f=faceOf(d),L=lookOf(d),x0=ox(d,r),fw=frame(d).fw,use=useOf(r),zf=f==='r'?use:0;
-  // a back-panel port is on the back of the body as 3D draws it (bodyZ), so the lead ends on the drawn jack
-  const dir=g.back?(L==='r'?'f':'r'):L,z=g.back?bodyZ(d).back:zf,zc=z+(dir==='r'?STUB:-STUB);
+  // a back-panel port (or shelf unit's face) uses bodyZ so the lead ends cleanly on the drawn jack in 3D
+  const dir=g.back?(L==='r'?'f':'r'):L,z=g.back?bodyZ(d).back:(d.on&&!isFloor(d)?bodyZ(d).face:zf),zc=z+(dir==='r'?STUB:-STUB);
   return {d,r,g,f,lk:dir,sd:f+L+(g.back?'b':''),zone:zc<0?'F':zc>use?'B':'I',p:e.p,ri:S.racks.indexOf(r),x:L==='r'?x0+fw-(g.x+g.w/2):x0+g.x+g.w/2,y:baseY(d)+(g.y0+g.y1)/2,z,zc,port:1}}
 // Synthetic external termination point on the opposite side of a brush pass-through (or top-rear cabinet entry)
 function extEndPt(e,other,via,anc){
@@ -2233,7 +2345,7 @@ function extEndPt(e,other,via,anc){
   return {d:null,r,g:{x:bx,w:8,y0:by-4,y1:by+4,ext:1},f:dir,lk:dir,sd:dir+dir,zone:dir==='r'?'B':'F',p:0,ri:other.ri,x:bx,y:by,z,zc,ext:1,label:e.label||''};
 }
 // Snap points a lead can be routed through: side rings/fingers/tray (front) and rear bars, when the rack's cable
-// management is on; and the fingers of any cable manager, and brush panels (to pass from front to back).
+// management is on; and the fingers of any cable manager, and brush panels (to pass from front to back or hide behind).
 // the side cable channels: clear of the units' ears, part way into the cabinet's side space
 const SIDEX=r=>{const ear=((r.std===10?254:483)-RW(r))/2,room=Math.max(0,((r.mm||0)-(r.std===10?254:483))/2),o=Math.round(ear+Math.max(8,Math.min(40,room*.5)));return {L:-o,R:RW(r)+o}},STUB=14;
 function anchors(r){
@@ -2252,6 +2364,126 @@ function anchors(r){
       out.push(t.draw==='mgr'?{id:`${d.id}:m${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'mgr'}:{id:`${d.id}:h${i}`,x,y,z:f==='r'?use+STUB:-STUB,f,kind:'hook',pass:1,dev:d.id,p:i})}});
   return out;
 }
+// Solid 3D bounding boxes of every physical unit in rack r (used to guarantee cables NEVER pass through devices)
+function rackObstacles(r){
+  const out=[];
+  for(const d of S.devices){
+    if(d.rack!==r.id||d.u==null||d.status==='remove')continue;
+    const t=T[d.type];
+    if(!t||t.draw==='brush'||t.draw==='mgr'||t.draw==='hook')continue;
+    const bz=bodyZ(d),f=frame(d),x0=ox(d,r),y0=baseY(d);
+    const h=t.draw==='shelf'?Math.min(f.hm,8):f.hm;
+    out.push({id:d.id,x0:x0-2,x1:x0+f.fw+2,y0:y0-1.5,y1:y0+h+1.5,z0:bz.z0-1,z1:bz.z1+1});
+  }
+  return out;
+}
+// Exact 3D segment vs axis-aligned box intersection (slab test)
+function segHitsBox(p1,p2,b){
+  let t0=0,t1=1;
+  for(let i=0;i<3;i++){
+    const a=p1[i],c=p2[i],d=c-a;
+    const mn=i===0?b.x0:i===1?b.y0:b.z0,mx=i===0?b.x1:i===1?b.y1:b.z1;
+    if(Math.abs(d)<1e-6){if(a<=mn||a>=mx)return false}
+    else{
+      let s0=(mn-a)/d,s1=(mx-a)/d;
+      if(s0>s1){const t=s0;s0=s1;s1=t}
+      t0=Math.max(t0,s0);t1=Math.min(t1,s1);
+      if(t0>=t1-1e-4)return false;
+    }
+  }
+  return t1>t0+1e-4;
+}
+function polyHitsObs(pts,obs){
+  for(let i=1;i<pts.length;i++)for(const b of obs)if(segHitsBox(pts[i-1],pts[i],b))return true;
+  return false;
+}
+function cleanPoly(arr){
+  const out=[];
+  for(const p of arr){
+    const prev=out[out.length-1];
+    if(!prev||Math.abs(prev[0]-p[0])>0.05||Math.abs(prev[1]-p[1])>0.05||Math.abs(prev[2]-p[2])>0.05)out.push(p);
+  }
+  return out;
+}
+// Compute minimum Z behind all obstacle boxes whose X and Y overlap [xLo..xHi] x [yLo..yHi]
+function clearZBehind(xLo,xHi,yLo,yHi,zMin,obs){
+  let z=zMin;
+  for(const b of obs){
+    if(b.x1>xLo&&b.x0<xHi&&b.y1>yLo&&b.y0<yHi&&b.z1+15>z)z=b.z1+15;
+  }
+  return z;
+}
+// Build a strictly orthogonal, 100% collision-free 3D route between two rear/interior stub points pA and pB.
+// Supports both 'side' (along left/right rack side channel) and 'direct' (shortest clear path behind devices).
+function routeRearClear(pA,pB,r,obs,laneOff,prefMode){
+  const [ax,ay,az]=pA,[bx,by,bz]=pB;
+  const use=useOf(r),rw=RW(r),sx=SIDEX(r),stag=Math.abs(laneOff)*0.65;
+  const maxAllZ=obs.reduce((m,b)=>Math.max(m,b.z1),0);
+  const directCands=[];
+  const xLo=Math.min(ax,bx)-2,xHi=Math.max(ax,bx)+2,yLo=Math.min(ay,by)-2,yHi=Math.max(ay,by)+2;
+  const zBack=clearZBehind(xLo,xHi,yLo,yHi,Math.max(az,bz),obs)+stag;
+  // Direct candidates: exit straight back to zBack behind all intervening devices, then orthogonal V-H or H-V
+  if(Math.abs(ax-bx)<=6){
+    const mx=(ax+bx)/2;
+    directCands.push(cleanPoly([[ax,ay,az],[ax,ay,zBack],[mx,ay,zBack],[mx,by,zBack],[bx,by,zBack],[bx,by,bz]]));
+  }
+  directCands.push(cleanPoly([[ax,ay,az],[ax,ay,zBack],[ax,by,zBack],[bx,by,zBack],[bx,by,bz]]));
+  directCands.push(cleanPoly([[ax,ay,az],[ax,ay,zBack],[bx,ay,zBack],[bx,by,zBack],[bx,by,bz]]));
+  // Also try a deeper global clear plane behind every unit in the rack
+  const zDeep=Math.max(zBack,maxAllZ+16+stag);
+  if(zDeep>zBack+1){
+    directCands.push(cleanPoly([[ax,ay,az],[ax,ay,zDeep],[ax,by,zDeep],[bx,by,zDeep],[bx,by,bz]]));
+    directCands.push(cleanPoly([[ax,ay,az],[ax,ay,zDeep],[bx,ay,zDeep],[bx,by,zDeep],[bx,by,bz]]));
+  }
+  // Side channel candidates (Left & Right outside all rail-mounted / shelf devices)
+  const buildSide=(sd)=>{
+    const chX=(sd==='L'?sx.L:sx.R)+(sd==='L'?-1:1)*(laneOff*0.6);
+    const zA=clearZBehind(Math.min(ax,chX)-2,Math.max(ax,chX)+2,ay-2,ay+2,az,obs)+stag*0.4;
+    const zB=clearZBehind(Math.min(bx,chX)-2,Math.max(bx,chX)+2,by-2,by+2,bz,obs)+stag*0.4;
+    const zS=Math.max(zA,zB,Math.min(use-18,Math.max(zA,zB)));
+    const p1=cleanPoly([[ax,ay,az],[ax,ay,zA],[chX,ay,zA],[chX,ay,zS],[chX,by,zS],[chX,by,zB],[bx,by,zB],[bx,by,bz]]);
+    if(!polyHitsObs(p1,obs))return {pts:p1,sd,len:plen(p1)};
+    // Fallback if a deep unit sits at ay/by along the horizontal exit: step back to zDeep first
+    const p2=cleanPoly([[ax,ay,az],[ax,ay,zDeep],[chX,ay,zDeep],[chX,by,zDeep],[bx,by,zDeep],[bx,by,bz]]);
+    return {pts:p2,sd,len:plen(p2)};
+  };
+  const nearSd=(Math.abs(ax-sx.L)+Math.abs(bx-sx.L))<=(Math.abs(ax-sx.R)+Math.abs(bx-sx.R))?'L':'R';
+  const sideNear=buildSide(nearSd),sideFar=buildSide(nearSd==='L'?'R':'L');
+  const sideClear=[sideNear,sideFar].filter(c=>!polyHitsObs(c.pts,obs));
+  const bestSide=sideClear[0]||sideNear;
+
+  const directClear=directCands.filter(p=>!polyHitsObs(p,obs)).sort((a,b)=>plen(a)-plen(b));
+  const bestDirect=directClear[0]||null;
+
+  if(prefMode==='side'){
+    if(bestSide&&!polyHitsObs(bestSide.pts,obs))return {pts:bestSide.pts,used:'side',sd:bestSide.sd};
+    if(bestDirect)return {pts:bestDirect,used:'direct',sd:null};
+  }else{
+    if(bestDirect)return {pts:bestDirect,used:'direct',sd:null};
+    if(bestSide&&!polyHitsObs(bestSide.pts,obs))return {pts:bestSide.pts,used:'side',sd:bestSide.sd};
+  }
+  // Ultimate guaranteed-clear fallback: route around the back beyond every obstacle
+  const zSafe=Math.max(use+18,maxAllZ+16)+stag;
+  const fb=cleanPoly([[ax,ay,az],[ax,ay,zSafe],[bx,ay,zSafe],[bx,by,zSafe],[bx,by,bz]]);
+  return {pts:fb,used:'direct',sd:null};
+}
+// Pick the nearest brush panel (same face) and its pair of entry/exit points [vA, vB] for hiding a front-to-front lead
+function brushLoopVia(A,B,anc,onlyBetween){
+  const f=A.f==='r'?'r':'f';
+  const brs=anc.filter(a=>a.kind==='brush'&&a.f===f&&(byId(a.dev)||{}).status!=='remove');
+  if(!brs.length)return null;
+  const lo=Math.min(A.y,B.y),hi=Math.max(A.y,B.y),mid=(A.y+B.y)/2;
+  const byDev=new Map();
+  for(const a of brs){if(!byDev.has(a.dev))byDev.set(a.dev,[]);byDev.get(a.dev).push(a)}
+  let devs=[...byDev.entries()].map(([id,list])=>({id,list,y:list[0].y}));
+  if(onlyBetween)devs=devs.filter(d=>d.y>lo+4&&d.y<hi-4);
+  if(!devs.length)return null;
+  devs.sort((a,b)=>Math.abs(a.y-mid)-Math.abs(b.y-mid));
+  const list=devs[0].list;
+  const nearX=x=>list.reduce((b,a)=>{const c=Math.abs(a.x-x);return !b||c<b.c?{a,c}:b},null).a;
+  const vA=nearX(A.x),vB=nearX(B.x);
+  return vA.id===vB.id?[vA.id]:[vA.id,vB.id];
+}
 // A neat vertical-first route through snap points (anchor ids), or null for the orthogonal default route.
 function autoVia(A,B,r,anc){
   const near=(list,x,y)=>list.reduce((b,a)=>{const c=Math.abs(a.x-x)+(y==null?0:Math.abs(a.y-y));return !b||c<b.c?{a,c}:b},null);
@@ -2260,16 +2492,19 @@ function autoVia(A,B,r,anc){
   const pick=(f)=>{const ss=sides(f);if(ss.length<2)return ss[0];const sx=SIDEX(r);return Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L)<=Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R)?'L':'R'};
   const dy=Math.abs(A.y-B.y),dx=Math.abs(A.x-B.x);
   if(A.sd===B.sd){const f=A.f;
+    // Interior/rear back-panel ports are handled directly by collision-free rear routing
+    if(A.lk==='r'&&A.zone==='I'&&B.zone==='I')return null;
     // the rack is set to route leads direct: over and looped in front of the units, not through the cable management
     if(cmOf(r).on&&cmOf(r).route==='direct')return dy<3&&A.d&&B.d&&A.d===B.d?[]:null;
     // Vertically aligned ports within 4U drop straight down, unless the rack has cable management: then every lead uses it
     if(dx<=10&&dy<=4.2*MMU&&!cmOf(r).on)return null;
     // Same-row horizontal loop on same unit
     if(dy<3&&A.d&&B.d&&A.d===B.d)return [];
-    // Prefer a horizontal cable manager between the two units (even if vertical side CM is off!)
+    // Prefer a horizontal cable manager OR a brush panel sitting directly between the two units (hides horizontal cross-runs!)
     const lo=Math.min(A.y,B.y)-MMU*.8,hi=Math.max(A.y,B.y)+MMU*.8;
     const ys=[...new Set(anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y>=lo&&a.y<=hi).map(a=>a.y))].sort((a,b)=>Math.abs(a-(A.y+B.y)/2)-Math.abs(b-(A.y+B.y)/2));
     if(ys.length&&dy<=6*MMU){const fs=anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y===ys[0]),a1=near(fs,A.x).a,b1=near(fs,B.x).a;return a1===b1?[a1.id]:[a1.id,b1.id]}
+    if(dx>6&&A.lk===f){const bv=brushLoopVia(A,B,anc,true);if(bv)return bv}
     if(!cmOf(r).on)return null;
     // a very short run to or from a patch panel (e.g. a panel and the switch right below it) keeps its neat direct loop
     const pp=e=>e.d&&T[e.d.type]&&T[e.d.type].draw==='patch';
@@ -2322,14 +2557,15 @@ function leadRoute(l){
   let A=aExt?null:endPt(l.a),B=bExt?null:endPt(l.b);
   if((!aExt&&!A)||(!bExt&&!B))return null;
   const laneOff=(((l.n||1)%5)-2)*3.2; // subtle parallel ribbon staggering (mm)
-  let run,pts=null,mode,via=null,hand=false,passIdx=-1,passPt=null;
+  let run,pts=null,mode,via=null,hand=false,passIdx=-1,passPt=null,passIdx2=-1,passPt2=null,brushLoop=false,hasRearSeg=false,rearUsed=null;
   if(A&&B&&A.r!==B.r){
     run=(A.r.size*MMU-A.y)+(B.r.size*MMU-B.y)+Math.abs(A.ri-B.ri)*600+Math.min(A.x,RW(A.r)-A.x)+Math.min(B.x,RW(B.r)-B.x)+300+(A.f==='r'?useOf(A.r):0)+(B.f==='r'?useOf(B.r):0);
     mode='Between racks';
   }else{
-    const r=(A||B).r,anc=anchors(r),byA=Object.fromEntries(anc.map(a=>[a.id,a]));
+    const r=(A||B).r,anc=anchors(r),byA=Object.fromEntries(anc.map(a=>[a.id,a])),obs=rackObstacles(r);
+    const cm=cmOf(r),rearPref=l.rmode||(cm.on&&cm.route!=='direct'&&cm.rear?'side':'direct');
     const vid=id=>byA[id]?id:id.replace(/:m(\d+)$/,':h$1');
-    if(Array.isArray(l.via)&&(cmOf(r).on||l.via.some(id=>byA[vid(id)]&&(byA[vid(id)].pass||byA[vid(id)].kind==='mgr')))){
+    if(Array.isArray(l.via)&&(cm.on||l.via.length===0||l.via.some(id=>byA[vid(id)]&&(byA[vid(id)].pass||byA[vid(id)].kind==='mgr')))){
       via=l.via.map(vid).filter(id=>byA[id]);hand=true;
       if(l.via.length&&!via.length){via=null;hand=false}
     }
@@ -2342,6 +2578,8 @@ function leadRoute(l){
     if(bExt)B=extEndPt(l.b,A,via,anc);
     if(!hand&&!(via&&via.length))via=(A.zone!==B.zone&&passVia(A,B,anc,l.id))||autoVia(A,B,r,anc);
 
+    const addTo=(arr,x,y,z)=>{const prev=arr[arr.length-1];if(!prev||Math.abs(prev[0]-x)>0.05||Math.abs(prev[1]-y)>0.05||Math.abs(prev[2]-z)>0.05)arr.push([x,y,z])};
+
     if(via&&via.length){
       const viaObjs=via.map(id=>byA[id]);
       const brObj=viaObjs.find(a=>a&&a.pass)||null;
@@ -2350,33 +2588,78 @@ function leadRoute(l){
       const ya=A.ext?A.y:exitY(A,v0.y)+(v0.kind==='mgr'?0:laneOff*0.5);
       const yb=B.ext?B.y:exitY(B,v1.y)+(v1.kind==='mgr'?0:laneOff*0.5);
       pts=[[A.x,A.y,A.z]];
-      const add=(x,y,z)=>{const prev=pts[pts.length-1];if(Math.abs(prev[0]-x)>0.05||Math.abs(prev[1]-y)>0.05||Math.abs(prev[2]-z)>0.05)pts.push([x,y,z])};
-      // Build strictly orthogonal path: vertical-first out of port A -> via points -> vertical-first into port B
-      if(brObj&&viaObjs.length===1){
-        // Pure brush pass-through: vertical-first on Side A -> straight through brush Z -> vertical-first on Side B
-        const use=useOf(r);
-        const zIn=A.lk==='r'?use+STUB:-STUB;
-        const zOut=B.lk==='r'?use+STUB:-STUB;
+      const add=(x,y,z)=>addTo(pts,x,y,z);
+
+      // Case 1: Same-side brush loop-behind! Cable enters brush at A.x, runs HIDDEN behind the brush panel, and exits back out at B.x!
+      if(viaObjs.every(v=>v.kind==='brush')&&A.lk===B.lk&&!A.ext&&!B.ext){
+        const brA=v0,brB=v1,use=useOf(r);
+        const brDevA=byId(brA.dev),bzA=brDevA?bodyZ(brDevA):{z0:0,z1:40};
+        const brDevB=byId(brB.dev),bzB=brDevB?bodyZ(brDevB):{z0:0,z1:40};
+        const zFront=A.lk==='r'?use+STUB:-STUB;
+        const zHideA=A.lk==='r'?bzA.z0-10-Math.abs(laneOff)*0.6:bzA.z1+10+Math.abs(laneOff)*0.6;
+        const zHideB=A.lk==='r'?bzB.z0-10-Math.abs(laneOff)*0.6:bzB.z1+10+Math.abs(laneOff)*0.6;
         add(A.x,A.y,A.zc);
-        if(Math.abs(A.x-brObj.x)>4){
-          // Stay strictly vertical from port to clean horizontal lane, then straight across to brush X, then straight vertically into bristles!
-          const laneA=A.ext?brObj.y:ya;
-          add(A.x,laneA,zIn);
-          add(brObj.x,laneA,zIn);
+        if(Math.abs(A.x-brA.x)>4){add(A.x,ya,zFront);add(brA.x,ya,zFront)}
+        add(brA.x,brA.y,zFront);
+        add(brA.x,brA.y,brA.z);
+        passIdx=pts.length-1;passPt=brA;
+        add(brA.x,brA.y,zHideA);
+        if(brA.dev!==brB.dev){
+          const midR=routeRearClear([brA.x,brA.y,zHideA],[brB.x,brB.y,zHideB],r,obs,laneOff,rearPref);
+          midR.pts.forEach(p=>add(p[0],p[1],p[2]));
+          hasRearSeg=true;rearUsed=midR.used;
+        }else{
+          const zRun=A.lk==='r'?Math.min(zHideA,zHideB):clearZBehind(Math.min(brA.x,brB.x)-1,Math.max(brA.x,brB.x)+1,brA.y-2,brA.y+2,Math.max(zHideA,zHideB),obs);
+          add(brA.x,brA.y,zRun);
+          add(brB.x,brB.y,zRun);
+          add(brB.x,brB.y,zHideB);
         }
-        add(brObj.x,brObj.y,zIn);
-        add(brObj.x,brObj.y,brObj.z);
-        passIdx=pts.length-1;passPt=brObj;
-        add(brObj.x,brObj.y,zOut);
+        add(brB.x,brB.y,brB.z);
+        passIdx2=pts.length-1;passPt2=brB;
+        brushLoop=true;
+        add(brB.x,brB.y,zFront);
+        if(Math.abs(B.x-brB.x)>4){add(brB.x,yb,zFront);add(B.x,yb,zFront)}
+        add(B.x,B.y,B.zc);
+        add(B.x,B.y,B.z);
+      }else if(brObj&&viaObjs.length===1){
+        // Case 2: Front-to-rear (or external) brush pass-through with 100% collision-free rear routing!
+        const use=useOf(r);
+        const brDev=byId(brObj.dev),brBz=brDev?bodyZ(brDev):{z0:0,z1:40};
+        const zBrFront=brObj.f==='r'?use+STUB:-STUB;
+        const zBrBack=brObj.f==='r'?brBz.z0-10:brBz.z1+10;
+        const aIsFront=A.lk===brObj.f&&A.zone!=='I',bIsFront=B.lk===brObj.f&&B.zone!=='I';
+        add(A.x,A.y,A.zc);
+        if(aIsFront||A.ext){
+          const zIn=A.lk==='r'?use+STUB:-STUB;
+          if(Math.abs(A.x-brObj.x)>4){const laneA=A.ext?brObj.y:ya;add(A.x,laneA,zIn);add(brObj.x,laneA,zIn)}
+          add(brObj.x,brObj.y,zIn);
+          add(brObj.x,brObj.y,brObj.z);
+          passIdx=pts.length-1;passPt=brObj;
+        }else{
+          // Side A is inside/rear of rack: route collision-free from A's back stub to behind the brush panel!
+          const rA=routeRearClear([A.x,A.y,A.zc],[brObj.x,brObj.y,zBrBack],r,obs,laneOff,rearPref);
+          rA.pts.forEach(p=>add(p[0],p[1],p[2]));
+          hasRearSeg=true;rearUsed=rA.used;
+          add(brObj.x,brObj.y,brObj.z);
+          passIdx=pts.length-1;passPt=brObj;
+        }
         if(B.ext){
+          const zOut=B.lk==='r'?use+STUB:-STUB;
+          add(brObj.x,brObj.y,zOut);
           add(brObj.x,B.y,zOut);
           add(B.x,B.y,B.z);
-        }else{
-          if(Math.abs(B.x-brObj.x)>4){
-            add(brObj.x,yb,zOut);
-            add(B.x,yb,zOut);
-          }
+        }else if(bIsFront){
+          const zOut=zBrFront;
+          add(brObj.x,brObj.y,zOut);
+          if(Math.abs(B.x-brObj.x)>4){add(brObj.x,yb,zOut);add(B.x,yb,zOut)}
           add(B.x,B.y,B.zc);
+          add(B.x,B.y,B.z);
+        }else{
+          // Side B is inside/rear of rack: exit straight behind brush panel, then route collision-free to B's stub!
+          add(brObj.x,brObj.y,zBrBack);
+          const rB=routeRearClear([brObj.x,brObj.y,zBrBack],[B.x,B.y,B.zc],r,obs,laneOff,rearPref);
+          rB.pts.forEach(p=>add(p[0],p[1],p[2]));
+          hasRearSeg=true;rearUsed=rB.used;
           add(B.x,B.y,B.z);
         }
       }else if(viaObjs.every(v=>v.kind==='mgr')&&A.lk===B.lk&&!A.ext&&!B.ext){
@@ -2403,7 +2686,14 @@ function leadRoute(l){
       }
       run=plen(pts);const k=v0.kind;
       const brLabel=brObj?(byId(brObj.dev)||{}).label||'brush':'the panel';
-      mode=brObj?`Through ${brLabel} (pt ${(brObj.p||0)+1})`:hand?'Set by hand':k==='mgr'?'Through cable manager':`Via ${v0.side==='L'?'left':'right'} ${A.sd!==B.sd?'side, front to back':v0.look==='tray'?'cable tray':v0.look==='fingers'?'finger duct':'rings'}`;
+      mode=brushLoop?`Hidden via ${brLabel}`:brObj?`Through ${brLabel} (pt ${(brObj.p||0)+1})${hasRearSeg?(rearUsed==='side'?' · side':' · clear'):''}`:hand?'Set by hand':k==='mgr'?'Through cable manager':`Via ${v0.side==='L'?'left':'right'} ${A.sd!==B.sd?'side, front to back':v0.look==='tray'?'cable tray':v0.look==='fingers'?'finger duct':'rings'}`;
+    }else if(A.lk==='r'&&B.lk==='r'){
+      // Rear/interior-to-rear/interior (e.g. Dell OptiPlex back -> Patch panel back, or ONT -> rear switch):
+      // ALWAYS collision-free! Supports Side Channel or Direct Shortest Clear Path behind intervening devices.
+      const rr=routeRearClear([A.x,A.y,A.zc],[B.x,B.y,B.zc],r,obs,laneOff,rearPref);
+      pts=cleanPoly([[A.x,A.y,A.z],...rr.pts,[B.x,B.y,B.z]]);
+      run=plen(pts);hasRearSeg=true;rearUsed=rr.used;
+      mode=rr.used==='side'?`Rear via ${rr.sd==='L'?'left':'right'} side`:'Rear direct (clear)';
     }else if(A.sd===B.sd){
       const dy=Math.abs(A.y-B.y),dx=Math.abs(A.x-B.x),z=A.zc;
       const ea=exitY(A,B.y),eb=exitY(B,A.y),same=!!(A.d&&B.d&&A.d===B.d);
@@ -2426,11 +2716,19 @@ function leadRoute(l){
         const ya=ea+laneOff*0.4,yb=eb+laneOff*0.4;
         pts=[[A.x,A.y,A.z],[A.x,A.y,z],[A.x,ya,z],[sd,ya,z],[sd,yb,z],[B.x,yb,z],[B.x,B.y,z],[B.x,B.y,B.z]];run=plen(pts);mode=sd<RW(r)/2?'Via left side':'Via right side';
       }
-      if(via&&!via.length&&hand)mode='Set by hand';
-    }else{// front to back without brush/CM: out to the nearer side inside the rails and through
-      const sd=(Math.min(A.x,RW(r)-A.x)<=Math.min(B.x,RW(r)-B.x)?(A.x<RW(r)/2?10:RW(r)-10):(B.x<RW(r)/2?10:RW(r)-10))+(A.x<RW(r)/2?-laneOff*0.5:laneOff*0.5);
-      const za=A.zc,zb=B.zc,ya=exitY(A,B.y)+laneOff*0.4,yb=exitY(B,A.y)+laneOff*0.4;
-      pts=[[A.x,A.y,A.z],[A.x,A.y,za],[A.x,ya,za],[sd,ya,za],[sd,ya,zb],[sd,yb,zb],[B.x,yb,zb],[B.x,B.y,zb],[B.x,B.y,B.z]];run=plen(pts);mode='Front to back';
+      if(via&&!via.length&&hand)mode='Direct (manual)';
+    }else{// front to back without brush/CM: route out to the cabinet side channel (completely outside devices!), then collision-free rear
+      const sx=SIDEX(r),nearSd=(Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L))<=(Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R))?'L':'R';
+      const chX=(nearSd==='L'?sx.L:sx.R)+(nearSd==='L'?-1:1)*(laneOff*0.5);
+      const aFront=A.lk==='f',F_end=aFront?A:B,R_end=aFront?B:A;
+      const yF=exitY(F_end,R_end.y)+laneOff*0.4;
+      const zSideEntry=clearZBehind(Math.min(chX,R_end.x)-2,Math.max(chX,R_end.x)+2,yF-2,yF+2,R_end.zc,obs);
+      const rRear=routeRearClear([chX,yF,zSideEntry],[R_end.x,R_end.y,R_end.zc],r,obs,laneOff,rearPref);
+      const frontPts=[[F_end.x,F_end.y,F_end.z],[F_end.x,F_end.y,F_end.zc],[F_end.x,yF,F_end.zc],[chX,yF,F_end.zc],[chX,yF,zSideEntry]];
+      const full=cleanPoly([...frontPts,...rRear.pts,[R_end.x,R_end.y,R_end.z]]);
+      pts=aFront?full:full.reverse();
+      run=plen(pts);hasRearSeg=true;rearUsed=rRear.used;
+      mode=`Front to back (${nearSd==='L'?'left':'right'} side)`;
     }
   }
   // Only same-row horizontal loops use a hanging loop Bezier — all other cables stay strictly orthogonal!
@@ -2438,7 +2736,7 @@ function leadRoute(l){
   const out=aExt||bExt||(A.d&&isBrush(T[A.d.type]))||(B.d&&isBrush(T[B.d.type]));
   if(out&&!passPt&&!hand)mode='External run';
   const est=(run+(out?0:ALLOW))*1.05/1000,size=SIZES.find(x=>x>=est)||Math.ceil(est);
-  return {A,B,pts,mode,est,size,via,hand,out,direct,passIdx,passPt};
+  return {A,B,pts,mode,est,size,via,hand,out,direct,passIdx,passPt,passIdx2,passPt2,brushLoop,hasRearSeg,rearUsed};
 }
 const leadNo=l=>'L'+String(l.n||0).padStart(3,'0');
 const leadColour=l=>{for(const e of [l.a,l.b]){if(isExtEnd(e))continue;const d=byId(e.d);const v=d&&d.ports&&d.ports[pk(e.p)];if(v&&PT[v.t])return PT[v.t].c}return l.media==='fibre'?'#38bdf8':l.media==='dac'?'#f59e0b':l.media==='cat6a'?'#a855f7':'#e6e6e1'};
@@ -2587,34 +2885,48 @@ function drawLeads(root=$('#racks'),o={}){
       };
       const A=end(q.A),B=end(q.B);
 
-      // For cables passing through a brush panel, draw ONLY the side facing the current view (Front or Rear) solid!
-      // That way on Front you see it go into the brush, and on Rear you see it come out the back of the brush!
-      let seg3d=q.pts,isSubA=false,isSubB=false,far=!(vA&&vB);
-      if(hasPass&&vA!==vB){
-        if(vA){seg3d=q.pts.slice(0,q.passIdx+1);isSubA=true;far=false}
-        else if(vB){seg3d=q.pts.slice(q.passIdx);isSubB=true;far=false}
-      }
-      const raw=seg3d.map(P);
-      const pts=raw.filter((p,i)=>!i||Math.abs(p[0]-raw[i-1][0])>.5||Math.abs(p[1]-raw[i-1][1])>.5);
-      const n=pts.length;if(n<2)return;
+      // For cables passing through a brush panel:
+      // - Front-to-rear pass-through: draw ONLY the half on the current view solid.
+      // - Same-side brush loop-behind (q.brushLoop): on the port face (Front), draw ONLY the two short stubs going into
+      //   and coming back out of the brush panel (hiding the horizontal run!). On the opposite face (Rear), show the hidden run!
+      const emitPath=(seg,subA,subB,isFar)=>{
+        const raw=seg.map(P);
+        const pts=raw.filter((p,i)=>!i||Math.abs(p[0]-raw[i-1][0])>.5||Math.abs(p[1]-raw[i-1][1])>.5);
+        const n=pts.length;if(n<2)return;
+        let path;
+        if(q.direct&&!hasPass&&!q.brushLoop&&Math.abs(A.ey-B.ey)<2){
+          const sag=Math.max(u*.42,Math.abs(B.x-A.x)*.16);
+          path=`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
+        }else{
+          const p2=pts.slice();
+          if(!subB){const ax=p2[0][0];p2[0]=[A.x,A.ey];if(Math.abs(A.x-ax)>.5)for(let i=1;i<n-1&&Math.abs(p2[i][0]-ax)<.5;i++)p2[i]=[A.x,p2[i][1]]}
+          if(!subA){const bx=p2[n-1][0];p2[n-1]=[B.x,B.ey];if(Math.abs(B.x-bx)>.5)for(let i=n-2;i>0&&Math.abs(p2[i][0]-bx)<.5;i--)p2[i]=[B.x,p2[i][1]]}
+          path=roundPath(p2,Math.min(u*.22,6));
+        }
+        const op=isFar?' stroke-dasharray="6 4" opacity=".52"':'';
+        s+=`<g class="ld${on?' on':''}"${op}>`
+          +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".28" stroke-width="${(cW+0.9).toFixed(1)}" transform="translate(0.7 1.1)" filter="url(#ldsh-${esc(r.id)})"/>`
+          +`<path class="cb" d="${path}" stroke="${shade(c,-.58)}" stroke-width="${(cW+1.0).toFixed(1)}"/>`
+          +`<path class="cb" d="${path}" stroke="${c}" stroke-width="${cW.toFixed(1)}"/>`
+          +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".28" stroke-width="${(cW*.26).toFixed(1)}"/>`
+          +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(10,cW*3.2).toFixed(1)}"/>`:'')+'</g>';
+      };
 
-      let path;
-      if(q.direct&&!hasPass&&Math.abs(A.ey-B.ey)<2){
-        const sag=Math.max(u*.42,Math.abs(B.x-A.x)*.16);
-        path=`M${A.x.toFixed(1)} ${A.ey.toFixed(1)}C${A.x.toFixed(1)} ${(A.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${(B.ey+sag).toFixed(1)} ${B.x.toFixed(1)} ${B.ey.toFixed(1)}`;
+      if(q.brushLoop&&q.passIdx>0&&q.passIdx2>q.passIdx){
+        if(vA&&vB){
+          // Port side (e.g. Front): draw stub A -> brush entry AND brush exit -> port B, hiding the behind-brush span!
+          emitPath(q.pts.slice(0,q.passIdx+1),true,false,false);
+          emitPath(q.pts.slice(q.passIdx2),false,true,false);
+        }else{
+          // Hidden side (e.g. Rear): show the concealed run behind the brush panel cleanly
+          emitPath(q.pts.slice(q.passIdx,q.passIdx2+1),true,true,false);
+        }
+      }else if(hasPass&&vA!==vB){
+        if(vA)emitPath(q.pts.slice(0,q.passIdx+1),true,false,false);
+        else if(vB)emitPath(q.pts.slice(q.passIdx),false,true,false);
       }else{
-        const p2=pts.slice();
-        if(!isSubB){const ax=p2[0][0];p2[0]=[A.x,A.ey];if(Math.abs(A.x-ax)>.5)for(let i=1;i<n-1&&Math.abs(p2[i][0]-ax)<.5;i++)p2[i]=[A.x,p2[i][1]]}
-        if(!isSubA){const bx=p2[n-1][0];p2[n-1]=[B.x,B.ey];if(Math.abs(B.x-bx)>.5)for(let i=n-2;i>0&&Math.abs(p2[i][0]-bx)<.5;i--)p2[i]=[B.x,p2[i][1]]}
-        path=roundPath(p2,Math.min(u*.22,6));
+        emitPath(q.pts,false,false,!(vA&&vB));
       }
-      const op=far?' stroke-dasharray="6 4" opacity=".52"':'';
-      s+=`<g class="ld${on?' on':''}"${op}>`
-        +`<path class="cb" d="${path}" stroke="#000" stroke-opacity=".28" stroke-width="${(cW+0.9).toFixed(1)}" transform="translate(0.7 1.1)" filter="url(#ldsh-${esc(r.id)})"/>`
-        +`<path class="cb" d="${path}" stroke="${shade(c,-.58)}" stroke-width="${(cW+1.0).toFixed(1)}"/>`
-        +`<path class="cb" d="${path}" stroke="${c}" stroke-width="${cW.toFixed(1)}"/>`
-        +`<path class="cb" d="${path}" stroke="#fff" stroke-opacity=".28" stroke-width="${(cW*.26).toFixed(1)}"/>`
-        +(live?`<path class="lhit" data-l="${esc(l.id)}" d="${path}" stroke-width="${Math.max(10,cW*3.2).toFixed(1)}"/>`:'')+'</g>';
 
       // Draw compact port plugs (so ports & label strips stay legible) or External exit tag
       for(const [E,vis] of [[A,vA],[B,vB]]){
@@ -2632,14 +2944,16 @@ function drawLeads(root=$('#racks'),o={}){
           +`<circle cx="${(E.x-cw*.15).toFixed(1)}" cy="${(E.ey-cw*.15).toFixed(1)}" r="${(cw*.18).toFixed(1)}" fill="#fff" fill-opacity=".38"/>`;
       }
 
-      // Draw amber brush pass-through ring on BOTH Front and Rear views (always draggable!)
+      // Draw amber brush pass-through ring(s) on BOTH Front and Rear views (always draggable!)
       if(hasPass&&live){
-        const [bx,by]=P([q.passPt.x,q.passPt.y]);
-        const vi=q.via?q.via.indexOf(q.passPt.id):0;
-        if(on){
-          dots+=`<circle class="lh br-dot" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(5.5,Math.min(8,u*.18)).toFixed(1)}"><title>Drag left or right to move cable along the brush panel</title></circle>`;
-        }else{
-          dots+=`<circle class="br-pass" data-lh="${vi>=0?vi:0}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(3.8,Math.min(5.5,u*.12)).toFixed(1)}"><title>Brush pass-through · Click to select or drag left/right to slide</title></circle>`;
+        const brList=q.brushLoop&&q.passPt2&&q.passPt2!==q.passPt?[[q.passPt,0],[q.passPt2,(q.via?q.via.length-1:1)]]:[[q.passPt,q.via?Math.max(0,q.via.indexOf(q.passPt.id)):0]];
+        for(const [bpt,vi] of brList){
+          const [bx,by]=P([bpt.x,bpt.y]);
+          if(on){
+            dots+=`<circle class="lh br-dot" data-lh="${vi}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(5.5,Math.min(8,u*.18)).toFixed(1)}"><title>Drag left or right to move cable along the brush panel</title></circle>`;
+          }else{
+            dots+=`<circle class="br-pass" data-lh="${vi}" data-br="1" data-l="${esc(l.id)}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${Math.max(3.8,Math.min(5.5,u*.12)).toFixed(1)}"><title>Brush pass-through · Click to select or drag left/right to slide</title></circle>`;
+          }
         }
       }
 
@@ -2709,15 +3023,26 @@ function updateLeadSelBar(){
   if(!l||leadMode){bar.hidden=true;return}
   const q=leadRoute(l);
   bar.hidden=false;
-  $('#lsel-txt').textContent=`${leadNo(l)} · ${endLabel(l.a)} → ${endLabel(l.b)}${q?` · ${q.mode} (${fmtM(q.est)})`:''}${q&&q.passPt?' · Drag cable or amber dot to slide along brush':''}`;
-  $('#lsel-auto').hidden=!(q&&q.hand);
+  $('#lsel-txt').textContent=`${leadNo(l)} · ${endLabel(l.a)} → ${endLabel(l.b)}${q?` · ${q.mode} (${fmtM(q.est)})`:''}${q&&q.passPt?' · Drag amber dot to slide along brush':''}`;
+  const psel=$('#lsel-plug');
+  if(psel){const cur=cleanPlug(l.plug);psel.innerHTML=plugOptsHTML(cur);psel.value=cur}
+  const bBtn=$('#lsel-brush'),rBtn=$('#lsel-rear');
+  if(bBtn&&q&&q.A&&q.B&&q.A.r===q.B.r&&q.A.lk===q.B.lk&&!q.A.ext&&!q.B.ext&&anchors(q.A.r).some(a=>a.kind==='brush'&&a.f===q.A.f)){
+    bBtn.hidden=false;
+    bBtn.textContent=q.brushLoop?'Route in front':'Hide via brush';
+  }else if(bBtn)bBtn.hidden=true;
+  if(rBtn&&q&&q.hasRearSeg){
+    rBtn.hidden=false;
+    rBtn.textContent=q.rearUsed==='side'?'Rear: Direct clear':'Rear: Side channel';
+  }else if(rBtn)rBtn.hidden=true;
+  $('#lsel-auto').hidden=!(q&&(q.hand||l.rmode));
 }
 function leadPick(l,silent){
   selL=l;drawLeads();updateLeadSelBar();
   document.querySelectorAll('#leads tr[data-lrow]').forEach(tr=>tr.classList.toggle('sel',tr.dataset.lrow===selL));
   if(l&&!silent){
     const q=leadRoute(byLead(l));
-    if(q&&q.passPt)toast(`${leadNo(byLead(l))}: ${q.mode} (${fmtM(q.est)}). Drag the cable or amber dot left/right to move it along the brush.`);
+    if(q&&q.passPt)toast(`${leadNo(byLead(l))}: ${q.mode} (${fmtM(q.est)}). Drag the amber dot left/right to move it along the brush.`);
     else if(q&&q.via!=null)toast(`${leadNo(byLead(l))}: ${q.mode} (${fmtM(q.est)}). Drag its dots to re-route; double-click a dot to remove it.`);
     else if(q)toast(`${leadNo(byLead(l))}: ${q.mode}, about ${fmtM(q.est)}.`);
   }
@@ -2744,9 +3069,12 @@ document.addEventListener('pointerdown',e=>{
 
   // Case 1: Dragging a brush pass-through dot OR dragging directly on a patch lead that passes through a brush panel!
   if((hd&&hd.dataset.br)||(hit&&q.passPt)){
-    const via=(q.via&&q.via.length?q.via.slice():[q.passPt.id]);
-    let idx=via.indexOf(q.passPt.id);if(idx<0){via.push(q.passPt.id);idx=via.length-1}
-    lhDrag={l,via,idx,rack:r.id,sv,face,orig:l.via?l.via.slice():undefined,hot:q.passPt.id,moved:false,sx:e.clientX,sy:e.clientY,brushOnly:true,brushDev:q.passPt.dev,wasSel};
+    const via=(q.via&&q.via.length?q.via.slice():(q.brushLoop&&q.passPt2?[q.passPt.id,q.passPt2.id]:[q.passPt.id]));
+    let idx=hd&&hd.dataset.br?+hd.dataset.lh:via.indexOf(q.passPt.id);
+    if(idx<0||idx>=via.length)idx=0;
+    const ancMap=Object.fromEntries(anchors(r).map(a=>[a.id,a]));
+    const curPt=ancMap[via[idx]]||q.passPt;
+    lhDrag={l,via,idx,rack:r.id,sv,face,orig:l.via?l.via.slice():undefined,hot:curPt.id,moved:false,sx:e.clientX,sy:e.clientY,brushOnly:true,brushDev:curPt.dev,wasSel};
     snap();return;
   }
 
@@ -2808,7 +3136,109 @@ function peersOf(){const f=focusDev(),s=new Set();if(f)for(const l of S.leads||[
 function leadAt(d,p){if(d===EXT_ID)return null;return (S.leads||[]).find(l=>(l.a.d===d&&l.a.p===p)||(l.b.d===d&&l.b.p===p))}
 function otherEnd(l,d,p){return l.a.d===d&&l.a.p===p?l.b:l.a}
 function badge(sel,n){const b=$(sel);b.hidden=!n;b.textContent=n||''}
+/* ---- 3D Connector Boot Colours & UniFi Etherlighting UI ---- */
+function getLastPlug(){return lastPlug}
+function setLastPlug(v){lastPlug=cleanPlug(v);try{localStorage.setItem(PLUGK,lastPlug)}catch(e){}renderPlugPicker()}
+function plugLabel(v){const c=cleanPlug(v),p=PLUGS.find(x=>x.id===c);return p?p.n:c.toUpperCase()}
+function plugOptsHTML(cur){
+  const c=cleanPlug(cur),hasPreset=PLUGS.some(x=>x.id===c);
+  return PLUGS.map(p=>`<option value="${p.id}"${p.id===c?' selected':''}>${esc(p.n)}</option>`).join('')+(hasPreset?'':`<option value="${esc(c)}" selected>Custom (${esc(c.toUpperCase())})</option>`);
+}
+function renderPlugPicker(){
+  const box=$('#plug-sw');if(!box)return;
+  const cur=getLastPlug(),isCustom=!PLUGS.some(p=>p.id===cur)&&HEX.test(cur);
+  $('#plug-cur').textContent=plugLabel(cur);
+  box.innerHTML=PLUGS.map(p=>{
+    const cls='plug-sw'+(p.trans?' trans':p.match?' match':'');
+    const st=p.hex?` style="--pc:${p.hex}"`:'';
+    return `<button type="button" class="${cls}" data-plug="${p.id}" aria-pressed="${cur===p.id}" title="${esc(p.n)}" aria-label="${esc(p.n)}"${st}></button>`;
+  }).join('')+`<label class="plug-sw custom-wrap" style="--pc:${isCustom?cur:'#38bdf8'}" aria-pressed="${isCustom}" title="Custom boot colour"><input type="color" id="plug-custom" value="${isCustom?cur:'#38bdf8'}" aria-label="Custom 3D connector boot colour"></label>`;
+}
+
+function hasEtherlighting(type){return !!(window.RACK_FACES&&window.RACK_FACES[type]&&window.RACK_FACES[type].eth)}
+function etherOf(d){
+  if(!d.ether)d.ether={on:true,mode:'net',color:'#00d4ff',bri:0.85,empty:false,ports:{}};
+  return d.ether;
+}
+function ethPortColor(d,p,eth){
+  if(!eth||!eth.on)return null;
+  if(eth.ports&&eth.ports[p]&&HEX.test(eth.ports[p]))return eth.ports[p];
+  if(eth.mode==='port')return null;
+  const l=leadAt(d.id,p);
+  if(!l&&!eth.empty)return null;
+  if(eth.mode==='solid')return eth.color||'#00d4ff';
+  if(eth.mode==='speed'){
+    const pv=(d.ports||{})[p]||{},inf=portInfo(d,p);
+    const sp=pv.speed||(inf.speeds&&inf.speeds[inf.speeds.length-1])||(inf.kind==='sfp'?'10G':'1G');
+    if(/^(100|40|25)G/i.test(sp))return '#a855f7';
+    if(/^10G/i.test(sp))return '#3b82f6';
+    if(/^(5|2\.5)G/i.test(sp))return '#06b6d4';
+    if(/^1G/i.test(sp))return '#22c55e';
+    return '#f59e0b';
+  }
+  const fd=portFeeds(d,p);
+  if(fd&&PT[fd.t]&&HEX.test(PT[fd.t].c))return PT[fd.t].c;
+  const pv=(d.ports||{})[p];
+  if(pv&&pv.vlan)return ETH_PAL[Math.abs(pv.vlan)%ETH_PAL.length];
+  return eth.color||'#00d4ff';
+}
+function ethStateOf(d){
+  if(!d||!hasEtherlighting(d.type))return null;
+  const eth=d.ether||{on:true,mode:'net',color:'#00d4ff',bri:0.85,empty:false,ports:{}};
+  if(!eth.on)return {on:false,bri:eth.bri,colors:{}};
+  const colors={},n=nports(T[d.type]);
+  for(let p=0;p<n;p++){const c=ethPortColor(d,p,eth);if(c)colors[p]=c}
+  return {on:true,bri:eth.bri,colors};
+}
+function renderEther(){
+  const tab=$('#it-ether'),list=$('#ether-list');if(!tab||!list)return;
+  const devs=S.devices.filter(d=>d.u!=null&&d.status!=='remove'&&hasEtherlighting(d.type)).sort(byRackPos);
+  tab.hidden=!devs.length;
+  if(!devs.length){
+    if(tab.getAttribute('aria-selected')==='true')showTab('unit');
+    list.innerHTML='';return;
+  }
+  list.innerHTML=devs.map(d=>{
+    const eth=d.ether||{on:true,mode:'net',color:'#00d4ff',bri:0.85,empty:false,ports:{}};
+    const st=ethStateOf(d),r=rackOf(d.rack),n=nports(T[d.type]);
+    const swLeads=(S.leads||[]).filter(l=>l.a.d===d.id||l.b.d===d.id);
+    const transCnt=swLeads.filter(l=>cleanPlug(l.plug)==='transparent').length;
+    const customCnt=Object.keys(eth.ports||{}).length;
+    let pBtns='';
+    for(let p=0;p<n;p++){
+      const g=portGeo(d,p);if(g&&g.back)continue;
+      const c=st&&st.on?st.colors[p]:null,used=!!leadAt(d.id,p),sfp=!!(g&&g.sfp);
+      pBtns+=`<button type="button" class="eth-p${c?' lit':''}${sfp?' sfp':''}${used?' used':''}" data-ethp="${esc(d.id)}:${p}"${c?` style="--ec:${c}"`:''} title="${esc(portName(d,p))}${c?` · ${c}`:' · off'}${used?' · connected':''} — click to paint">${p+1}</button>`;
+    }
+    const sws=ETH_PAL.map(c=>`<button type="button" class="eth-sw" data-ethcol="${esc(d.id)}:${c}" style="--ec:${c}" aria-pressed="${eth.color.toLowerCase()===c}" title="${c}" aria-label="Colour ${c}"></button>`).join('')
+      +`<label class="plug-sw custom-wrap" style="--pc:${eth.color}" title="Custom Etherlighting colour"><input type="color" data-ethcust="${esc(d.id)}" value="${eth.color}" aria-label="Custom Etherlighting colour"></label>`;
+    return `<div class="eth-card" data-ethdev="${esc(d.id)}">
+      <div class="eth-top">
+        <div class="eth-title"><strong>${esc(d.label||T[d.type].name)}</strong><small>${esc(T[d.type].name)} · ${r?esc(r.name)+' ':''}${uName(d.u)}</small></div>
+        <label class="chk2" style="min-height:28px"><input type="checkbox" data-ethon="${esc(d.id)}"${eth.on?' checked':''}>On</label>
+      </div>
+      <div class="eth-grid">
+        <label class="f">Mode<select data-ethmode="${esc(d.id)}">
+          <option value="net"${eth.mode==='net'?' selected':''}>Network / Port type</option>
+          <option value="speed"${eth.mode==='speed'?' selected':''}>Link speed</option>
+          <option value="solid"${eth.mode==='solid'?' selected':''}>Solid colour</option>
+          <option value="port"${eth.mode==='port'?' selected':''}>Per-port custom</option>
+        </select></label>
+        <label class="chk2" style="align-self:end;min-height:34px"><input type="checkbox" data-ethempty="${esc(d.id)}"${eth.empty?' checked':''}>Light empty ports</label>
+      </div>
+      <div class="eth-bri"><span>Brightness</span><input type="range" min="20" max="100" step="5" value="${Math.round((eth.bri||0.85)*100)}" data-ethbri="${esc(d.id)}" aria-label="Brightness"><b>${Math.round((eth.bri||0.85)*100)}%</b></div>
+      <div class="eth-sws" role="group" aria-label="Etherlighting colour">${sws}</div>
+      <div class="eth-ports" aria-label="Click any port to paint its Etherlighting colour">${pBtns}</div>
+      <div class="eth-foot">
+        <button type="button" data-ethtrans="${esc(d.id)}"${swLeads.length?'':' disabled'} title="Switch every patch lead plugged into this unit to Transparent boots so they glow in 3D">${swLeads.length?`Use Transparent boots (${transCnt}/${swLeads.length})`:'No leads plugged in yet'}</button>
+        ${customCnt?`<button type="button" data-ethclr="${esc(d.id)}">Clear ${customCnt} custom</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function renderLeads(){
+  renderPlugPicker();
   const ls=(S.leads||[]).filter(l=>(isExtEnd(l.a)||byId(l.a.d))&&(isExtEnd(l.b)||byId(l.b.d))&&!(isExtEnd(l.a)&&isExtEnd(l.b)));
   S.leads=ls;badge('#bd-leads',ls.length);
   if(selL&&!byLead(selL))selL=null;
@@ -2816,8 +3246,8 @@ function renderLeads(){
   if(typeof renderCableBuilder==='function')renderCableBuilder();
   if(!ls.length){$('#leads').innerHTML='<p class="note" style="margin:0">No leads planned yet. Use "Build a data cable" above, click "Plan a lead" on the toolbar, or "Batch patch…".</p>';$('#shop').innerHTML='';return}
   const shop={};
-  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6';if(q&&!q.out){const sk=q.size+'|'+med;shop[sk]=(shop[sk]||0)+1}
-    return `<tr data-lrow="${esc(l.id)}" class="${selL===l.id?'sel':''}"><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(endLabel(l.a))}</td><td class="w">${esc(endLabel(l.b))}</td><td>${q?`<button class="lroute" data-lsel="${esc(l.id)}" title="Select lead on rack">${esc(q.mode)}</button>`+(q.hand?` <button class="lauto" data-lauto="${esc(l.id)}" title="Reset to automatic route">Auto</button>`:''):'Not in a rack'}</td><td class="n">${q?fmtM(q.est)+(q.out?' in rack':''):'–'}</td><td class="n"><b>${q?q.out?'External run':fmtSize(q.size):'–'}</b>${l.media&&l.media!=='cat6'?` <small style="color:var(--mute)">${esc(med)}</small>`:''}</td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td></tr>`}).join('')}</tbody></table>`;
+  $('#leads').innerHTML=`<table class="lt"><thead><tr><th>No.</th><th>From</th><th>To</th><th>Boot</th><th>Route</th><th class="n">Estimate</th><th class="n">Lead</th><th></th></tr></thead><tbody>${ls.map(l=>{const q=leadRoute(l),med=MEDIA_N[l.media]||'Cat6',plg=cleanPlug(l.plug);if(q&&!q.out){const sk=q.size+'|'+med;shop[sk]=(shop[sk]||0)+1}
+    return `<tr data-lrow="${esc(l.id)}" class="${selL===l.id?'sel':''}"><td>${leadNo(l)}</td><td class="w"><span class="dot" style="--c:${leadColour(l)}"></span>${esc(endLabel(l.a))}</td><td class="w">${esc(endLabel(l.b))}</td><td><select class="lplug-sel" data-lplug="${esc(l.id)}" aria-label="3D connector boot colour for ${leadNo(l)}">${plugOptsHTML(plg)}</select></td><td>${q?`<button class="lroute" data-lsel="${esc(l.id)}" title="Select lead on rack">${esc(q.mode)}</button>`+(q.hand?` <button class="lauto" data-lauto="${esc(l.id)}" title="Reset to automatic route">Auto</button>`:''):'Not in a rack'}</td><td class="n">${q?fmtM(q.est)+(q.out?' in rack':''):'–'}</td><td class="n"><b>${q?q.out?'External run':fmtSize(q.size):'–'}</b>${l.media&&l.media!=='cat6'?` <small style="color:var(--mute)">${esc(med)}</small>`:''}</td><td><button data-lrm="${esc(l.id)}" aria-label="Remove lead" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td></tr>`}).join('')}</tbody></table>`;
   const keys=Object.keys(shop).sort((a,b)=>{const [sa,ma]=a.split('|'),[sb,mb]=b.split('|');return (+sa)-(+sb)||ma.localeCompare(mb)});
   $('#shop').innerHTML=keys.length?'<span style="border:0;padding-left:0;color:var(--mute)">To order:</span>'+keys.map(k=>{const [z,m]=k.split('|');return `<span><b>${shop[k]}</b> × ${fmtSize(+z)} ${esc(m)}</span>`}).join(''):'';
 }
@@ -2826,7 +3256,7 @@ function busyFor(a,b){if(isExtEnd(b))return null;const bd=byId(b.d);if(!bd||isBr
   const own=isExtEnd(a)?null:leadAt(a.d,a.p),hit=e=>l=>(l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p);
   const l=(S.leads||[]).find(hit(b));if(l&&l!==own){const o=otherEnd(l,b.d,b.p);return {d:isExtEnd(o)?null:byId(o.d),p:o.p,ext:isExtEnd(o),e:o}}
   return (S.unkLeads||[]).some(hit(b))?{d:null}:null}
-function createLead(a,b,via,media){
+function createLead(a,b,via,media,plug){
   if(isExtEnd(a)&&isExtEnd(b)){toast('At least one end must connect to a unit inside the rack');return false}
   if(!isExtEnd(a)&&!isExtEnd(b)&&a.d===b.d&&a.p===b.p){toast('Pick a different port for the other end');return false}
   const busyA=isExtEnd(a)?null:busyFor(b,a);if(busyA){toast(`${endLabel(a)} already has a lead. Remove it first or pick a free port.`);return false}
@@ -2836,9 +3266,23 @@ function createLead(a,b,via,media){
   snap();const same=e=>isExtEnd(e)?()=>true:l=>!((l.a.d===e.d&&l.a.p===e.p)||(l.b.d===e.d&&l.b.p===e.p));
   const before=S.leads.length+(S.unkLeads||[]).length;S.leads=S.leads.filter(same(a)).filter(same(b));
   if(S.unkLeads)S.unkLeads=S.unkLeads.filter(same(a)).filter(same(b));const replaced=before-S.leads.length-(S.unkLeads||[]).length;
-  const l={id:nid(),n:Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0))+1,a,b};
+  const l={id:nid(),n:Math.max(0,...S.leads.map(x=>x.n||0),...(S.unkLeads||[]).map(x=>Number.isInteger(x.n)?x.n:0))+1,a,b,plug:cleanPlug(plug||getLastPlug())};
   if(media&&['cat6','cat6a','fibre','dac'].includes(media))l.media=media;
-  if(via)l.via=Array.isArray(via)?via:[via.h!=null?`${via.d}:h${via.h}`:`${via.d}:b${via.p}`];
+  if(via){
+    if(Array.isArray(via))l.via=via;
+    else if(via.h!=null)l.via=[`${via.d}:h${via.h}`];
+    else{
+      const pA=!isExtEnd(a)?endPt(a):null,pB=!isExtEnd(b)?endPt(b):null;
+      if(pA&&pB&&pA.r===pB.r&&pA.lk===pB.lk){
+        const brPts=anchors(pA.r).filter(x=>x.kind==='brush'&&x.dev===via.d);
+        if(brPts.length){
+          const nearX=x=>brPts.reduce((best,pt)=>{const c=Math.abs(pt.x-x);return !best||c<best.c?{pt,c}:best},null).pt;
+          const vA=nearX(pA.x),vB=nearX(pB.x);
+          l.via=vA.id===vB.id?[vA.id]:[vA.id,vB.id];
+        }else l.via=[`${via.d}:b${via.p}`];
+      }else l.via=[`${via.d}:b${via.p}`];
+    }
+  }
   S.leads.push(l);selL=l.id;render();
   const q=leadRoute(l);toast((q&&q.out?`Cable planned (${q.mode}): about ${fmtM(q.est)} in rack, plus external run`:q?`Lead planned (${q.mode}): about ${fmtM(q.est)}, use a ${fmtSize(q.size)} lead`:'Lead planned. Put units in a rack to get a length.')+(replaced?` (replaced ${replaced} old lead${replaced>1?'s':''})`:''));
   return l;
@@ -2866,7 +3310,19 @@ let v3=null,v3busy=false;
 let doors3=false,thermal3=false,explode3=0,theme3=(document.documentElement.dataset.uiTheme==='light'?'light':'dark'),dock3Closed=false;
 function snap3d(){
   const rs=showAll?S.racks:[R()],units=[],leads=[],powerLeads=[],trays=[];
-  const peers=peersOf();
+  const peers=peersOf(),ethCache=new Map();
+  const ethOf=d=>{if(!d)return null;if(!ethCache.has(d.id))ethCache.set(d.id,ethStateOf(d));return ethCache.get(d.id)};
+  const endMetaOf=e=>{
+    if(isExtEnd(e))return {ext:true};
+    const d=byId(e.d);if(!d)return {ext:true};
+    const t=T[d.type];
+    if(isBrush(t))return {brush:true};
+    const g=e.p<REARP?portGeo(d,e.p):null;
+    const sfp=!!(g&&g.sfp||(t.draw==='switch'&&e.p>=48)||(t.draw==='mx'&&e.p>=8));
+    const st=ethOf(d);
+    const etherColor=st&&st.on&&st.colors&&st.colors[e.p]?st.colors[e.p]:null;
+    return {ext:false,brush:false,sfp,etherColor,etherBri:st?st.bri:0.85};
+  };
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
       // (a brush panel's entry points aren't drawn in 3D: its leads still come out of the brush)
@@ -2880,12 +3336,13 @@ function snap3d(){
         if(t.backFace)socketsOf(d).forEach(k=>{const b=upsSockBox(d,k.p);if(b)bk(b,k.kind,pwAt(d.id,k.p))});
         if(isBatt(t)||t.cat==='ups'&&S.devices.some(b=>b.rack===d.rack&&b.u!=null&&b.status!=='remove'&&isBatt(T[b.type])&&battUps(b)===d))bk(battBox(d),'batt',1);
         if(pwOf(d)&&pwOf(d).t==='hw')bk(inletBox(d,0),'gland',1)}
+      const eth=ethOf(d);
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
-        watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,jacks,
+        watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,jacks,eth,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,peer:peers.has(d.id),deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),labs:patchLabs(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
-    (showLeads?S.leads||[]:[]).forEach(l=>{if(!focusOk(l))return;const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),media:l.media||'cat6',pts:q.pts.map(p=>p.slice()),direct:q.direct,hl:!!focusDev(),ends:[q.A,q.B].map(E=>E.f||E.lk||'f')})});
+    (showLeads?S.leads||[]:[]).forEach(l=>{if(!focusOk(l))return;const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),media:l.media||'cat6',plug:cleanPlug(l.plug),endMeta:[endMetaOf(l.a),endMetaOf(l.b)],pts:q.pts.map(p=>p.slice()),direct:q.direct,hl:!!focusDev(),ends:[q.A,q.B].map(E=>E.f||E.lk||'f')})});
     powerLeadsOf(r.id).forEach(pl=>powerLeads.push({id:pl.id,rack:r.id,color:pl.color,kind:pl.kind,pts:pl.pts}));
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
@@ -3165,11 +3622,11 @@ function renderCounts(){
   const swp=sws.reduce((a,d)=>a+copper(d),0),pn=sws.reduce((a,d)=>a+(T[d.type].poeN||0),0),pw=sws.reduce((a,d)=>a+(T[d.type].poe||0),0);
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${pn} PoE ports${pw?`, ${pw} W`:''}</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,swp-total)} <small>on ${sws.length} switch${sws.length===1?'':'es'}</small></dd></div>`+'';
 }
-function paint(){syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderPower();renderPals();renderBuild();renderTopo();if(typeof renderAudit==='function'&&!$('#v-audit').hidden)renderAudit()}
+function paint(){syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderEther();renderPower();renderPals();renderBuild();renderTopo();if(typeof renderAudit==='function'&&!$('#v-audit').hidden)renderAudit()}
 // A brush entry point only holds data (what it feeds, its label) while a cable comes in there
 function tidyBrush(){for(const d of S.devices){if(!isBrush(T[d.type])||!d.ports)continue;for(const k of Object.keys(d.ports))if(!leadAt(d.id,+k))delete d.ports[k]}}
 function render(){tidyBrush();paint();save()}
-function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads()}
+function repaintPorts(){renderRack();renderTray();renderEditor();renderCounts();renderLeads();renderEther()}
 
 /* ---- the library: brand, type, size, spec chips, favorites & hover faceplate preview ---- */
 const LBRANDS=[['all','All brands'],['general','General'],['unifi','UniFi'],['meraki','Meraki'],['cisco','Cisco'],['dell','Dell'],['hpe','HPE'],['synology','Synology'],['fortinet','Fortinet'],['paloalto','Palo Alto'],['mikrotik','MikroTik'],['aruba','Aruba'],['apc','APC'],['mine','Your equipment']];
@@ -3471,16 +3928,49 @@ $('#pick-lead').addEventListener('change',e=>{
   if(s.value==='')return;const b={d:$('#pick-lead [data-pc=dev]').value,p:+s.value},a={d:pick.id,p:pick.p};
   createLead(a,b);if(pick){refreshPicker();const el=$('#pick');el.style.top=Math.max(12,Math.min(innerHeight-el.offsetHeight-12,(pick.y||0)+12))+'px'}});
 $('#b-lead').onclick=()=>{if(pick)closePicker();setLeadMode({a:null})};
-$('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.id.slice(3))});
-$('.itabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=[...document.querySelectorAll('.itabs [role=tab]')],i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];showTab(n.id.slice(3));n.focus()});
+$('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b&&!b.hidden)showTab(b.id.slice(3))});
+$('.itabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=[...document.querySelectorAll('.itabs [role=tab]')].filter(b=>!b.hidden),i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];if(n){showTab(n.id.slice(3));n.focus()}});
 $('#lib-q').addEventListener('input',()=>renderLib());
 $('#lead-cancel').onclick=()=>setLeadMode(null);
 $('#lead-view').onclick=()=>{vmode=vmode==='r'?'f':'r';try{localStorage.setItem(VK,vmode)}catch(e){}renderRack()};
 $('#lead-ext').onclick=()=>{if(!leadMode||!leadMode.a)return;const a=leadMode.a,v=leadMode.via;if(createLead(a,{d:EXT_ID,p:0,label:'External'},v)!==false)setLeadMode(null)};
+$('#lsel-brush').onclick=()=>{const l=selL&&byLead(selL);if(!l)return;const q=leadRoute(l);if(!q||!q.A||!q.B)return;
+  snap();
+  if(q.brushLoop){l.via=[];render();toast('Routed in front (direct)')}
+  else{const bv=brushLoopVia(q.A,q.B,anchors(q.A.r),false);if(bv){l.via=bv;render();toast('Hidden behind brush panel')}}};
+$('#lsel-rear').onclick=()=>{const l=selL&&byLead(selL);if(!l)return;const q=leadRoute(l);if(!q)return;
+  snap();l.rmode=q.rearUsed==='side'?'direct':'side';render();toast(l.rmode==='side'?'Rear cable routed along side of rack':'Rear cable set to shortest clear path')};
 $('#lsel-flip').onclick=()=>{vmode=vmode==='r'?'f':'r';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}renderRack();drawLeads()};
-$('#lsel-auto').onclick=()=>{const l=selL&&byLead(selL);if(l){snap();delete l.via;render();toast('Reset to automatic vertical-first route')}};
+$('#lsel-auto').onclick=()=>{const l=selL&&byLead(selL);if(l){snap();delete l.via;delete l.rmode;render();toast('Reset to automatic route')}};
+$('#lsel-plug').addEventListener('change',e=>{const l=selL&&byLead(selL);if(!l)return;const v=cleanPlug(e.target.value);snap();l.plug=v;setLastPlug(v);render();toast(`Connector boot set to ${plugLabel(v)}`)});
 $('#lsel-del').onclick=()=>{const l=selL&&byLead(selL);if(l){snap();S.leads=S.leads.filter(x=>x!==l);selL=null;render();toast('Lead removed')}};
 $('#lsel-done').onclick=()=>leadPick(null);
+$('#plug-sw').addEventListener('click',e=>{const b=e.target.closest('[data-plug]');if(!b)return;setLastPlug(b.dataset.plug);toast(`3D connector boot default: ${plugLabel(b.dataset.plug)}`)});
+$('#plug-sw').addEventListener('input',e=>{if(e.target.id==='plug-custom'){setLastPlug(e.target.value)}});
+$('#b-plug-all').onclick=()=>{if(!S.leads.length){toast('No leads in this plan yet');return}const v=getLastPlug();snap();S.leads.forEach(l=>{l.plug=v});render();toast(`Updated ${S.leads.length} lead${S.leads.length===1?'':'s'} to ${plugLabel(v)} connectors`)};
+$('#ether-list').addEventListener('click',e=>{
+  const sw=e.target.closest('[data-ethcol]');
+  if(sw){const [id,col]=sw.dataset.ethcol.split(':'),d=byId(id);if(!d)return;snap();const eth=etherOf(d);eth.color=col;if(eth.mode==='speed')eth.mode='solid';render();return}
+  const pb=e.target.closest('[data-ethp]');
+  if(pb){const [id,ps]=pb.dataset.ethp.split(':'),p=+ps,d=byId(id);if(!d)return;snap();const eth=etherOf(d);eth.ports=eth.ports||{};
+    if(eth.ports[p]&&eth.ports[p].toLowerCase()===eth.color.toLowerCase())delete eth.ports[p];else eth.ports[p]=eth.color;
+    render();return}
+  const tr=e.target.closest('[data-ethtrans]');
+  if(tr){const d=byId(tr.dataset.ethtrans);if(!d)return;const ls=S.leads.filter(l=>l.a.d===d.id||l.b.d===d.id);if(!ls.length)return;snap();ls.forEach(l=>{l.plug='transparent'});setLastPlug('transparent');render();toast(`Set ${ls.length} lead${ls.length===1?'':'s'} on ${d.label} to Transparent boots for Etherlighting`);return}
+  const cl=e.target.closest('[data-ethclr]');
+  if(cl){const d=byId(cl.dataset.ethclr);if(!d)return;snap();etherOf(d).ports={};render();toast(`Cleared custom port colours on ${d.label}`);return}
+});
+$('#ether-list').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.ethon){const d=byId(t.dataset.ethon);if(d){snap();etherOf(d).on=t.checked;render()}}
+  else if(t.dataset.ethmode){const d=byId(t.dataset.ethmode);if(d){snap();etherOf(d).mode=t.value;render()}}
+  else if(t.dataset.ethempty){const d=byId(t.dataset.ethempty);if(d){snap();etherOf(d).empty=t.checked;render()}}
+  else if(t.dataset.ethcust){const d=byId(t.dataset.ethcust);if(d&&HEX.test(t.value)){snap();const eth=etherOf(d);eth.color=t.value;render()}}
+});
+$('#ether-list').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.ethbri){const d=byId(t.dataset.ethbri);if(d){const eth=etherOf(d);eth.bri=Math.max(0.2,Math.min(1,+t.value/100));const b=t.nextElementSibling;if(b)b.textContent=t.value+'%';renderRack();save()}}
+});
 if(window.ResizeObserver)new ResizeObserver(()=>drawLeads()).observe($('#racks'));else addEventListener('resize',drawLeads);
 // Fit follows the space available: re-fit when the rack area changes size (window, library width, inspector)
 if(window.ResizeObserver)new ResizeObserver(()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()}).observe($('.plan'));else addEventListener('resize',()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()});
@@ -3494,8 +3984,8 @@ $('#v3cut').addEventListener('click',e=>{const b=e.target.closest('[data-cut]');
   document.querySelectorAll('#v3cut [data-cut]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cut===cut3)));if(v3)v3.setCut(cut3);
   if(v3&&cut3!=='all'&&v3.view)v3.setView(cut3==='r'?'front':'rear')});
 $('#v3cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b||!v3)return;if(b.dataset.cam==='center')v3.recenter();else v3.setView(b.dataset.cam)});
-$('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d)||byId(l.b.d);return d&&d.rack===r.id&&l.via});
-  if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>{if(!(l.via&&l.via.length===1&&/:[bh]\d+$/.test(l.via[0])))delete l.via});render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
+$('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d)||byId(l.b.d);return d&&d.rack===r.id&&(l.via||l.rmode)});
+  if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>{if(!(l.via&&l.via.length===1&&/:[bh]\d+$/.test(l.via[0])))delete l.via;delete l.rmode});render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
 ['cm-on','cm-left','cm-right','cm-rear','cm-route-neat','cm-route-direct'].forEach(id=>$('#'+id).addEventListener('change',()=>{const r=R();snap();
   r.cm={on:$('#cm-on').checked,left:$('#cm-left').value,right:$('#cm-right').value,rear:$('#cm-rear').checked,route:$('#cm-route-direct').checked?'direct':'neat'};render();
   if(id.startsWith('cm-route'))toast(r.cm.route==='direct'?`Leads between units in ${r.name} now go direct, looped in front of the units. Leads you routed by hand keep their route.`:`Leads between units in ${r.name} now route neatly through the cable management. Leads you routed by hand keep their route.`);
@@ -3528,7 +4018,13 @@ window.addEventListener('wheel',e=>{
   pl.scrollTop=Math.max(0,cy*ratio-my);
 },{passive:false});
 $('#show-leads').addEventListener('change',e=>{showLeads=e.target.checked;renderRack()});
+$('#leads').addEventListener('change',e=>{
+  const ps=e.target.closest('[data-lplug]');if(!ps)return;
+  const l=byLead(ps.dataset.lplug);if(!l)return;
+  const v=cleanPlug(ps.value);snap();l.plug=v;setLastPlug(v);render();toast(`${leadNo(l)} connector boot set to ${plugLabel(v)}`);
+});
 $('#leads').addEventListener('click',e=>{
+  if(e.target.closest('select[data-lplug]'))return;
   const au=e.target.closest('[data-lauto]');if(au){const l=byLead(au.dataset.lauto);if(l){snap();delete l.via;render();toast('Back to the automatic route')}return}
   const b=e.target.closest('[data-lrm]');if(b){snap();if(selL===b.dataset.lrm)selL=null;S.leads=S.leads.filter(l=>l.id!==b.dataset.lrm);render();return}
   const sh=e.target.closest('[data-lsel],tr[data-lrow]');if(!sh)return;
@@ -3789,7 +4285,7 @@ window.addEventListener('pointermove',e=>{
   const rk=hit&&rackOf(hit.sl.dataset.rack),dv=drag.id?byId(drag.id):null,type=drag.tpl||dv.type,t=T[type],vface=hit?hit.sl.dataset.face||'f':'f',face=dv&&dv.inw&&!dv.on?(vface==='r'?'f':'r'):vface;
   // pointer x in the rack's front-frame mm (the rear view is mirrored)
   const pmm=hit?(e.clientX-hit.sr.left)/hit.sr.width*(rk?RW(rk):WMM):0,fx=mm=>vface==='r'&&rk?RW(rk)-mm:mm;
-  const mark=(st,ok,txt='')=>{if(drag.m.parentNode!==hit.sl)hit.sl.appendChild(drag.m);Object.assign(drag.m.style,{left:'',right:'',width:''},st);drag.m.textContent=txt;drag.m.className='drop'+(ok?'':' bad');drag.m.hidden=false};
+  const mark=(st,ok,txt='',swap=false)=>{if(drag.m.parentNode!==hit.sl)hit.sl.appendChild(drag.m);Object.assign(drag.m.style,{left:'',right:'',width:''},st);drag.m.textContent=txt;drag.m.className='drop'+(ok?'':swap?' swap':' bad');drag.m.hidden=false};
   // desktop kit over a shelf (or the space just above it) sits on the shelf
   let onShelf=null;
   if(rk&&t.shelf){
@@ -3800,10 +4296,16 @@ window.addEventListener('pointermove',e=>{
       const top=s.u;
       const w=t.shelf.w,px=fx(pmm)-XO(s,rk)-shelfIn(s)-w/2,p=shelfSpot(s,type,px,drag.id);
       const x=p.x!=null?p.x:Math.max(0,Math.min(shelfIW(s)-w,px)),hu=t.shelf.h/MMU;
-      onShelf=drag.target={rack:rk.id,shelf:s.id,x,ok:p.x!=null,why:p.why,by:p.by,mm:p.mm,w};
+      let swapShelf=null;
+      if(p.x==null&&p.why==='shelffull'){
+        const sib=shelfItems(s.id).filter(i=>i.id!==drag.id);
+        const cx=px+w/2;
+        swapShelf=sib.find(i=>cx>=i.x&&cx<=i.x+T[i.type].shelf.w)||sib.reduce((b,i)=>{const d2=Math.abs((i.x+T[i.type].shelf.w/2)-cx);return !b||d2<b.d?{i,d:d2}:b},null)?.i||null;
+      }
+      onShelf=drag.target={rack:rk.id,shelf:s.id,x,ok:p.x!=null,why:p.why,by:p.by,mm:p.mm,w,swapShelf};
       const lx=XO(s,rk)+shelfIn(s)+x;
-      mark({left:((vface==='r'?RW(rk)-lx-Math.min(w,shelfIW(s)):lx)/RW(rk)*100).toFixed(2)+'%',width:(Math.min(w,shelfIW(s))/RW(rk)*100).toFixed(2)+'%',top:`calc(var(--u) * ${(rk.size-(top-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)})`,height:`calc(var(--u) * ${hu.toFixed(3)})`},p.x!=null);
-      if(p.x!=null)break;// otherwise try the next shelf under the pointer
+      mark({left:((vface==='r'?RW(rk)-lx-Math.min(w,shelfIW(s)):lx)/RW(rk)*100).toFixed(2)+'%',width:(Math.min(w,shelfIW(s))/RW(rk)*100).toFixed(2)+'%',top:`calc(var(--u) * ${(rk.size-(top-1)-PLATE/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)})`,height:`calc(var(--u) * ${hu.toFixed(3)})`},p.x!=null,swapShelf?(dv&&dv.u!=null?`Swap / Replace ${swapShelf.label}`:`Replace ${swapShelf.label}`):'',!!swapShelf);
+      if(p.x!=null||swapShelf)break;// otherwise try the next shelf under the pointer
     }
   }
   // desktop kit dropped on the floor strip under U1 stands on the rack floor, facing this view's door
@@ -3824,8 +4326,17 @@ window.addEventListener('pointermove',e=>{
       const rawBu=rk.size-rawTop-h+1;
       const bu=snapDragU(rawBu,h,rk);
       const top=rk.size-bu-h+1,fit=m&&fitOf(m);
-      drag.target=m?{rack:rk.id,u:bu,fit,face,ask,ok:dv&&!dv.on?canPlace(dv,rk.id,bu,fit,face):fits(rk.id,bu,h,drag.id,type,fit,face)}:{rack:rk.id,ok:false,why:'nofit'};
-      mark({top:`calc(var(--u) * ${top})`,height:`calc(var(--u) * ${h})`},drag.target.ok,uName(bu));
+      const ok=m?(dv&&!dv.on?canPlace(dv,rk.id,bu,fit,face):fits(rk.id,bu,h,drag.id,type,fit,face)):false;
+      let swap=null;
+      if(m&&!ok&&!tooWide(type,rk,fit)){
+        const ign=dv?[dv.id,...(isShelf(dv)?shelfItems(dv.id).map(i=>i.id):[])]:[];
+        const needH=dv&&isShelf(dv)?Math.max(h,...shelfItems(dv.id).map(i=>H(i))):h;
+        const blks=clashDevs(rk.id,bu,needH,ign,face);
+        if(blks.length&&!(S.unk||[]).some(uk=>uk.rack===rk.id&&Number.isInteger(uk.u)&&ovl(uk.u,1,bu,needH)))swap=blks;
+      }
+      drag.target=m?{rack:rk.id,u:bu,fit,face,ask,ok,swap}:{rack:rk.id,ok:false,why:'nofit'};
+      const swapTxt=swap?(dv&&dv.u!=null&&!dv.on&&swap.length===1?`Swap / Replace ${swap[0].label}`:`Replace ${swap.map(b=>b.label).join(', ')}`):uName(bu);
+      mark({top:`calc(var(--u) * ${top})`,height:`calc(var(--u) * ${h})`},drag.target.ok,swapTxt,!!swap);
     }else drag.m.hidden=true;
   }else if(!rk)drag.m.hidden=true;
   const tr=$('#tray').getBoundingClientRect();
@@ -3863,10 +4374,149 @@ function endDrag(e,cancel){
     else if(tg.shelf){const s=byId(tg.shelf);x.on=tg.shelf;x.x=tg.x;x.fit='s';x.rack=s.rack;x.u=s.u;toast(`${x.label} is on ${s.label}.`+(mountOpts(T[x.type]).length>1?" Change how it's mounted in the Unit tab.":''))}
     else{x.on=null;x.u=tg.u;x.rack=tg.rack;if(T[x.type].mounts||x.fit)x.fit=tg.fit;if(tg.face==='r')x.face='r';else delete x.face}
     S.sel=x.id;setCur(tg.rack);const dp=deepOf(x);if(dp)setTimeout(()=>toast(`Careful: ${x.label} is ${dp.msg}.`),50)}
+  else if(tg&&!tg.ok&&((tg.swap&&tg.swap.length)||tg.swapShelf)){askSwapDrop(d,tg);render();return}
   else if(d.overTray){snap();if(d.id){const x=byId(d.id);toTray(x);S.sel=d.id}else{S.sel=newDev(d.tpl,null,null).id}}
   else if(tg){const t=T[d.tpl||byId(d.id).type],rk=rackOf(tg.rack);
     toast(tg.why==='floorwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for the floor of ${rk.name}`:tg.why==='floorfull'?'No room left on the floor there':tg.why==='floorabove'?(tg.by?`${tg.by} is in the way: ${t.name} is ${tg.mm} mm tall`:`${t.name} is too tall for that space`):tg.why==='nofit'?noFit(d.tpl||byId(d.id).type,rk):tg.why==='shelfwide'?`${t.name} is ${t.shelf.w} mm wide, too wide for that shelf`:tg.why==='shelffull'?'No room left on that shelf':tg.why==='above'?(tg.by?`${tg.by} is in the way above ${byId(tg.shelf).label}: ${t.name} is ${tg.mm} mm tall, so it needs the U above the shelf too`:"Something's in the way above that shelf"):clashMsg(d.tpl||byId(d.id).type,tg))}
   render();
+}
+/* ---- Drag-to-Swap or Replace on occupied slots (works even in 100% full racks) ---- */
+function clashDevs(rid,u,h,ignore,face){
+  const ig=new Set([].concat(ignore||[])),seen=new Set(),out=[];
+  for(const d of S.devices){
+    if(ig.has(d.id)||d.rack!==rid||d.u==null||faceOf(d)!==face||!ovl(d.u,H(d),u,h))continue;
+    const top=(d.on&&!isFloor(d)&&byId(d.on))||d;
+    if(!ig.has(top.id)&&!seen.has(top.id)){seen.add(top.id);out.push(top)}
+  }
+  return out;
+}
+function planRackSwap(a,b,tg){
+  if(!a||!b||a.u==null||a.on||b.u==null||b.on||a.id===b.id)return null;
+  const aRk=rackOf(a.rack),bRk=rackOf(tg.rack);if(!aRk||!bRk)return null;
+  const aFace=faceOf(a),bFace=tg.face||'f';
+  const mA=pickMount(T[a.type],bRk,a.fit),mB=pickMount(T[b.type],aRk,b.fit);
+  if(!mA||!mB||mA.shelf||mB.shelf)return null;
+  const hA=mA.h,hB=mB.h,fitA=fitOf(mA),fitB=fitOf(mB);
+  const aIts=isShelf(a)?shelfItems(a.id):[],bIts=isShelf(b)?shelfItems(b.id):[];
+  const effA=Math.max(hA,...aIts.map(i=>H(i))),effB=Math.max(hB,...bIts.map(i=>H(i)));
+  const ign=[a.id,...aIts.map(i=>i.id),b.id,...bIts.map(i=>i.id)];
+  const cands=[[tg.u,a.u],[b.u,a.u]];
+  // If heights differ on the same rack/face, also try exact-pack swaps so adjacent 1U/2U units swap cleanly in a full rack
+  if(aRk.id===bRk.id&&aFace===bFace){
+    cands.push([snap6(b.u),snap6(a.u+H(a)-effB)]);
+    cands.push([snap6(b.u+H(b)-effA),snap6(a.u)]);
+    if(a.u>b.u)cands.push([snap6(b.u),snap6(b.u+effA)]);
+    else cands.push([snap6(a.u+effB),snap6(a.u)]);
+  }
+  for(const [uA,uB] of cands){
+    if(!(uA>=1&&uA+effA-1<=bRk.size+.01&&uB>=1&&uB+effB-1<=aRk.size+.01))continue;
+    if(aRk.id===bRk.id&&aFace===bFace&&ovl(uA,effA,uB,effB))continue;
+    if(!fits(bRk.id,uA,effA,ign,a.type,fitA,bFace))continue;
+    if(!fits(aRk.id,uB,effB,ign,b.type,fitB,aFace))continue;
+    return {aRk,bRk,aFace,bFace,uA,uB,fitA,fitB};
+  }
+  return null;
+}
+function planShelfSwap(a,b,shelf){
+  if(!a||!b||!shelf||a.id===b.id||!a.on||isFloor(a))return null;
+  const sa=byId(a.on);if(!sa||!isShelf(sa))return null;
+  const wa=T[a.type].shelf?.w||0,wb=T[b.type].shelf?.w||0;
+  if(wa>shelfIW(shelf)||wb>shelfIW(sa))return null;
+  if(sa.id===shelf.id){
+    const xA=Math.max(0,Math.min(shelfIW(shelf)-wa,b.x||0));
+    const xB=Math.max(0,Math.min(shelfIW(shelf)-wb,a.x||0));
+    if(xA<xB+wb&&xB<xA+wa){
+      // Different widths on same shelf: pack cleanly side by side if they both fit
+      const sib=shelfItems(shelf.id).filter(i=>i.id!==a.id&&i.id!==b.id).sort((p,q)=>p.x-q.x);
+      const left=a.x<b.x?[b,a]:[a,b];
+      let curX=0;const pos={};
+      for(const it of [...sib.filter(i=>i.x<Math.min(a.x,b.x)),...left,...sib.filter(i=>i.x>Math.max(a.x,b.x))]){
+        const iw=T[it.type].shelf.w;pos[it.id]=Math.round(curX);curX+=iw;
+      }
+      if(curX<=shelfIW(shelf))return {sameShelf:true,sa,sb:shelf,pos};
+      return null;
+    }
+    return {sameShelf:true,sa,sb:shelf,pos:{[a.id]:Math.round(xA),[b.id]:Math.round(xB)}};
+  }
+  const pA=shelfSpot(shelf,a.type,b.x||0,b.id);
+  const pB=shelfSpot(sa,b.type,a.x||0,a.id);
+  if(pA.x!=null&&pB.x!=null)return {sameShelf:false,sa,sb:shelf,xA:pA.x,xB:pB.x};
+  return null;
+}
+function doSwapDrop(dr,tg,action){
+  const dv=dr.id?byId(dr.id):null,type=dr.tpl||(dv&&dv.type);if(!type)return;
+  if(tg.swapShelf){
+    const other=byId(tg.swapShelf.id),s=byId(tg.shelf);if(!other||!s)return;
+    if(action==='model'&&dr.tpl){pushRecent(dr.tpl);replaceUnit(other,dr.tpl);return}
+    if(action==='swap'&&dv){
+      const sp=planShelfSwap(dv,other,s);if(!sp){toast('Not enough shelf width to swap those two items');return}
+      snap();
+      if(sp.sameShelf){for(const [id,nx] of Object.entries(sp.pos)){const it=byId(id);if(it)it.x=nx}}
+      else{dv.on=sp.sb.id;dv.rack=sp.sb.rack;dv.u=sp.sb.u;dv.x=sp.xA;other.on=sp.sa.id;other.rack=sp.sa.rack;other.u=sp.sa.u;other.x=sp.xB}
+      S.sel=dv.id;setCur(s.rack);syncShelves();render();toast(`Swapped ${dv.label} and ${other.label}`);return;
+    }
+    snap();if(dr.tpl)pushRecent(dr.tpl);
+    const x=dv||newDev(dr.tpl,null,null);
+    if(action==='del'){S.devices=S.devices.filter(v=>v!==other)}else{toTray(other)}
+    const sp=shelfSpot(s,x.type,tg.x,x.id);
+    if(sp.x==null){hist.pop();if(!dv)S.devices=S.devices.filter(v=>v!==x);render();toast('No room on that shelf even after removing '+other.label);return}
+    x.on=s.id;x.x=sp.x;x.fit='s';x.rack=s.rack;x.u=s.u;
+    S.sel=x.id;setCur(s.rack);syncShelves();render();
+    toast(`${x.label} placed on ${s.label} (${other.label} ${action==='del'?'deleted':'moved to Tray'}). Undo puts it back.`);
+    return;
+  }
+  const blks=(tg.swap||[]).map(b=>byId(b.id)).filter(Boolean);if(!blks.length)return;
+  if(action==='model'&&dr.tpl&&blks.length===1){pushRecent(dr.tpl);replaceUnit(blks[0],dr.tpl);return}
+  if(action==='swap'&&dv&&blks.length===1){
+    const other=blks[0],sp=planRackSwap(dv,other,tg);
+    if(!sp){toast('Not enough space to swap those two units directly');return}
+    snap();
+    dv.on=null;dv.rack=sp.bRk.id;dv.u=sp.uA;if(T[dv.type].mounts||dv.fit)dv.fit=sp.fitA;if(sp.bFace==='r')dv.face='r';else delete dv.face;
+    other.on=null;other.rack=sp.aRk.id;other.u=sp.uB;if(T[other.type].mounts||other.fit)other.fit=sp.fitB;if(sp.aFace==='r')other.face='r';else delete other.face;
+    S.sel=dv.id;setCur(sp.bRk.id);syncShelves();render();
+    toast(`Swapped ${dv.label} (${uName(dv.u)}) and ${other.label} (${uName(other.u)})`);return;
+  }
+  // Replace (move colliding units to Tray, or Delete them)
+  snap();if(dr.tpl)pushRecent(dr.tpl);
+  const x=dv||newDev(dr.tpl,null,null);
+  const names=blks.map(b=>b.label).join(', ');
+  for(const b of blks){
+    if(action==='del'){const its=isShelf(b)?shelfItems(b.id):[];its.forEach(toTray);S.devices=S.devices.filter(v=>v!==b)}
+    else{toTray(b)}
+  }
+  syncShelves();
+  const ok=x&&!x.on?canPlace(x,tg.rack,tg.u,tg.fit,tg.face):fits(tg.rack,tg.u,MT(x,tg.fit).h,x.id,x.type,tg.fit,tg.face);
+  if(!ok){hist.pop();if(!dv)S.devices=S.devices.filter(v=>v!==x);render();toast('Could not place unit in that slot');return}
+  x.on=null;delete x.x;x.u=tg.u;x.rack=tg.rack;if(T[x.type].mounts||x.fit)x.fit=tg.fit;if(tg.face==='r')x.face='r';else delete x.face;
+  S.sel=x.id;setCur(tg.rack);syncShelves();render();
+  toast(`${x.label} placed at ${uName(tg.u)} (${names} ${action==='del'?'deleted':'moved to Tray'}). Undo puts it back.`);
+}
+function askSwapDrop(dr,tg){
+  const dl=$('#swapdrop');if(!dl)return;
+  const dv=dr.id?byId(dr.id):null,srcName=dv?(dv.label||T[dv.type].name):T[dr.tpl].name;
+  const isSh=!!tg.swapShelf;
+  const blks=isSh?[tg.swapShelf]:(tg.swap||[]);if(!blks.length)return;
+  const bNames=blks.map(b=>b.label||T[b.type].name).join(', ');
+  const canSwap=isSh?(dv&&!!planShelfSwap(dv,tg.swapShelf,byId(tg.shelf))):(dv&&blks.length===1&&!!planRackSwap(dv,blks[0],tg));
+  const canModel=!!(dr.tpl&&blks.length===1&&dr.tpl!==blks[0].type);
+  $('#sd-h').textContent=canSwap?'Swap or replace unit?':'Replace existing unit?';
+  $('#sd-t').innerHTML=`<b>${esc(bNames)}</b> ${blks.length>1?'are':'is'} already in that space. What would you like to do with <b>${esc(srcName)}</b>?`;
+  $('#sd-swap').hidden=!canSwap;
+  $('#sd-swap').textContent=canSwap?`Swap positions with ${blks[0].label}`:'Swap positions';
+  $('#sd-model').hidden=!canModel;
+  $('#sd-model').textContent=canModel?`Replace ${blks[0].label}'s model (keep leads & label)`:'Replace model';
+  $('#sd-tray').textContent=`Replace (move ${bNames} to Tray)`;
+  $('#sd-del').textContent=`Replace & Delete ${bNames}`;
+  let done=false;
+  const fin=act=>{if(done)return;done=true;if(dl.open)dl.close();if(act)doSwapDrop(dr,tg,act)};
+  $('#sd-swap').onclick=()=>fin('swap');
+  $('#sd-model').onclick=()=>fin('model');
+  $('#sd-tray').onclick=()=>fin('tray');
+  $('#sd-del').onclick=()=>fin('del');
+  $('#sd-x').onclick=()=>fin(null);
+  dl.onclose=()=>fin(null);
+  dl.showModal();
+  (canSwap?$('#sd-swap'):canModel?$('#sd-model'):$('#sd-tray')).focus();
 }
 // Desktop kit dropped into a U: put it on a shelf there (a new one, or a shelf with room), or fit it on custom rack ears.
 function askShelf(dr,tg){
@@ -3973,12 +4623,11 @@ function swapMap(d,type){const a=portKinds(d,d.type),b=portKinds(d,type),pool={r
 function replaceUnit(d,type){const t=T[type];if(!t||type===d.type)return;
   const map=swapMap(d,type),mine=S.leads.filter(l=>l.a.d===d.id||l.b.d===d.id);
   const gone=l=>(l.a.d===d.id&&map(l.a.p)<0)||(l.b.d===d.id&&map(l.b.p)<0),lost=mine.filter(gone);
-  if(lost.length&&!confirm(`${t.name} has fewer ports: ${lost.length} lead${lost.length>1?'s':''} from ${d.label} can't be kept and will be removed. Replace anyway?`))return;
   snap();const was=T[d.type].name;
   S.leads=S.leads.filter(l=>!lost.includes(l));
   for(const l of mine)if(!lost.includes(l)){const a=l.a.d===d.id?map(l.a.p):l.a.p,b=l.b.d===d.id?map(l.b.p):l.b.p;l.a={...l.a,p:a};l.b={...l.b,p:b}}
   if(d.ports){const np={};for(const [k,v] of Object.entries(d.ports)){const j=map(Number(k));if(j>=0)np[j]=v}if(Object.keys(np).length)d.ports=np;else delete d.ports}
-  const oldFit=d.fit;d.type=type;delete d.psu;
+  const oldFit=d.fit;d.type=type;delete d.psu;if(!hasEtherlighting(type))delete d.ether;
   let moved=false;const r=d.u!=null&&!d.on&&rackOf(d.rack);
   if(r){const m=pickMount(t,r,oldFit);if(!m){toTray(d);moved=true}else{if(t.mounts||d.fit)d.fit=fitOf(m);if(!canPlace(d,r.id,d.u,fitOf(m))){toTray(d);moved=true}}}
   syncShelves();prunePwr();render();
@@ -4722,6 +5371,7 @@ $('#pals').addEventListener('click',e=>{
     const pp=us.find(d=>T[d.type].draw==='patch'),sw=us.find(d=>role(d)==='switch'&&d!==pp);
     $('#bp-da').value=(pp||us[0]).id;$('#bp-db').value=(sw||us[1]).id;
     $('#bp-pa').value='1';$('#bp-pb').value='1';$('#bp-cnt').value='12';$('#bp-pat').value='1:1';$('#bp-med').value='cat6';
+    const bpp=$('#bp-plug');if(bpp){bpp.innerHTML=plugOptsHTML(getLastPlug());bpp.value=getLastPlug()}
     updPrev();dl.showModal();
   };
   ['bp-da','bp-db','bp-pa','bp-pb','bp-cnt','bp-pat','bp-med'].forEach(id=>$('#'+id).addEventListener('input',updPrev));
@@ -4733,6 +5383,8 @@ $('#pals').addEventListener('click',e=>{
     const pb=Math.max(1,parseInt($('#bp-pb').value,10)||1)-1;
     const cnt=Math.max(1,Math.min(48,parseInt($('#bp-cnt').value,10)||1));
     const pat=$('#bp-pat').value,step=pat==='1:1'?1:2,media=$('#bp-med').value;
+    const plug=cleanPlug($('#bp-plug')?$('#bp-plug').value:getLastPlug());
+    setLastPlug(plug);
     const a0=pat==='even'&&pa%2===0?pa+1:(pat==='odd'&&pa%2===1?pa+1:pa);
     const b0=pat==='even'&&pb%2===0?pb+1:(pat==='odd'&&pb%2===1?pb+1:pb);
     const na=nports(T[da.type]),nb=nports(T[db.type]);
@@ -4743,14 +5395,14 @@ $('#pals').addEventListener('click',e=>{
       const p1=a0+i*step,p2=b0+i*step;
       if(p1>=na||p2>=nb)break;
       if(leadAt(da.id,p1)||leadAt(db.id,p2))continue;
-      S.leads.push({id:nid(),n:++maxN,a:{d:da.id,p:p1},b:{d:db.id,p:p2},media});
+      S.leads.push({id:nid(),n:++maxN,a:{d:da.id,p:p1},b:{d:db.id,p:p2},media,plug});
       made++;
     }
     dl.close();
     if(!made){hist.pop();toast('No leads created.');return}
     showLeads=true;$('#show-leads').checked=true;
     render();
-    toast(`Batch-patched ${made} × ${MEDIA_N[media]||'Cat6'} leads between ${da.label} and ${db.label}.`);
+    toast(`Batch-patched ${made} × ${MEDIA_N[media]||'Cat6'} leads (${plugLabel(plug)} boots) between ${da.label} and ${db.label}.`);
   };
 }
 
