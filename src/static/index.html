@@ -2709,9 +2709,8 @@ function leadRoute(l){
         // Same-row horizontal port patch: short neat loop
         pts=[[A.x,A.y,A.z],[A.x,ea,z],[B.x,ea,z],[B.x,B.y,B.z]];run=plen(pts);mode='Direct';
       }else if(dx<=9&&dy<=4.5*MMU){
-        // Vertically aligned ports: crisp straight vertical drop!
-        const mx=(A.x+B.x)/2;
-        pts=[[A.x,A.y,A.z],[A.x,A.y,z],[mx,A.y,z],[mx,B.y,z],[B.x,B.y,z],[B.x,B.y,B.z]];run=plen(pts);mode='Vertical direct';
+        // Vertically aligned ports: clean direct drop with identical smooth bends regardless of tiny pitch offset
+        pts=[[A.x,A.y,A.z],[A.x,A.y,z],[B.x,B.y,z],[B.x,B.y,B.z]];run=plen(pts);mode='Vertical direct';
       }else if(dy<=4.2*MMU){
         // Orthogonal vertical-horizontal-vertical (NEVER diagonal!)
         const ym=((A.y+B.y)/2)+laneOff*0.75;

@@ -13,7 +13,7 @@ const DATA = path.join(__dirname, 'data');
 const PLANS = path.join(DATA, 'plans');
 const DELETED = path.join(DATA, 'deleted');
 
-const VERSION = '2.9.12';
+const VERSION = '2.9.14';
 const MAX_PHOTO = 6 * 1024 * 1024;
 const KEEP_HISTORY = 200;
 const MAX_PLANS = 200;
@@ -429,14 +429,14 @@ app.use(
   }),
 );
 
-app.get('/download/rackplanner-studio.zip', (_req: Request, res: Response) => {
+app.get(['/download/rackplanner-studio.zip', `/download/rackplanner-v${VERSION}.zip`], (_req: Request, res: Response) => {
   const zipPath = path.join(__dirname, 'rackplanner-studio.zip');
   if (!fs.existsSync(zipPath)) {
     res.sendStatus(404);
     return;
   }
-  res.setHeader('Cache-Control', 'no-cache');
-  res.download(zipPath, 'rackplanner-studio.zip');
+  res.setHeader('Cache-Control', 'no-store');
+  res.download(zipPath, `rackplanner-v${VERSION}.zip`);
 });
 
 app.get('/', (_req: Request, res: Response) => {

@@ -1500,20 +1500,23 @@ export function mount(el, bridge, opts = {}) {
 
       // Draw sculpted 3D RJ45 / SFP connectors and align cable exit cleanly with each tapered boot tip
       let drawPts = pts.map(p => p.clone());
+      const nLast = pts.length - 1;
+      const isDirectSameRow = !!(l.direct && pts.length <= 4 && Math.abs(pts[0].y - pts[nLast].y) < 3);
       const m0 = em[0] || {};
       let c0 = null, c1 = null;
       if (!m0.ext && !m0.brush && (cut === 'all' || !Array.isArray(l.ends) || cutHalf(l.ends[0]))) {
         const isSfp0 = !!(m0.sfp || l.media === 'fibre' || l.media === 'dac');
-        c0 = addDataConnector(e.dataLeads, pts[0], pts[1], isSfp0, l.media, plugKey, col, m0.etherColor, m0.etherBri);
+        const nx0 = isDirectSameRow ? new THREE.Vector3(pts[0].x, pts[0].y, pts[1].z) : pts[1];
+        c0 = addDataConnector(e.dataLeads, pts[0], nx0, isSfp0, l.media, plugKey, col, m0.etherColor, m0.etherBri);
       }
-      const nLast = pts.length - 1;
       const m1 = em[1] || {};
       if (!m1.ext && !m1.brush && (cut === 'all' || !Array.isArray(l.ends) || cutHalf(l.ends[1]))) {
         const isSfp1 = !!(m1.sfp || l.media === 'fibre' || l.media === 'dac');
-        c1 = addDataConnector(e.dataLeads, pts[nLast], pts[nLast - 1], isSfp1, l.media, plugKey, col, m1.etherColor, m1.etherBri);
+        const nx1 = isDirectSameRow ? new THREE.Vector3(pts[nLast].x, pts[nLast].y, pts[nLast - 1].z) : pts[nLast - 1];
+        c1 = addDataConnector(e.dataLeads, pts[nLast], nx1, isSfp1, l.media, plugKey, col, m1.etherColor, m1.etherBri);
       }
 
-      // Ensure cables exit straight out of the tapered boot tip without piercing or kinking the boot
+      // Ensure cables exit straight out of the tapered boot tip without piercing, reversing, or kinking the boot
       if (drawPts.length === 2) {
         const mid = [];
         if (c0) {
@@ -1526,26 +1529,74 @@ export function mount(el, bridge, opts = {}) {
         }
         if (mid.length) drawPts = [drawPts[0], ...mid, drawPts[1]];
       } else {
-        if (c0) {
-          const seg0 = pts[0].distanceTo(pts[1]);
-          if (seg0 < c0.minOut) drawPts[1].addScaledVector(c0.dir, c0.minOut - seg0);
-          drawPts[0].copy(pts[0]).addScaledVector(c0.dir, c0.exit);
+        const _tmp = new THREE.Vector3();
+        // Find contiguous run of interior vertices that sit on (or short of minOut from) each connector's exit plane
+        const planeSpan = (ep, c, startIdx, step) => {
+          if (!c) return null;
+          const seg = _tmp.copy(pts[startIdx]).sub(ep).dot(c.dir);
+          if (seg < 1.0) return null;
+          const idxs = [];
+          for (let k = startIdx; k >= 1 && k <= nLast - 1; k += step) {
+            const d = _tmp.copy(pts[k]).sub(ep).dot(c.dir);
+            if (d < seg - 1.5 || d >= c.minOut) break;
+            idxs.push(k);
+          }
+          return { ep, c, seg, idxs };
+        };
+        const sp0 = planeSpan(pts[0], c0, 1, 1);
+        const sp1 = planeSpan(pts[nLast], c1, nLast - 1, -1);
+
+        if (sp0 && sp1 && c0.dir.dot(c1.dir) > 0.95) {
+          const set0 = new Set(sp0.idxs);
+          const overlap = sp1.idxs.some(k => set0.has(k));
+          if (overlap) {
+            // Both ends share one clearance plane (e.g. Vertical direct, Orthogonal direct, Via side, Cable manager)
+            const all = new Set([...sp0.idxs, ...sp1.idxs]);
+            const target = Math.max(
+              pts[0].dot(c0.dir) + c0.minOut,
+              pts[nLast].dot(c0.dir) + c1.minOut,
+              pts[1].dot(c0.dir),
+              pts[nLast - 1].dot(c0.dir)
+            );
+            for (const k of all) {
+              const cur = drawPts[k].dot(c0.dir);
+              if (target > cur) drawPts[k].addScaledVector(c0.dir, target - cur);
+            }
+          } else {
+            // Disjoint same-side runs (e.g. brush loop-behind): push each side's exit plane independently
+            const t0 = pts[0].dot(c0.dir) + c0.minOut;
+            for (const k of sp0.idxs) {
+              const cur = drawPts[k].dot(c0.dir);
+              if (t0 > cur) drawPts[k].addScaledVector(c0.dir, t0 - cur);
+            }
+            const t1 = pts[nLast].dot(c1.dir) + c1.minOut;
+            for (const k of sp1.idxs) {
+              const cur = drawPts[k].dot(c1.dir);
+              if (t1 > cur) drawPts[k].addScaledVector(c1.dir, t1 - cur);
+            }
+          }
+        } else {
+          if (sp0 && sp0.idxs.length) {
+            const t0 = pts[0].dot(c0.dir) + c0.minOut;
+            for (const k of sp0.idxs) {
+              const cur = drawPts[k].dot(c0.dir);
+              if (t0 > cur) drawPts[k].addScaledVector(c0.dir, t0 - cur);
+            }
+          }
+          if (sp1 && sp1.idxs.length) {
+            const t1 = pts[nLast].dot(c1.dir) + c1.minOut;
+            for (const k of sp1.idxs) {
+              const cur = drawPts[k].dot(c1.dir);
+              if (t1 > cur) drawPts[k].addScaledVector(c1.dir, t1 - cur);
+            }
+          }
         }
-        if (c1) {
-          const seg1 = pts[nLast].distanceTo(pts[nLast - 1]);
-          if (seg1 < c1.minOut) drawPts[nLast - 1].addScaledVector(c1.dir, c1.minOut - seg1);
-          drawPts[nLast].copy(pts[nLast]).addScaledVector(c1.dir, c1.exit);
-        }
-        // Keep short front-to-front 4-point patch loops cleanly parallel to the faceplate
-        if (drawPts.length === 4 && c0 && c1 && c0.dir.dot(c1.dir) > 0.95) {
-          const z0 = drawPts[1].dot(c0.dir), z1 = drawPts[2].dot(c0.dir);
-          const zMax = Math.max(z0, z1);
-          if (zMax > z0) drawPts[1].addScaledVector(c0.dir, zMax - z0);
-          if (zMax > z1) drawPts[2].addScaledVector(c0.dir, zMax - z1);
-        }
+
+        if (c0) drawPts[0].copy(pts[0]).addScaledVector(c0.dir, c0.exit);
+        if (c1) drawPts[nLast].copy(pts[nLast]).addScaledVector(c1.dir, c1.exit);
       }
 
-      const isSameRowLoop = l.direct && drawPts.length <= 4 && Math.abs(drawPts[0].y - drawPts[drawPts.length - 1].y) < 3;
+      const isSameRowLoop = isDirectSameRow && drawPts.length <= 4;
       const curve = isSameRowLoop ? hangCurve(drawPts[0], drawPts[drawPts.length - 1], drawPts[1]) : leadCurve(drawPts, 20);
       const segs = Math.round(Math.min(700, Math.max(18, curve.getLength() / 3.0)));
       const radius = l.media === 'fibre' ? 1.85 : l.media === 'dac' ? 3.3 : 2.52;
