@@ -1188,7 +1188,7 @@ function cleanGroups(a){
     const c=Math.min(left,Math.max(0,parseInt(g.c,10)||0));if(!c)continue;
     let id=typeof g.id==='string'&&/^g[0-9a-z]{1,12}$/.test(g.id)&&!seen.has(g.id)?g.id:null;
     for(let i=0;!id;i++)if(!seen.has('g'+i))id='g'+i;
-    seen.add(id);left-=c;const o={id,n:String(g.n||'').trim().slice(0,12),c,t:PTYPES[g.t]?g.t:'rj'};if(PLACES[g.at]&&g.at!=='fr')o.at=g.at;out.push(o);
+    seen.add(id);left-=c;const o={id,n:String(g.n||'').trim().slice(0,12),c,t:PTYPES[g.t]?g.t:'rj'};if(PLACES[g.at]&&g.at!=='fr')o.at=g.at;{const n0=parseInt(g.o,10);if(n0>0)o.o=Math.min(999,n0)}out.push(o);
   }
   return out;
 }
