@@ -173,7 +173,7 @@ label.f[hidden]{display:none}
 .eth-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .eth-foot button{min-height:30px;padding:0 10px;font-size:12px}
 #it-ether:not([hidden]){position:relative}
-#it-ether::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#00d4ff;box-shadow:0 0 7px #00d4ff;margin-right:5px;vertical-align:middle}
+#it-ether::before{content:'';display:inline-block;flex:none;width:6px;height:6px;border-radius:50%;background:#00d4ff;box-shadow:0 0 7px #00d4ff;margin-right:0;vertical-align:middle}
 #swapdrop{max-width:440px}
 #swapdrop .sd-acts{display:grid;gap:8px;margin-top:14px}
 #swapdrop .sd-acts button{justify-content:center;text-align:center}
@@ -586,8 +586,10 @@ svg.leads .cb{filter:drop-shadow(0 0 3px #3ad1ff55)}
 .sync::before{animation:blink 3.2s steps(1) infinite}
 /* inspector */
 .insp{display:flex;flex-direction:column}
-.itabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:var(--bg)}
-.itabs button{flex:1;min-height:42px;border:0;border-radius:0;background:none;color:var(--mute);font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px}
+.itabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:var(--bg);overflow-x:auto;scrollbar-width:none}
+.itabs::-webkit-scrollbar{display:none}
+.itabs button{flex:1 0 auto;min-height:42px;padding:0 7px;white-space:nowrap;border:0;border-radius:0;background:none;color:var(--mute);font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid transparent;display:flex;align-items:center;justify-content:center;gap:4px}
+.itabs button[hidden]{display:none !important}
 .itabs button:hover{color:var(--ink)}
 .itabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc);background:var(--card);text-shadow:0 0 10px #3ad1ff88}
 .itabs i{font-style:normal;font-size:10.5px;padding:1px 6px;background:var(--line);color:var(--ink);letter-spacing:0;text-shadow:none}
@@ -3218,7 +3220,8 @@ function ethStateOf(d){
 }
 function renderEther(){
   const tab=$('#it-ether'),list=$('#ether-list');if(!tab||!list)return;
-  const devs=S.devices.filter(d=>d.u!=null&&d.status!=='remove'&&hasEtherlighting(d.type)).sort(byRackPos);
+  const inRack=d=>d.u!=null||!!(d.on&&byId(d.on)&&byId(d.on).u!=null);
+  const devs=S.devices.filter(d=>hasEtherlighting(d.type)&&((inRack(d)&&d.status!=='remove')||S.sel===d.id)).sort(byRackPos);
   tab.hidden=!devs.length;
   if(!devs.length){
     if(tab.getAttribute('aria-selected')==='true')showTab('unit');
@@ -3226,7 +3229,8 @@ function renderEther(){
   }
   list.innerHTML=devs.map(d=>{
     const eth=d.ether||{on:true,mode:'net',color:'#00d4ff',bri:0.85,empty:false,ports:{}};
-    const st=ethStateOf(d),r=rackOf(d.rack),n=nports(T[d.type]);
+    const st=ethStateOf(d),sh=d.on?byId(d.on):null,r=rackOf(d.rack||(sh&&sh.rack)),n=nports(T[d.type]);
+    const posTxt=d.u!=null?uName(d.u):(sh&&sh.u!=null?'Shelf '+uName(sh.u):'Tray');
     const swLeads=(S.leads||[]).filter(l=>l.a.d===d.id||l.b.d===d.id);
     const transCnt=swLeads.filter(l=>cleanPlug(l.plug)==='transparent').length;
     const customCnt=Object.keys(eth.ports||{}).length;
@@ -3240,7 +3244,7 @@ function renderEther(){
       +`<label class="plug-sw custom-wrap" style="--pc:${eth.color}" title="Custom Etherlighting colour"><input type="color" data-ethcust="${esc(d.id)}" value="${eth.color}" aria-label="Custom Etherlighting colour"></label>`;
     return `<div class="eth-card" data-ethdev="${esc(d.id)}">
       <div class="eth-top">
-        <div class="eth-title"><strong>${esc(d.label||T[d.type].name)}</strong><small>${esc(T[d.type].name)} · ${r?esc(r.name)+' ':''}${uName(d.u)}</small></div>
+        <div class="eth-title"><strong>${esc(d.label||T[d.type].name)}</strong><small>${esc(T[d.type].name)} · ${r?esc(r.name)+' ':''}${posTxt}</small></div>
         <label class="chk2" style="min-height:28px"><input type="checkbox" data-ethon="${esc(d.id)}"${eth.on?' checked':''}>On</label>
       </div>
       <div class="eth-grid">
@@ -3872,7 +3876,7 @@ function moveBy(d,delta){
 }
 function focusSel(){const q=cssq(S.sel||'');const el=document.querySelector(`#racks [data-id="${q}"],#tray [data-id="${q}"]`);if(el)el.focus({preventScroll:true})}
 function showTab(n){document.querySelectorAll('.itabs [role=tab]').forEach(b=>{const on=b.id==='it-'+n;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#'+b.getAttribute('aria-controls')).hidden=!on})}
-function select(id){S.sel=id;if(id)showTab('unit');renderRack();renderTray();renderEditor();save()}
+function select(id){S.sel=id;if(id)showTab('unit');renderRack();renderTray();renderEditor();renderEther();save()}
 
 /* ---- key editing ---- */
 $('#keyed').addEventListener('focusin',e=>{if(e.target.dataset.f)snap()});

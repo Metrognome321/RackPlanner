@@ -508,6 +508,13 @@ window.RACK_FACES={
       P.poly([[x + b, y + h - b], [x + w * 0.5, y + h - b], [x + b, y + h * 0.42]], {fill: 'rgba(255,255,255,.06)'});
       return;
     }
+    if (e.shape === 'seg7') {
+      // Smoked-glass 7-segment LED unit/stack ID display (e.g. D-Link xStack)
+      P.rect(x, y, w, h, {fill: '#080c0a', stroke: '#4c545d', sw: 0.45, r: 0.7});
+      P.rect(x + 0.9, y + 0.9, w - 1.8, h - 1.8, {fill: '#0a1810', stroke: '#1c3225', sw: 0.25, r: 0.4});
+      P.text(x + w / 2, y + h * 0.24, Math.min(h * 0.56, w * 0.72), e.s || '1', {fill: e.col || '#34ff8a', anchor: 'middle', op: 0.96});
+      return;
+    }
     // Glossy piano-black UniFi 1.3" touchscreen / 0.96" LCM OLED panel
     P.rect(x, y, w, h, {fill: '#070a0d', stroke: '#4a535e', sw: 0.5, r: r});
     var b2 = Math.min(1.35, Math.min(w, h) * 0.075);
@@ -964,6 +971,13 @@ window.RACK_FACES={
     if (e.brand === 'teltonika') {
       P.rect(x, y + h * 0.2, h * 0.45, h * 0.6, {fill: '#0073cf', r: 0.3});
       P.text(x + h * 0.65, y + h * 0.22, Math.min(h * 0.62, 4.0), 'TELTONIKA', {fill: '#e6edf4', anchor: 'start', op: 0.92});
+      return;
+    }
+    if (e.brand === 'dlink') {
+      // Bold D-Link wordmark with signature turquoise & xStack orange accent bars
+      P.text(x, y + h * 0.30, Math.min(h * 0.64, 6.0), 'D-Link', {fill: dark(spec) ? '#f0f4f8' : '#182026', anchor: 'start', op: 0.96});
+      P.rect(x, y + h * 0.08, w * 0.68, Math.max(0.8, h * 0.13), {fill: '#00a5b5', r: 0.25});
+      P.rect(x + w * 0.72, y + h * 0.08, w * 0.26, Math.max(0.8, h * 0.13), {fill: '#f37021', r: 0.25});
       return;
     }
     if (e.brand === 'asus') {

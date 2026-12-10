@@ -923,9 +923,16 @@ body.pwrmode .psocks i {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   padding: 0 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.itabs::-webkit-scrollbar { display: none; }
 .itabs button {
+  flex: 1 0 auto;
   min-height: 42px;
+  padding: 0 7px;
+  white-space: nowrap;
+  gap: 4px;
   font: 600 12px/1 var(--font-body);
   letter-spacing: 0;
   text-transform: none;
@@ -935,6 +942,7 @@ body.pwrmode .psocks i {
   border-bottom: 2px solid transparent;
   color: var(--mute);
 }
+.itabs button[hidden] { display: none !important; }
 .itabs button:hover { color: var(--ink); background: transparent; }
 .itabs button[aria-selected="true"] {
   color: var(--acc);
@@ -946,7 +954,7 @@ body.pwrmode .psocks i {
   border-radius: 99px;
   font: 600 10.5px var(--mono);
   font-variant-numeric: tabular-nums;
-  padding: 1px 6px;
+  padding: 1px 5px;
   background: var(--card-2);
   color: var(--ink-soft);
 }

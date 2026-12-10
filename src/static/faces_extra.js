@@ -1387,4 +1387,287 @@
       }
     });
   })();
+
+  // ---- Photorealistic redraw & authentic branding for Cisco SF300-24P, SG350-28P, D-Link DGS-3100-24, Meraki MX84 & Catalyst 2960-S ----
+  (function enhanceLegacyBrandedFaces() {
+    function portsOf(spec) {
+      return spec.els.filter(function (e) { return e.k === 'port'; });
+    }
+    function framesOf(spec) {
+      return spec.els.filter(function (e) { return e.k === 'frame'; });
+    }
+    function addPortNums(els, ports, opts) {
+      opts = opts || {};
+      var col = opts.col || '#b9c4d0';
+      var topY = opts.topY != null ? opts.topY : 35.6;
+      var botY = opts.botY != null ? opts.botY : 4.3;
+      var h = opts.h || 2.5;
+      for (var i = 0; i < ports.length; i++) {
+        var p = ports[i];
+        if (p.rear) continue;
+        var num = opts.labelFn ? opts.labelFn(p) : String(p.i + 1);
+        if (!num) continue;
+        var isTop = p.y >= 18;
+        els.push({ k: 'text', s: num, a: 'middle', x: p.x, y: isTop ? topY : botY, w: p.w, h: h, col: col, op: 0.82 });
+      }
+    }
+
+    // 1. Cisco Small Business SF300-24P (SRW224G4P-K9)
+    if (F['cs-srw224g4p-k9']) {
+      var sf = F['cs-srw224g4p-k9'];
+      var sfPorts = portsOf(sf), sfFrames = framesOf(sf);
+      var sfEls = [
+        // Signature Cisco Small Business metallic silver-grey top/bottom trim + Cisco cyan hairline
+        { k: 'bar', x: 2, y: 40.9, w: 436, h: 1.5, col: '#7b8794', r: 0.3 },
+        { k: 'bar', x: 2, y: 39.8, w: 436, h: 0.85, col: '#00bceb', r: 0.2 },
+        { k: 'bar', x: 2, y: 1.3, w: 436, h: 0.85, col: '#56606b', r: 0.2 },
+        // Left recessed charcoal-slate branding & status bezel
+        { k: 'frame', x: 4, y: 4.5, w: 155, h: 33.4, fill: { stops: ['#2b3139', '#1e2228'] }, stroke: '#454e58' },
+        // System LED + Reset pinhole column
+        { k: 'text', s: 'SYS', a: 'middle', x: 6, y: 31.8, w: 9, h: 2.3, col: '#9aa8b8', op: 0.85 },
+        { k: 'led', x: 9.3, y: 27.6, w: 2.4, h: 2.4, col: 'green' },
+        { k: 'button', x: 9.4, y: 15.2, w: 2.2, h: 2.2, shape: 'pin' },
+        { k: 'text', s: 'RST', a: 'middle', x: 6, y: 10.6, w: 9, h: 2.3, col: '#9aa8b8', op: 0.85 },
+        { k: 'bar', x: 18.5, y: 7.5, w: 0.6, h: 27.5, col: '#404852' },
+        // Cisco 9-bar Golden Gate emblem + Small Business SF300-24P branding
+        { k: 'logo', brand: 'cisco', x: 24, y: 21.8, w: 29, h: 12.6 },
+        { k: 'text', s: 'Small Business', a: 'start', x: 56, y: 26.8, w: 54, h: 3.1, col: '#b4c2d0', op: 0.9 },
+        { k: 'text', s: 'SF300-24P', a: 'start', x: 24, y: 13.8, w: 52, h: 4.0, col: '#eef4fa', op: 0.96 },
+        { k: 'text', s: '24-Port 10/100 PoE', a: 'start', x: 24, y: 8.2, w: 62, h: 2.6, col: '#00bceb', op: 0.92 },
+        // Subtle PoE accent bar over ports 1-24 and Gigabit uplink divider
+        { k: 'bar', x: 165.5, y: 38.4, w: 175.5, h: 0.8, col: '#f59e0b', r: 0.2 },
+        { k: 'text', s: 'PoE', a: 'middle', x: 166, y: 35.7, w: 13.5, h: 2.2, col: '#f59e0b', op: 0.9 },
+        { k: 'text', s: 'G1-G4', a: 'middle', x: 351, y: 35.8, w: 41.3, h: 2.4, col: '#00bceb', op: 0.9 },
+        { k: 'text', s: 'SFP', a: 'middle', x: 404, y: 35.8, w: 16, h: 2.4, col: '#00bceb', op: 0.9 }
+      ].concat(sfFrames, sfPorts);
+      addPortNums(sfEls, sfPorts.filter(function (p) { return p.i < 24; }), {
+        topY: 35.7, botY: 4.2, h: 2.3, col: '#c2cdd8',
+        labelFn: function (p) { return p.i === 0 ? '' : String(p.i + 1); }
+      });
+      addPortNums(sfEls, sfPorts.filter(function (p) { return p.i >= 24 && p.i < 28; }), {
+        topY: 35.7, botY: 4.2, h: 2.3, col: '#9ad8f0',
+        labelFn: function (p) { return (p.i === 24 || p.i === 26) ? '' : 'G' + (p.i - 23); }
+      });
+      sfEls.push({ k: 'text', s: 'G3', a: 'middle', x: 405, y: 4.2, w: 14, h: 2.3, col: '#9ad8f0', op: 0.85 });
+      sf.finish = 'charcoal';
+      sf.lab = { x: 86, y: 15, w: 69, h: 9 };
+      sf.els = sfEls;
+    }
+
+    // 2. Cisco Small Business SG350-28P (SG350-28P-K9)
+    if (F['cs-sg350-28p-k9']) {
+      var sg = F['cs-sg350-28p-k9'];
+      var sgPorts = portsOf(sg), sgFrames = framesOf(sg);
+      var sgEls = [
+        { k: 'bar', x: 2, y: 41.4, w: 436, h: 1.5, col: '#7b8794', r: 0.3 },
+        { k: 'bar', x: 2, y: 40.3, w: 436, h: 0.85, col: '#00bceb', r: 0.2 },
+        { k: 'bar', x: 2, y: 1.3, w: 436, h: 0.85, col: '#56606b', r: 0.2 },
+        { k: 'frame', x: 4, y: 4.5, w: 194, h: 33.8, fill: { stops: ['#2b3139', '#1e2228'] }, stroke: '#454e58' },
+        { k: 'text', s: 'SYS', a: 'middle', x: 7, y: 31.8, w: 10, h: 2.3, col: '#9aa8b8', op: 0.85 },
+        { k: 'led', x: 10.8, y: 27.6, w: 2.4, h: 2.4, col: 'green' },
+        { k: 'button', x: 10.9, y: 14.2, w: 2.2, h: 2.2, shape: 'pin' },
+        { k: 'text', s: 'RST', a: 'middle', x: 7, y: 9.8, w: 10, h: 2.3, col: '#9aa8b8', op: 0.85 },
+        { k: 'text', s: 'USB', a: 'middle', x: 22.5, y: 26.2, w: 11, h: 2.2, col: '#9aa8b8', op: 0.85 },
+        { k: 'logo', brand: 'cisco', x: 40, y: 22.2, w: 29, h: 12.6 },
+        { k: 'text', s: 'Small Business', a: 'start', x: 73, y: 27.2, w: 54, h: 3.1, col: '#b4c2d0', op: 0.9 },
+        { k: 'text', s: 'SG350-28P', a: 'start', x: 40, y: 14.2, w: 52, h: 4.0, col: '#eef4fa', op: 0.96 },
+        { k: 'text', s: '28-Port Gigabit PoE+', a: 'start', x: 40, y: 8.6, w: 68, h: 2.6, col: '#00bceb', op: 0.92 },
+        { k: 'bar', x: 204.5, y: 38.8, w: 174.2, h: 0.8, col: '#f59e0b', r: 0.2 },
+        { k: 'text', s: 'G25-26', a: 'middle', x: 383, y: 36.2, w: 16, h: 2.2, col: '#00bceb', op: 0.9 },
+        { k: 'text', s: 'SFP 25-28', a: 'middle', x: 402, y: 36.2, w: 33, h: 2.2, col: '#00bceb', op: 0.9 }
+      ].concat(sgFrames, sgPorts);
+      addPortNums(sgEls, sgPorts.filter(function (p) { return p.i < 24; }), { topY: 36.1, botY: 4.4, h: 2.3, col: '#c2cdd8' });
+      sg.finish = 'charcoal';
+      sg.lab = { x: 118, y: 15, w: 76, h: 9 };
+      sg.els = sgEls;
+    }
+
+    // 3. D-Link xStack DGS-3100-24 (gn-d-link-dgs-3100-24)
+    if (F['gn-d-link-dgs-3100-24']) {
+      var dl = F['gn-d-link-dgs-3100-24'];
+      var dlPorts = portsOf(dl), dlFrames = framesOf(dl);
+      var dlEls = [
+        // D-Link xStack top turquoise & orange signature stripe + brushed metallic edge trim
+        { k: 'bar', x: 2, y: 40.9, w: 310, h: 1.4, col: '#00a5b5', r: 0.3 },
+        { k: 'bar', x: 314, y: 40.9, w: 125, h: 1.4, col: '#f37021', r: 0.3 },
+        { k: 'bar', x: 2, y: 1.3, w: 437, h: 0.9, col: '#606b76', r: 0.2 },
+        // Recessed left branding, LED cluster & 7-segment Stack ID console
+        { k: 'frame', x: 4.5, y: 4.6, w: 138, h: 34.2, fill: { stops: ['#272d35', '#1a1e24'] }, stroke: '#46505b' },
+        { k: 'logo', brand: 'dlink', x: 9, y: 22.8, w: 36, h: 13 },
+        { k: 'text', s: 'xStack', a: 'start', x: 47, y: 27.6, w: 24, h: 3.5, col: '#f37021', op: 0.95 },
+        { k: 'text', s: 'DGS-3100-24', a: 'start', x: 9, y: 14.0, w: 58, h: 3.9, col: '#f0f5fa', op: 0.96 },
+        { k: 'text', s: 'Gigabit L2 Stackable', a: 'start', x: 9, y: 8.2, w: 62, h: 2.5, col: '#2cd4e2', op: 0.9 },
+        { k: 'bar', x: 72, y: 7.5, w: 0.6, h: 28, col: '#3e4752' },
+        // Status LEDs (PWR, CON, RPS, FAN | MSTR, SIO1, SIO2) per hardware manual
+        { k: 'led', x: 76, y: 31.2, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'text', s: 'PWR', a: 'start', x: 79.4, y: 31.0, w: 14, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        { k: 'led', x: 76, y: 25.0, w: 2.1, h: 2.1, col: 'green', off: 1 },
+        { k: 'text', s: 'CON', a: 'start', x: 79.4, y: 24.8, w: 14, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        { k: 'led', x: 76, y: 18.8, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'text', s: 'RPS', a: 'start', x: 79.4, y: 18.6, w: 14, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        { k: 'led', x: 76, y: 12.6, w: 2.1, h: 2.1, col: 'amber', off: 1 },
+        { k: 'text', s: 'FAN', a: 'start', x: 79.4, y: 12.4, w: 14, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        { k: 'led', x: 96, y: 31.2, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'text', s: 'MSTR', a: 'start', x: 99.4, y: 31.0, w: 16, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        { k: 'led', x: 96, y: 25.0, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'text', s: 'SIO1', a: 'start', x: 99.4, y: 24.8, w: 16, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        { k: 'led', x: 96, y: 18.8, w: 2.1, h: 2.1, col: 'amber' },
+        { k: 'text', s: 'SIO2', a: 'start', x: 99.4, y: 18.6, w: 16, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        { k: 'button', x: 96, y: 12.6, w: 2.2, h: 2.2, shape: 'pin' },
+        { k: 'text', s: 'RST', a: 'start', x: 99.4, y: 12.4, w: 14, h: 2.3, col: '#b8c4d0', op: 0.85 },
+        // Iconic 7-segment Stack Unit ID display
+        { k: 'text', s: 'UNIT ID', a: 'middle', x: 118, y: 32.4, w: 20, h: 2.2, col: '#9aa8b8', op: 0.9 },
+        { k: 'screen', shape: 'seg7', x: 121, y: 10.5, w: 14.5, h: 20.2, s: '1', col: '#34ff8a' },
+        // Combo ports 21-24 turquoise highlight & SFP labels
+        { k: 'bar', x: 300.5, y: 38.6, w: 29.5, h: 0.8, col: '#00a5b5', r: 0.2 },
+        { k: 'bar', x: 344, y: 38.6, w: 32, h: 0.8, col: '#f37021', r: 0.2 },
+        { k: 'text', s: 'COMBO SFP', a: 'middle', x: 344, y: 35.8, w: 32, h: 2.2, col: '#f37021', op: 0.92 },
+        { k: 'text', s: '21F-24F', a: 'middle', x: 344, y: 4.4, w: 32, h: 2.3, col: '#c2cdd8', op: 0.85 },
+        // Right accent panel with 1000M speed LED
+        { k: 'led', x: 382, y: 10.5, w: 2.2, h: 2.2, col: 'green' },
+        { k: 'text', s: '1000M', a: 'start', x: 386, y: 10.3, w: 24, h: 2.3, col: '#9aa8b8', op: 0.85 }
+      ].concat(dlFrames, dlPorts);
+      addPortNums(dlEls, dlPorts.filter(function (p) { return p.i < 24; }), { topY: 35.8, botY: 4.4, h: 2.3, col: '#c4cfd9' });
+      dl.finish = 'charcoal';
+      dl.lab = { x: 383.7, y: 18.5, w: 54.3, h: 9 };
+      dl.els = dlEls;
+    }
+
+    // 4. Cisco Meraki MX84 (mr-mx84-hw)
+    if (F['mr-mx84-hw']) {
+      var mx = F['mr-mx84-hw'];
+      var mxPorts = portsOf(mx), mxFrames = framesOf(mx);
+      var mxInk = '#404a54';
+      var mxEls = [
+        // Signature Meraki emerald green accent hairline + sleek front intake vents
+        { k: 'bar', x: 3, y: 40.6, w: 434, h: 1.1, col: '#78be20', r: 0.3 },
+        { k: 'vent', x: 54, y: 37.8, w: 66, h: 1.4 },
+        { k: 'vent', x: 322, y: 37.8, w: 108, h: 1.4 },
+        // Cisco Meraki logo + MX84 model silkscreen
+        { k: 'logo', brand: 'meraki', x: 9, y: 20.5, w: 32, h: 13 },
+        { k: 'text', s: 'MX84', a: 'start', x: 9, y: 11.2, w: 28, h: 4.0, col: '#2b343e', op: 0.94 },
+        { k: 'led', x: 10.5, y: 5.2, w: 2.4, h: 2.4, col: 'green' },
+        { k: 'button', x: 17, y: 5.4, w: 1.9, h: 1.9, shape: 'pin' },
+        // Subtle status LED strip (PWR / INT / VPN)
+        { k: 'led', x: 58, y: 22.5, w: 2.2, h: 2.2, col: 'green' },
+        { k: 'text', s: 'PWR', a: 'middle', x: 53.5, y: 17.5, w: 11, h: 2.2, col: mxInk, op: 0.8 },
+        { k: 'led', x: 74, y: 22.5, w: 2.2, h: 2.2, col: 'green' },
+        { k: 'text', s: 'INT', a: 'middle', x: 69.5, y: 17.5, w: 11, h: 2.2, col: mxInk, op: 0.8 },
+        { k: 'led', x: 90, y: 22.5, w: 2.2, h: 2.2, col: 'blue' },
+        { k: 'text', s: 'VPN', a: 'middle', x: 85.5, y: 17.5, w: 11, h: 2.2, col: mxInk, op: 0.8 },
+        { k: 'bar', x: 121, y: 7, w: 0.6, h: 29, col: '#adb6c0' },
+        // Port group markers matching exact MX84 front ports (USB, MGMT, WAN 1-2, LAN 3-10, SFP 11-12)
+        { k: 'text', s: 'USB', a: 'middle', x: 130, y: 21.5, w: 15, h: 2.5, col: mxInk, op: 0.88 },
+        { k: 'text', s: 'MGMT', a: 'middle', x: 156, y: 27.5, w: 20, h: 2.4, col: mxInk, op: 0.88 },
+        { k: 'frame', x: 158.2, y: 11.2, w: 16.1, h: 15.1, fill: 'none', stroke: '#6c7a88' },
+        { k: 'bar', x: 178.1, y: 6.7, w: 16.8, h: 0.75, col: '#78be20', r: 0.2 },
+        { k: 'text', s: 'WAN', a: 'middle', x: 177.5, y: 37.3, w: 18, h: 2.3, col: '#4a7a14', op: 0.95 },
+        { k: 'text', s: '1 / 2', a: 'middle', x: 177.5, y: 3.6, w: 18, h: 2.3, col: mxInk, op: 0.85 },
+        { k: 'bar', x: 203.1, y: 6.7, w: 91.2, h: 0.6, col: '#8d98a4', r: 0.2 },
+        { k: 'text', s: 'LAN', a: 'middle', x: 204, y: 1.4, w: 89.4, h: 2.1, col: mxInk, op: 0.78 },
+        { k: 'text', s: 'SFP', a: 'middle', x: 296.5, y: 37.3, w: 17, h: 2.3, col: mxInk, op: 0.88 },
+        { k: 'text', s: '11 / 12', a: 'middle', x: 296.5, y: 3.6, w: 17, h: 2.3, col: mxInk, op: 0.85 }
+      ].concat(mxFrames, mxPorts);
+      addPortNums(mxEls, mxPorts.filter(function (p) { return p.i >= 4 && p.i <= 11; }), {
+        topY: 37.3, botY: 3.8, h: 2.2, col: mxInk,
+        labelFn: function (p) { return String(p.i - 1); }
+      });
+      mx.finish = 'meraki';
+      mx.lab = { x: 322, y: 16.5, w: 110, h: 9.5 };
+      mx.els = mxEls;
+    }
+
+    // 5. Cisco Catalyst 2960S-24PS-L (cs-ws-c2960s-24ps-l)
+    if (F['cs-ws-c2960s-24ps-l']) {
+      var c24 = F['cs-ws-c2960s-24ps-l'];
+      var c24Ports = portsOf(c24), c24Frames = framesOf(c24);
+      var c24Els = [
+        // Signature Cisco Catalyst cyan top & left accent stripe
+        { k: 'bar', x: 2, y: 41.3, w: 441, h: 1.4, col: '#00bceb', r: 0.3 },
+        { k: 'bar', x: 2, y: 2.6, w: 1.5, h: 39, col: '#00bceb', r: 0.3 },
+        { k: 'bar', x: 2, y: 1.2, w: 441, h: 0.8, col: '#5a6674', r: 0.2 },
+        // Left Catalyst Mode button + 2x4 SYST/STAT/PoE LED matrix
+        { k: 'button', x: 5.5, y: 8, w: 5.5, h: 5.5, shape: 'round' },
+        { k: 'text', s: 'MODE', a: 'middle', x: 4, y: 4.0, w: 9, h: 2.1, col: '#b8c5d2', op: 0.85 },
+        { k: 'led', x: 5.2, y: 33.4, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 33.4, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 5.2, y: 28.8, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 28.8, w: 2.1, h: 2.1, col: 'green', off: 1 },
+        { k: 'led', x: 5.2, y: 24.2, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 24.2, w: 2.1, h: 2.1, col: 'amber', off: 1 },
+        { k: 'led', x: 5.2, y: 19.6, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 19.6, w: 2.1, h: 2.1, col: 'green' },
+        // Center Cisco Catalyst 2960-S branding bay (between port 24 at x=181 and SFP bay at x=351)
+        { k: 'frame', x: 188, y: 6.2, w: 156, h: 31.4, fill: { stops: ['#3c454f', '#2c333b'] }, stroke: '#586472' },
+        { k: 'logo', brand: 'cisco', x: 195, y: 19.5, w: 30, h: 13.2 },
+        { k: 'text', s: 'Catalyst 2960-S', a: 'start', x: 230, y: 25.0, w: 80, h: 4.1, col: '#f0f5fa', op: 0.96 },
+        { k: 'text', s: 'WS-C2960S-24PS-L · PoE+', a: 'start', x: 230, y: 19.4, w: 86, h: 2.6, col: '#00bceb', op: 0.92 },
+        { k: 'bar', x: 195, y: 17.6, w: 142, h: 0.6, col: '#4e5966' },
+        // PoE indicator bar over ports 1-24
+        { k: 'bar', x: 16.5, y: 38.6, w: 164.5, h: 0.85, col: '#f59e0b', r: 0.2 },
+        // Cisco signature sky-blue console border around RJ45 Console port (i: 30)
+        { k: 'frame', x: 385.2, y: 20.2, w: 15.6, h: 14.2, fill: 'none', stroke: '#00bceb' },
+        { k: 'text', s: 'USB', a: 'middle', x: 356, y: 35.4, w: 25, h: 2.2, col: '#b8c5d2', op: 0.88 },
+        { k: 'text', s: 'CON', a: 'middle', x: 386, y: 35.4, w: 14, h: 2.2, col: '#00bceb', op: 0.95 },
+        { k: 'text', s: 'MGMT', a: 'middle', x: 403, y: 35.4, w: 16, h: 2.2, col: '#b8c5d2', op: 0.88 },
+        { k: 'text', s: '1G SFP  1 - 4', a: 'middle', x: 351, y: 3.4, w: 65.5, h: 2.3, col: '#9dddf5', op: 0.9 },
+        // Right flank accent badge
+        { k: 'text', s: '2960-S', a: 'middle', x: 421, y: 22, w: 22, h: 2.8, col: '#cbd6e2', op: 0.85 },
+        { k: 'text', s: '24PS-L', a: 'middle', x: 421, y: 17, w: 22, h: 2.3, col: '#00bceb', op: 0.88 }
+      ].concat(c24Frames, c24Ports);
+      addPortNums(c24Els, c24Ports.filter(function (p) { return p.i < 24; }), { topY: 35.6, botY: 4.1, h: 2.2, col: '#c8d3de' });
+      c24.finish = 'slate';
+      c24.lab = { x: 196, y: 8.0, w: 140, h: 8.5 };
+      c24.els = c24Els;
+    }
+
+    // 6. Cisco Catalyst 2960S-48FPS-L (cs-ws-c2960s-48fps-l)
+    if (F['cs-ws-c2960s-48fps-l']) {
+      var c48 = F['cs-ws-c2960s-48fps-l'];
+      var c48Ports = portsOf(c48), c48Frames = framesOf(c48);
+      var c48Els = [
+        // Signature Cisco Catalyst cyan top & left accent stripe
+        { k: 'bar', x: 2, y: 41.6, w: 441, h: 1.3, col: '#00bceb', r: 0.3 },
+        { k: 'bar', x: 2, y: 2.6, w: 1.5, h: 39.2, col: '#00bceb', r: 0.3 },
+        { k: 'bar', x: 2, y: 1.1, w: 441, h: 0.8, col: '#5a6674', r: 0.2 },
+        // Top Catalyst branding header cleanly above all 56 front ports (y: 35.6..41.0)
+        { k: 'bar', x: 16.5, y: 35.6, w: 330, h: 5.3, col: '#2d343d', r: 0.3 },
+        { k: 'text', s: 'CISCO', a: 'start', x: 19, y: 36.7, w: 24, h: 3.4, col: '#ffffff', op: 0.96 },
+        { k: 'text', s: 'Catalyst 2960-S', a: 'start', x: 46, y: 36.8, w: 58, h: 3.2, col: '#dbe6f2', op: 0.94 },
+        { k: 'text', s: '48FPS-L · PoE+ 740W', a: 'start', x: 108, y: 37.0, w: 66, h: 2.6, col: '#00bceb', op: 0.92 },
+        { k: 'text', s: '25-36', a: 'middle', x: 182, y: 37.0, w: 81.8, h: 2.5, col: '#a9b8c7', op: 0.88 },
+        { k: 'text', s: '37-48', a: 'middle', x: 265, y: 37.0, w: 81.8, h: 2.5, col: '#a9b8c7', op: 0.88 },
+        // Left Catalyst Mode button + 2x4 LED matrix
+        { k: 'button', x: 5.5, y: 8, w: 5.5, h: 5.5, shape: 'round' },
+        { k: 'text', s: 'MODE', a: 'middle', x: 4, y: 4.0, w: 9, h: 2.1, col: '#b8c5d2', op: 0.85 },
+        { k: 'led', x: 5.2, y: 33.4, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 33.4, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 5.2, y: 28.8, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 28.8, w: 2.1, h: 2.1, col: 'green', off: 1 },
+        { k: 'led', x: 5.2, y: 24.2, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 24.2, w: 2.1, h: 2.1, col: 'amber', off: 1 },
+        { k: 'led', x: 5.2, y: 19.6, w: 2.1, h: 2.1, col: 'green' },
+        { k: 'led', x: 9.6, y: 19.6, w: 2.1, h: 2.1, col: 'green' },
+        // Bottom port-block index markers
+        { k: 'text', s: '1 - 12', a: 'middle', x: 16.5, y: 3.6, w: 81.4, h: 2.4, col: '#c2cdd8', op: 0.85 },
+        { k: 'text', s: '13 - 24', a: 'middle', x: 99.5, y: 3.6, w: 81.4, h: 2.4, col: '#c2cdd8', op: 0.85 },
+        { k: 'text', s: '25 - 36', a: 'middle', x: 182.5, y: 3.6, w: 81.4, h: 2.4, col: '#c2cdd8', op: 0.85 },
+        { k: 'text', s: '37 - 48', a: 'middle', x: 265.5, y: 3.6, w: 81.4, h: 2.4, col: '#c2cdd8', op: 0.85 },
+        // Cisco sky-blue console border around RJ45 Console port (i: 54)
+        { k: 'frame', x: 385.2, y: 20.2, w: 15.6, h: 14.2, fill: 'none', stroke: '#00bceb' },
+        { k: 'text', s: 'USB', a: 'middle', x: 356, y: 35.8, w: 25, h: 2.2, col: '#b8c5d2', op: 0.88 },
+        { k: 'text', s: 'CON', a: 'middle', x: 386, y: 35.8, w: 14, h: 2.2, col: '#00bceb', op: 0.95 },
+        { k: 'text', s: 'MGMT', a: 'middle', x: 403, y: 35.8, w: 16, h: 2.2, col: '#b8c5d2', op: 0.88 },
+        { k: 'text', s: '1G SFP  1 - 4', a: 'middle', x: 351, y: 3.4, w: 65.5, h: 2.3, col: '#9dddf5', op: 0.9 },
+        // Far-right dedicated Cisco 9-bar Golden Gate emblem plate (x: 420.5..443)
+        { k: 'frame', x: 420.5, y: 5.0, w: 22.5, h: 35.4, fill: { stops: ['#3c454f', '#2b323a'] }, stroke: '#586472' },
+        { k: 'logo', brand: 'cisco', x: 421.8, y: 25.0, w: 20.0, h: 11.4 },
+        { k: 'text', s: '2960-S', a: 'middle', x: 421, y: 17.5, w: 21.5, h: 2.9, col: '#eef4fa', op: 0.94 },
+        { k: 'text', s: '48FPS-L', a: 'middle', x: 421, y: 12.6, w: 21.5, h: 2.3, col: '#00bceb', op: 0.92 },
+        { k: 'text', s: 'PoE+', a: 'middle', x: 421, y: 7.8, w: 21.5, h: 2.3, col: '#f59e0b', op: 0.92 }
+      ].concat(c48Frames, c48Ports);
+      c48.finish = 'slate';
+      c48.els = c48Els;
+    }
+  })();
 })();
