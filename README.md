@@ -185,6 +185,11 @@ takes U1 upward on that side. **Take off the floor** in the Unit tab puts it bac
 
 ## Build type, photo and your own equipment
 
+- **Replace with another model…** on the Unit tab swaps a unit for any model in the library, e.g. your own
+  equipment for the catalogue model once it's been added. The unit keeps its label, status, place, leads, port
+  settings and power plugs: network ports map to network ports and SFP to SFP, in order. If the new model has fewer
+  ports it asks before removing the leads that don't fit; if it doesn't fit where the old one was, it goes to the
+  tray. Undo puts the old one back.
 - **New plan** and **Add rack** ask for the rack's name, height, 19-inch or 10-inch, cabinet width and depth first.
   You can change them later under the **Rack** tab.
 

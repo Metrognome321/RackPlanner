@@ -117,6 +117,7 @@ label.f[hidden]{display:none}
 .maybe .face{outline:2px dashed var(--may);outline-offset:-2px}
 .maybe .tag{background:var(--may);color:#1d1300}
 .dev.sel{z-index:3;touch-action:none}
+#swapdlg{width:min(560px,94vw)}#sw-q{width:100%;min-height:38px;margin-bottom:8px}.sw-list{display:flex;flex-direction:column;gap:4px;max-height:min(56vh,520px);overflow:auto}.sw-list .pal{cursor:pointer}.sw-list .pal small{display:block}
 .dev.peer .face{box-shadow:0 0 0 2px #fff,0 0 0 4px #facc15,0 0 18px 2px #facc1588}
 .dev.sel .face{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--sel)}
 /* non-rectangular hardware (cylindrical towers like UDR7/UDR, rounded polycarbonate desktop kit) */
@@ -1056,6 +1057,13 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <h2 id="ask-h">Put it on a shelf?</h2>
   <p id="ask-t" style="margin:0"></p>
   <div class="tools" style="justify-content:flex-end;margin-top:14px"><button id="ask-x">Cancel</button><button id="ask-ears">No, use rack ears</button><button id="ask-shelf" class="pri">Put it on a shelf</button></div>
+</dialog>
+<dialog id="swapdlg" aria-labelledby="sw-h">
+  <h2 id="sw-h">Replace with another model</h2>
+  <p class="note" id="sw-note" style="margin:0 0 10px"></p>
+  <input id="sw-q" type="search" placeholder="Search model, SKU, brand…" aria-label="Search the equipment library" autocomplete="off">
+  <div id="sw-list" class="sw-list" role="listbox" aria-label="Models"></div>
+  <div class="tools" style="justify-content:flex-end;margin-top:12px"><button id="sw-x">Cancel</button></div>
 </dialog>
 <dialog id="bpatch" aria-labelledby="bp-h">
   <h2 id="bp-h">Batch patch ports</h2>
@@ -3064,7 +3072,7 @@ function renderEditor(){
   :m.shelf?`<p class="note" style="margin:0">Drag it onto a shelf in the rack.</p><div class="tools t1"><button data-act="del" class="danger">Delete</button></div>`
   :`<div class="two"><label class="f">Rack<select id="ed-rack">${S.racks.map(r=>`<option value="${esc(r.id)}"${r.id===(d.rack||R().id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
   <label class="f">Place at U (bottom)<input id="ed-u" type="number" min="1" max="60.5" step="any" inputmode="decimal" value="${d.u==null?'':Number(d.u.toFixed(2))}"></label></div>
-  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (1/3 U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (1/3 U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger">Delete</button></div>`}`+pwBlock(d)+(isPP?panelView(d):'');
+  <div class="tools"><button data-act="place">Place</button><button data-act="up" aria-label="Move up 1U">Up 1U</button><button data-act="down" aria-label="Move down 1U">Down 1U</button><button data-act="tray">To tray</button><button data-act="hup" class="w2" aria-label="Move up one rack hole" title="Up one rack hole (1/3 U). Shift+Up arrow">Up a hole</button><button data-act="hdown" class="w2" aria-label="Move down one rack hole" title="Down one rack hole (1/3 U). Shift+Down arrow">Down a hole</button><button data-act="del" class="danger">Delete</button></div>`}`+`<div class="tools t1"><button data-act="swap" title="Swap this unit for another model: it keeps its label, place, leads and power">Replace with another model…</button></div>`+pwBlock(d)+(isPP?panelView(d):'');
 }
 // Unit tab: the unit's power inlet(s) and what each is plugged into; for a PDU or UPS, how full it is
 function pwBlock(d){const p=pwOf(d),ks=socketsOf(d);if(!p&&!ks.length)return '';const t=T[d.type];let h='<fieldset class="rkf pwf"><legend>Power</legend>';
@@ -3921,6 +3929,7 @@ $('#ed').addEventListener('click',e=>{
   else if(act==='hdown')moveBy(d,-1/3);
   else if(act==='tray'){const its=isShelf(d)?shelfItems(d.id):[];snap();toTray(d);render();if(its.length)toast('Moved to the tray.'+shelfNote(its))}
   else if(act==='del')delUnit(d);
+  else if(act==='swap')openSwap(d);
   else if(act==='place'){const raw=parseFloat($('#ed-u').value),u=Number.isFinite(raw)?snap6(raw):NaN,rid=$('#ed-rack').value,rk=rackOf(rid),m=rk&&pickMount(T[d.type],rk,d.fit);
     if(!m){toast(noFit(d.type,rk));return}
     if(Number.isFinite(u)&&canPlace(d,rid,u,fitOf(m))){snap();d.u=u;d.rack=rid;if(T[d.type].mounts||d.fit)d.fit=fitOf(m);setCur(rid);render()}
@@ -3930,6 +3939,43 @@ $('#ed').addEventListener('click',e=>{
 function clashMsg(type,tg){const r=rackOf(tg.rack);if(!r||tg.u==null)return 'That space is taken';const h=(pickMount(T[type],r)||{h:1}).h;
   const b=S.devices.find(d=>d.rack===r.id&&d.u!=null&&ovl(d.u,H(d),tg.u,h)&&faceOf(d)===(tg.face||'f'));
   return b?`That space on the ${(tg.face||'f')==='r'?'rear':'front'} rails is taken by ${b.label}`:'That space is taken'}
+// Replace a unit with another model, keeping its id, label, place, leads, port settings and power plugs.
+// Ports map by kind and order (k-th network port to k-th network port, k-th SFP to k-th SFP; patch panel rear jacks
+// keep their number), then onto any spare port; a lead only goes if the new model has no port left for it.
+function portKinds(d,type){const x={...d,type},n=nports(T[type]),o=[];for(let p=0;p<n;p++){const g=portGeo(x,p);o.push(g&&g.sfp?'s':'r')}return o}
+function swapMap(d,type){const a=portKinds(d,d.type),b=portKinds(d,type),pool={r:[],s:[]},taken=new Set(),m={};
+  b.forEach((k,i)=>pool[k].push(i));
+  const used=new Set(S.leads.flatMap(l=>[l.a,l.b]).filter(e=>e.d===d.id).map(e=>e.p).concat(Object.keys(d.ports||{}).map(Number)));
+  const need=a.map((k,i)=>[k,i]).filter(([,i])=>used.has(i));
+  for(const [k,i] of need){const j=pool[k].find(x=>!taken.has(x));if(j!=null){m[i]=j;taken.add(j)}}
+  for(const [,i] of need)if(m[i]==null){const j=b.findIndex((_,x)=>!taken.has(x));if(j>=0){m[i]=j;taken.add(j)}else m[i]=-1}
+  const rear=T[type].draw==='patch'?(T[type].ports||0):0;
+  return p=>p>=REARP?(p-REARP<rear?p:-1):(m[p]==null?-1:m[p])}
+function replaceUnit(d,type){const t=T[type];if(!t||type===d.type)return;
+  const map=swapMap(d,type),mine=S.leads.filter(l=>l.a.d===d.id||l.b.d===d.id);
+  const gone=l=>(l.a.d===d.id&&map(l.a.p)<0)||(l.b.d===d.id&&map(l.b.p)<0),lost=mine.filter(gone);
+  if(lost.length&&!confirm(`${t.name} has fewer ports: ${lost.length} lead${lost.length>1?'s':''} from ${d.label} can't be kept and will be removed. Replace anyway?`))return;
+  snap();const was=T[d.type].name;
+  S.leads=S.leads.filter(l=>!lost.includes(l));
+  for(const l of mine)if(!lost.includes(l)){const a=l.a.d===d.id?map(l.a.p):l.a.p,b=l.b.d===d.id?map(l.b.p):l.b.p;l.a={...l.a,p:a};l.b={...l.b,p:b}}
+  if(d.ports){const np={};for(const [k,v] of Object.entries(d.ports)){const j=map(Number(k));if(j>=0)np[j]=v}if(Object.keys(np).length)d.ports=np;else delete d.ports}
+  const oldFit=d.fit;d.type=type;delete d.psu;
+  let moved=false;const r=d.u!=null&&!d.on&&rackOf(d.rack);
+  if(r){const m=pickMount(t,r,oldFit);if(!m){toTray(d);moved=true}else{if(t.mounts||d.fit)d.fit=fitOf(m);if(!canPlace(d,r.id,d.u,fitOf(m))){toTray(d);moved=true}}}
+  syncShelves();prunePwr();render();
+  toast(`${d.label}: ${was} replaced with ${t.name}. ${mine.length-lost.length} lead${mine.length-lost.length===1?'':'s'} kept${lost.length?`, ${lost.length} removed`:''}.${moved?" It didn't fit there, so it went to the tray.":''} Undo puts it back.`)}
+function openSwap(d){const dl=$('#swapdlg'),q=$('#sw-q'),cur=T[d.type],ty=typeOf(cur);
+  const nl=S.leads.filter(l=>l.a.d===d.id||l.b.d===d.id).length;
+  $('#sw-note').textContent=`${d.label} (${cur.name}${nl?`, ${nl} lead${nl>1?'s':''}`:''}). Pick the model to put in its place: it keeps its label, place, leads and power.`;
+  const list=()=>{const w=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean),hay=t=>(t.name+' '+(t.sku||'')+' '+(t.fam||'')+' '+t.b+' '+(t.note||'')).toLowerCase();
+    const all=Object.entries(T).filter(([k,t])=>k!==d.type&&!t.old&&w.every(x=>hay(t).includes(x)))
+      .sort((a,b)=>(typeOf(b[1])===ty)-(typeOf(a[1])===ty)||(b[1].h===cur.h)-(a[1].h===cur.h)||natural(a[1].name,b[1].name)).slice(0,80);
+    $('#sw-list').innerHTML=all.length?all.map(([k,t])=>`<div class="pal${t.custom?' mine':''}" data-swap="${esc(k)}" tabindex="0" role="option"><span class="pn">${esc(t.name)}<small>${esc(specLine(t))}</small></span><span class="pal-act"><b>${t.mounts&&!t.mounts.length?'':t.h+'U'}</b></span></div>`).join(''):`<div class="lnone">Nothing matches "${esc(q.value)}".</div>`};
+  q.value='';list();q.oninput=list;
+  const pick=e=>{const el=e.target.closest('[data-swap]');if(!el)return;dl.close();replaceUnit(d,el.dataset.swap)};
+  $('#sw-list').onclick=pick;$('#sw-list').onkeydown=e=>{if(e.key==='Enter')pick(e)};
+  $('#sw-x').onclick=()=>dl.close();
+  dl.showModal();q.focus()}
 function delUnit(d){const its=isShelf(d)?shelfItems(d.id):[];snap();S.devices=S.devices.filter(x=>x!==d);S.sel=null;render();toast('Deleted.'+shelfNote(its)+' Undo brings it back.')}
 // why kit of this type can't go in rack r at all
 function noFit(type,r){const t=T[type];

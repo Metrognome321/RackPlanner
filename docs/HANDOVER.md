@@ -260,6 +260,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
   connectors and hard-wired glands are drawn in 3D. An unplugged UPS shows a loose supply lead; a battery pack is
   cabled to its UPS automatically.
 - **Excel 14-way C13 PDU (2.8.3):** `D13-14HIEC-EXL`, the 6-way C13 strip with 14 sockets (same housing and inlet; SKU assumed, not confirmed).
+- **Replace a unit (2.9.0):** the Unit tab's **Replace with another model…** swaps the unit's type in place (`openSwap`/`replaceUnit`/`swapMap` in index.html), keeping its id, label, position, leads (ports remapped by kind and order), port settings and power plugs; leads with no port left are removed only after a confirm.
 - **Lead focus (2.8.9):** selecting a unit with data ports shows only its leads (highlighted, glow and end dots in 3D) and outlines the units at their far ends in yellow, in 2D and 3D; `focusDev`/`focusOk`/`peersOf` in index.html, `l.hl`/`u.peer` in the 3D snapshot.
 - **Half cut leads (2.8.4):** a lead's `ends` in the 3D snapshot are the rails each end is fitted to (`E.f`), so Back half shows the leads of rear-rail patch panels that face into the rack.
 - **Lead CSV (2.6.8):** Export leads writes the lead schedule as CSV with each end as unit label + port name;
