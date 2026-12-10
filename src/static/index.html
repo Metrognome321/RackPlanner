@@ -1755,7 +1755,8 @@ function setCur(id){cur=id;try{localStorage.setItem(CUR,id)}catch(e){}}
 const dataOf=o=>({racks:o.racks,devices:[...o.devices,...(o.unk||[])],key:o.key,leads:[...o.leads,...(o.unkLeads||[])],kit:o.kit,build:o.build,photo:o.photo,topo:o.topo,notes:o.notes});
 const data=()=>dataOf(S);
 let leadMode=null,showLeads=true;
-const snap=()=>{hist.push(JSON.stringify(data()));if(hist.length>80)hist.shift()};
+const snap=()=>{hist.push(JSON.stringify(data()));if(hist.length>80)hist.shift();undoState()};
+function undoState(){const b=document.getElementById('b-undo');if(b)b.disabled=!hist.length}
 function rebuildPT(){PT=Object.fromEntries(S.key.map(k=>[k.id,{n:k.n,c:k.c,k:ink(k.c),poe:k.poe}]))}
 const byId=id=>S.devices.find(d=>d.id===id);
 // space taken: rack U for a rack unit; for kit on a shelf, the U above the shelf it reaches into
@@ -3154,7 +3155,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('circle[data-lh],pa
 document.addEventListener('click',e=>{
   if(Date.now()-dragJustEnded<250)return;
   if(selL&&!e.target.closest('svg.leads,#leads,#ip-leads,#lselbar'))leadPick(null);
-  if(S&&S.sel&&!pick&&!e.target.closest('.dev,.sdev,.ins,.lib,.v3,#pick,#cmdk,dialog,button,a,input,select,textarea,label,[data-p],[data-pwin],[data-pwsock],[data-sid],[data-locate],[data-lrow],[data-lsel],#lselbar,#leadbar,#pwrbar,.planmenu,.rackhead,svg.leads path.lhit,svg.leads circle'))select(null);
+  if(S&&S.sel&&!pick&&!e.target.closest('.dev,.sdev,.insp,.lib,.v3,#pick,#cmdk,dialog,button,a,input,select,textarea,label,summary,[data-p],[data-pwin],[data-pwsock],[data-sid],[data-locate],[data-lrow],[data-lsel],#lselbar,#leadbar,#pwrbar,.planmenu,.rackhead,svg.leads path.lhit,svg.leads circle'))select(null);
 });
 // Lead focus: with a unit that has data ports selected, only its own leads show (highlighted) and the units at their far ends are marked.
 function focusDev(){const d=S&&S.sel&&byId(S.sel);return d&&d.u!=null&&T[d.type]&&nports(T[d.type])>0?d.id:null}
@@ -3317,6 +3318,7 @@ function createLead(a,b,via,media,plug){
   return l;
 }
 function setLeadMode(m){
+  if(m&&powerMode)setPowerMode(null);// one mode at a time, as setPowerMode already does for lead mode
   if(m&&(vmode==='s'||vmode==='3')){vmode='f';stop3d();try{localStorage.setItem(VK,vmode)}catch(e){}}
   leadMode=m;document.body.classList.toggle('leadmode',!!m);$('#leadbar').hidden=!m;
   if(m){
@@ -3656,7 +3658,7 @@ function renderCounts(){
   const swp=sws.reduce((a,d)=>a+copper(d),0),pn=sws.reduce((a,d)=>a+(T[d.type].poeN||0),0),pw=sws.reduce((a,d)=>a+(T[d.type].poe||0),0);
   $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${pn} PoE ports${pw?`, ${pw} W`:''}</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,swp-total)} <small>on ${sws.length} switch${sws.length===1?'':'es'}</small></dd></div>`+'';
 }
-function paint(){syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderEther();renderPower();renderPals();renderBuild();renderTopo();if(typeof renderAudit==='function'&&!$('#v-audit').hidden)renderAudit()}
+function paint(){undoState();syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderEther();renderPower();renderPals();renderBuild();renderTopo();if(typeof renderAudit==='function'&&!$('#v-audit').hidden)renderAudit()}
 // A brush entry point only holds data (what it feeds, its label) while a cable comes in there
 function tidyBrush(){for(const d of S.devices){if(!isBrush(T[d.type])||!d.ports)continue;for(const k of Object.keys(d.ports))if(!leadAt(d.id,+k))delete d.ports[k]}}
 function render(){tidyBrush();paint();save()}
@@ -4007,7 +4009,9 @@ $('#ether-list').addEventListener('input',e=>{
 });
 if(window.ResizeObserver)new ResizeObserver(()=>drawLeads()).observe($('#racks'));else addEventListener('resize',drawLeads);
 // Fit follows the space available: re-fit when the rack area changes size (window, library width, inspector)
-if(window.ResizeObserver)new ResizeObserver(()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()}).observe($('.plan'));else addEventListener('resize',()=>{if(zoom==='fit'&&vmode!=='3'&&applyZoom())renderRack()});
+// 100% is also capped to the rack area's width (applyZoom), so it re-fits too; one re-fit per frame while dragging a pane edge
+let refitQ=0;const refit=()=>{if(refitQ)return;refitQ=requestAnimationFrame(()=>{refitQ=0;if((zoom==='fit'||(zoom===1&&!showAll))&&vmode!=='3'&&applyZoom())renderRack()})};
+if(window.ResizeObserver)new ResizeObserver(refit).observe($('.plan'));else addEventListener('resize',refit);
 $('#racks').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(b)select(b.dataset.sid)});
 $('#vmode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===vmode)return;vmode=b.dataset.v;try{localStorage.setItem(VK,vmode)}catch(err){}
   if(vmode!=='3')stop3d();renderRack()});
@@ -4377,7 +4381,10 @@ window.addEventListener('pointermove',e=>{
   const tr=$('#tray').getBoundingClientRect();
   drag.overTray=!drag.target&&e.clientX>=tr.left&&e.clientX<=tr.right&&e.clientY>=tr.top&&e.clientY<=tr.bottom;
   $('#tray').classList.toggle('over',drag.overTray);
-  if(e.clientY<50)scrollBy(0,-14);else if(e.clientY>innerHeight-50)scrollBy(0,14);
+  // autoscroll: on wide screens the rack area (.plan) scrolls, not the page; stacked below 1000px the page scrolls
+  const pl=$('.plan'),pr=pl.getBoundingClientRect();
+  if(matchMedia('(min-width:1000px)').matches){if(e.clientX>=pr.left&&e.clientX<=pr.right){if(e.clientY<pr.top+50)pl.scrollBy(0,-14);else if(e.clientY>pr.bottom-50)pl.scrollBy(0,14)}}
+  else if(e.clientY<50)scrollBy(0,-14);else if(e.clientY>innerHeight-50)scrollBy(0,14);
 },{passive:false});
 function endDrag(e,cancel){
   const d=drag;drag=null;if(!d)return;
@@ -4690,7 +4697,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&leadMode){setLeadMode(null);return}
   if(e.key==='Escape'&&pick){closePicker();return}
   if(e.key==='Escape'&&selL){leadPick(null);return}
-  if(e.target.closest('input,select,textarea,#pick'))return;
+  if(e.target.closest('input,select,textarea,#pick,#plans,dialog')||document.querySelector('dialog[open]'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
   if((e.ctrlKey||e.metaKey)&&vmode!=='3'&&!$('#v-rack').hidden&&(e.key==='='||e.key==='+'||e.key==='-'||e.key==='0')){
     e.preventDefault();const z=curZ||1;
