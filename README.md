@@ -283,7 +283,8 @@ Each rack has its own **Cabinet cable management** settings under the **Rack** t
   otherwise out to a side and along it. That includes short leads between units close together, such as a
   firewall to the switch below it: they don't drop straight down past the other kit. The exception is a very short
   run to or from a patch panel (within 2U, e.g. a panel and the switch right below it), which keeps its neat direct
-  loop. Leads between the front and the back go through a brush panel if there is
+  loop. A lead through a side leaves its port, runs across to the side rings at the level it left at, goes along
+  the side only as far as the other port, and comes straight back in, clear of the units' ears. Leads between the front and the back go through a brush panel if there is
   one, or along a side.
 - A lead from a top-row port leaves over the top of its unit, and one from a bottom-row port under it, so leads
   never run across the other ports (with cable management on or off).

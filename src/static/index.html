@@ -2223,7 +2223,8 @@ function extEndPt(e,other,via,anc){
 }
 // Snap points a lead can be routed through: side rings/fingers/tray (front) and rear bars, when the rack's cable
 // management is on; and the fingers of any cable manager, and brush panels (to pass from front to back).
-const SIDEX=r=>({L:-24,R:RW(r)+24}),STUB=14;
+// the side cable channels: clear of the units' ears, part way into the cabinet's side space
+const SIDEX=r=>{const ear=((r.std===10?254:483)-RW(r))/2,room=Math.max(0,((r.mm||0)-(r.std===10?254:483))/2),o=Math.round(ear+Math.max(8,Math.min(40,room*.5)));return {L:-o,R:RW(r)+o}},STUB=14;
 function anchors(r){
   const out=[],use=useOf(r),cm=cmOf(r),sx=SIDEX(r);
   if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;
@@ -2377,7 +2378,9 @@ function leadRoute(l){
       }else{
         const ea={x:A.x,y:ya,z:A.zc},eb={x:B.x,y:yb,z:B.zc};
         // Stagger side-channel X slightly per lead so vertical bundles run cleanly side-by-side
-        const viaAdj=viaObjs.map(v=>v.kind==='side'?{...v,x:v.x+(v.side==='L'?-1:1)*laneOff}:v.kind==='mgr'?{...v,y:v.y+laneOff*0.6}:v);
+        let viaAdj=viaObjs.map(v=>v.kind==='side'?{...v,x:v.x+(v.side==='L'?-1:1)*laneOff}:v.kind==='mgr'?{...v,y:v.y+laneOff*0.6}:v);
+        // along a side: straight from the lane it left its port on to the lane it enters the other port on (no overshoot)
+        if(viaAdj.length&&viaAdj.every(v=>v.kind==='side')){const f0=viaAdj[0],f1=viaAdj[viaAdj.length-1];viaAdj=f0===f1&&f0.f===f1.f?[{...f0,y:ya},{...f0,y:yb}]:[{...f0,y:ya},{...f1,y:yb}]}
         const seq=[A,sa,ea,...viaAdj,eb,sb,B];
         for(let i=1;i<seq.length;i++){
           const seg=legs(seq[i-1],seq[i]);
