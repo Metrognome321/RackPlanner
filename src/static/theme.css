@@ -85,6 +85,7 @@
   --h-touch: 44px;
 
   /* chrome type scale (never applied to .dev, .rail span, .tag, .lab, faces or #print) */
+  --fs-2xs: 10px;     /* count badges only */
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 13px;
@@ -108,9 +109,28 @@
   --z-menu: 80;       /* .plans */
   --z-hovercard: 85;  /* #libpop */
   --z-dialog: 90;     /* dialogs use the top layer; kept for reference */
+  --z-v3-hint: 12;    /* 3D overlays, inside .v3 */
+  --z-v3-fab: 14;
+  --z-v3-legend: 15;
+  --z-key: 20;        /* status legend over the canvas (under .vtop at --z-sticky) */
+
+  /* workspace frame: the one-screen layout (>=1000px) fixes these heights, so 3D can fill the canvas
+     and the floating bars can clear the header and status bar */
+  --hdr-h: 55px;      /* header incl. its 1px bottom border */
+  --status-h: 30px;   /* status bar incl. its 1px top border */
+  --vtop-h: 54px;     /* canvas toolbar, one row */
+  --vtop-gap: 18px;   /* space under the toolbar; applyZoom's Fit adds the same 18 */
+  --plan-pb: 36px;    /* canvas bottom padding (32px from 1000 to 1320px) */
+  --plan-px: 24px;    /* canvas side gutter (16px from 1000 to 1320px) */
+  --key-h: 24px;      /* status legend chip, centred in the bottom padding strip */
+  --lselbar-h: 44px;  /* the lead-selection bar, so the toast can sit above it */
+  --rail-w: var(--h-touch);  /* a collapsed library or inspector */
+  --blur-overlay: 10px;      /* backdrop blur of the sticky toolbar and the legend chip */
+  --v3-inset: var(--sp-3);
 
   --dur-1: 120ms;
   --dur-2: 160ms;
+  --dur-3: 320ms;     /* slow fades (3D hint) */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   --ring-w: 2px;
@@ -123,6 +143,8 @@
 
   /* ---- 4. Component tokens ---- */
   --overlay-bg: color-mix(in srgb, var(--surface-1) 88%, transparent);  /* sticky bars, 3D overlays */
+  --edge-fade: rgba(0, 0, 0, 0.5);   /* shadow at the edge of a row that scrolls sideways */
+  --v3-dock-pad: 6px var(--sp-3);
   --scrim: rgba(3, 6, 10, 0.66);
   --hairline: color-mix(in srgb, var(--ink) 7%, transparent);
   --zebra: color-mix(in srgb, var(--ink) 3%, transparent);
@@ -206,6 +228,7 @@
   --e-sticky: 0 6px 16px -12px rgba(15, 23, 42, 0.18);
 
   --overlay-bg: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  --edge-fade: rgba(15, 23, 42, 0.16);
   --scrim: rgba(15, 23, 42, 0.36);
   --hairline: color-mix(in srgb, var(--ink) 8%, transparent);
   --zebra: color-mix(in srgb, var(--ink) 3%, transparent);
@@ -291,8 +314,9 @@ nav.tabs {
   gap: 4px;
 }
 nav.tabs a {
+  --tab-px: 14px;     /* the active underline is inset by the same amount */
   min-height: 54px;
-  padding: 0 14px;
+  padding: 0 var(--tab-px);
   font: 500 var(--fs-md)/1 var(--font-ui);
   letter-spacing: 0;
   text-transform: none;
@@ -313,8 +337,8 @@ nav.tabs a[aria-current="page"] {
 nav.tabs a[aria-current="page"]::after {
   content: "";
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: var(--tab-px);
+  right: var(--tab-px);
   bottom: 0;
   height: 2px;
   background: var(--acc);
@@ -422,6 +446,15 @@ button.cmdbtn {
   background: var(--bg);
   border: 1px solid var(--line);
   padding: 0 10px;
+}
+button.cmdbtn::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--i-search) center/contain no-repeat;
+  mask: var(--i-search) center/contain no-repeat;
 }
 button.cmdbtn:hover {
   color: var(--ink);
@@ -536,7 +569,8 @@ button.icon-only svg {
   border-top: 1px solid var(--line);
   padding: 14px 16px 16px;
 }
-.pane .card > h2:first-child {
+.pane .card > h2:first-child,
+.pane .card > .phead:first-child {
   background: transparent;
   border-bottom: 1px solid var(--line);
   height: 40px;
@@ -820,15 +854,29 @@ textarea:hover:not(:focus) {
   border-bottom: 1px solid var(--line);
   box-shadow: var(--e-sticky);
 }
-.plan .key {
-  font: 500 var(--fs-sm) var(--font-ui);
+/* status legend: a small overlay pinned to the canvas's bottom-left (wide), a row under the canvas (narrow) */
+#v-rack > .key {
+  font: 500 var(--fs-xs)/1.2 var(--font-ui);
   gap: 4px 12px;
+  color: var(--mute);
+  pointer-events: none;
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--surface-1);
+  border-top: 1px solid var(--line);
 }
-.plan .key span {
+#v-rack > .key span {
   border: 0;
   padding: 0;
   background: transparent;
   color: var(--mute);
+  white-space: nowrap;
+}
+#v-rack > .key span::before {
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 2px;
+  vertical-align: 0;
 }
 .vbar {
   border-radius: var(--radius-sm);
@@ -963,7 +1011,7 @@ body.pwrmode .psocks i {
 .pwrbar {
   position: fixed;
   left: 50%;
-  top: 64px;
+  top: calc(var(--hdr-h) + var(--sp-2));
   transform: translateX(-50%);
   z-index: var(--z-bar-2);
   display: flex;
@@ -1024,8 +1072,8 @@ body.pwrmode .psocks i {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: var(--sp-2);
+  padding: var(--v3-dock-pad);
   background: var(--surface-1);
   border-top: 1px solid var(--line);
   color: var(--ink);
@@ -1085,9 +1133,10 @@ body.pwrmode .psocks i {
 }
 .v3-hint {
   position: absolute;
-  right: 12px;
-  bottom: 10px;
-  z-index: 12;
+  right: var(--v3-inset);
+  bottom: var(--v3-inset);
+  z-index: var(--z-v3-hint);
+  transition: opacity var(--dur-3) var(--ease);
   pointer-events: none;
   padding: 4px 9px;
   border-radius: var(--r);
@@ -1098,9 +1147,9 @@ body.pwrmode .psocks i {
 }
 .v3-fab {
   position: absolute;
-  left: 12px;
-  bottom: 10px;
-  z-index: 14;
+  left: var(--v3-inset);
+  bottom: var(--v3-inset);
+  z-index: var(--z-v3-fab);
   min-height: var(--h-sm);
   padding: 0 10px;
   border-radius: var(--r);
@@ -1114,9 +1163,9 @@ body.pwrmode .psocks i {
 .v3-fab:hover:not(:disabled) { color: var(--ink); border-color: var(--line-strong); background: var(--overlay-bg); }
 .v3-legend {
   position: absolute;
-  top: 10px;
-  left: 12px;
-  z-index: 15;
+  top: var(--v3-inset);
+  left: var(--v3-inset);
+  z-index: var(--z-v3-legend);
   pointer-events: none;
   padding: 6px 10px;
   border-radius: var(--r);
@@ -1646,13 +1695,16 @@ footer.status dd small {
   color: var(--mute);
   font-family: var(--font-ui);
   font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
 }
+footer.status dl div { cursor: default; }
 footer.status .ver {
   font: var(--fs-xs) var(--font-mono);
 }
 
-/* Toast Notification (inverted surface, follows the theme) */
+/* Toast Notification (inverted surface, follows the theme): above the status bar, and above the lead bar when that shows */
 .toast {
+  bottom: calc(var(--status-h) + var(--sp-3));
   border-radius: var(--r-lg);
   background: var(--ink);
   color: var(--surface-0);
@@ -1878,7 +1930,7 @@ svg.leads circle.anc.hot {
 .lselbar {
   position: fixed;
   left: 50%;
-  bottom: 48px;
+  bottom: calc(var(--status-h) + var(--sp-3));
   transform: translateX(-50%);
   z-index: var(--z-selbar);
   display: flex;
@@ -2011,7 +2063,7 @@ svg.leads circle.anc.hot {
   outline-offset: var(--ring-offset);
 }
 /* inside containers that clip (overflow hidden/auto) the ring sits inside the control */
-:is(.vbar, .lsize, .lchips, .itabs, .insp .ed > .tools, nav.tabs, .plist2, .sw-list, .scroll) :focus-visible,
+:is(.vbar, .lsize, .lchips, .itabs, .insp .ed > .tools, nav.tabs, .plist2, .sw-list, .scroll, footer.status) :focus-visible,
 nav.tabs a:focus-visible {
   outline-offset: calc(-1 * var(--ring-w));
 }
@@ -2026,17 +2078,340 @@ nav.tabs a:focus-visible {
 /* a selected unit already shows the selection ring */
 .dev.sel:focus-visible { outline: none; }
 
+/* ==========================================================================
+   Workspace layout (v2.10 phase 2): canvas toolbar, Layers popover, legend
+   overlay, collapsible panes, inspector tab icons. Breakpoint rules are in
+   "Responsive layout" below. Pane collapse is instant: no transition on the
+   grid columns (each frame would re-fit and rebuild the rack).
+   ========================================================================== */
+
+/* the hidden attribute wins over the display these toolbars give their buttons */
+:is(.tbar, .vtop) [hidden] { display: none !important; }
+button.icon-only.ic { display: inline-grid; place-items: center; gap: 0; }
+
+/* ---- Canvas toolbar: Layers button + native popover (top layer, so .vtop's backdrop-filter can't trap it) ---- */
+/* a quiet (ghost) control: the view switcher stays the one loud group in the row.
+   .vtop button.vlayers outranks index.html's button.ic (gap, display) */
+.vtop button.vlayers {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--h) + 2px);
+  padding: 0 10px;
+  border-radius: var(--r);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mute);
+  font: 500 var(--fs-md)/1 var(--font-ui);
+}
+.vtop button.vlayers:hover:not(:disabled) { color: var(--ink); background: var(--surface-hover); border-color: transparent; }
+.vtop button.vlayers[aria-expanded="true"],
+.vtop button.vlayers[aria-expanded="true"]:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+}
+/* the zoom group is secondary too: no fill */
+#vbar { background: transparent; }
+.vl-n {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--acc-soft);
+  color: var(--acc);
+  font: 600 var(--fs-xs)/18px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.layers:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: var(--sp-1);
+  background: var(--surface-1);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e2);
+}
+.layers:popover-open .vtog:not([hidden]) {
+  display: flex;
+  width: 100%;
+  gap: var(--sp-2);
+  min-height: var(--h);
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.layers:popover-open .vtog:hover,
+.layers:popover-open .vtog:has(input:checked):hover { background: var(--surface-hover); color: var(--ink); }
+.layers:popover-open .vtog:has(input:checked) { color: var(--ink); background: transparent; border: 0; }
+/* no popover support: the toggles sit in the toolbar as before (the JS hides the Layers button) */
+@supports not selector(:popover-open) { .layers { display: contents; } }
+
+/* ---- Pane toggles and the library search shortcut (shown from 1000px) ---- */
+/* the library header: the heading holds only its text, the buttons sit beside it */
+.phead > h2 { margin: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.pane-tog { display: none; }
+.pane-tog::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--i-collapse) center/contain no-repeat;
+  mask: var(--i-collapse) center/contain no-repeat;
+}
+#insp-tog::before { transform: scaleX(-1); }
+.lib-find::before { -webkit-mask-image: var(--i-search); mask-image: var(--i-search); }
+
+/* ---- Inspector header: the toggle sits outside role=tablist; tabs get icons ---- */
+.ihead {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  background: var(--surface-0);
+  border-bottom: 1px solid var(--line);
+}
+.ihead > .itabs { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.ihead > .pane-tog { align-self: center; margin-left: var(--sp-1); }
+.itabs button { gap: 5px; }
+.itabs button::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--ti) center/contain no-repeat;
+  mask: var(--ti) center/contain no-repeat;
+}
+#it-unit { --ti: var(--i-unit); }
+#it-ports { --ti: var(--i-ports); }
+#it-leads { --ti: var(--i-lead); }
+#it-ether { --ti: var(--i-ether); }
+#it-power { --ti: var(--i-power); }
+#it-rack { --ti: var(--i-rack); }
+/* too narrow for icon + label (the JS measures): label only, then icon only with the badge on the icon */
+.itabs.tabs-lbl button::before { display: none; }
+.itabs.tabs-ico button { flex: 1 1 0; gap: 0; padding: 0 2px; font-size: 0; position: relative; }
+.itabs.tabs-ico i {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 3px);
+  min-width: 14px;
+  padding: 0 4px;
+  font-size: var(--fs-2xs);
+  line-height: 14px;
+  text-align: center;
+}
+
+/* ---- 3D hint fades after the first orbit (index.html remembers it) ---- */
+.v3-hint.gone { opacity: 0; }
+
+/* ---- Floating bars clear the header and the status bar ---- */
+body:has(#lselbar:not([hidden])) .toast { bottom: calc(var(--status-h) + var(--sp-3) + var(--lselbar-h) + var(--sp-2)); }
+
 /* ---- Responsive layout: theme values per breakpoint, so index.html's
         <1000px and <600px rules (padding, full-bleed .vtop, 70vh 3D) still win there.
         .vtop margin-bottom stays 18px to match Fit's "+18". ---- */
 @media (min-width: 1000px) {
-  .plan { padding: 0 24px 36px; }
-  .vtop { margin: 0 -24px 18px; padding: 10px 24px; }
-  .racks .v3 { height: max(500px, calc(100vh - 184px)); }
+  /* fixed frame heights (tokens), so the 3D view can fill the canvas exactly */
+  header.top { height: var(--hdr-h); }
+  .brandbox, nav.tabs a { min-height: calc(var(--hdr-h) - 1px); }
+  /* header groups: brand/plan | view tabs | actions | sync. When space runs short the plan name
+     ellipsises and the sync text clips (its title keeps the full text); tabs and actions keep their size */
+  header.top > :is(nav.tabs, .tbar) { flex-shrink: 0; }
+  .brandbox h1 { flex-shrink: 0; white-space: nowrap; }
+  .sync {
+    display: block;
+    flex-shrink: 100;
+    min-width: calc(2 * var(--sp-3) + 8px);
+    line-height: calc(var(--hdr-h) - 1px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sync::before { display: inline-block; margin-right: 7px; vertical-align: 1px; }
+  /* status bar: scrolls sideways with an edge fade instead of clipping the last figures */
+  footer.status {
+    height: var(--status-h);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    background:
+      linear-gradient(90deg, var(--surface-1) 30%, transparent) left center / 40px 100% no-repeat local,
+      linear-gradient(270deg, var(--surface-1) 30%, transparent) right center / 40px 100% no-repeat local,
+      linear-gradient(90deg, var(--edge-fade), transparent) left center / 16px 100% no-repeat scroll,
+      linear-gradient(270deg, var(--edge-fade), transparent) right center / 16px 100% no-repeat scroll,
+      var(--surface-1);
+  }
+  footer.status::-webkit-scrollbar { display: none; }
+  footer.status > :is(dl, .ver) { flex-shrink: 0; }
+  footer.status dl div { padding-top: 0; padding-bottom: 0; flex-shrink: 0; }
+
+  .plan { padding: 0 var(--plan-px) var(--plan-pb); }
+  /* canvas toolbar: view | Layers | 3D groups | zoom on the right. One 54px row when it fits; a narrow canvas
+     wraps it (Fit reads the real height). In 3D only the view switcher shows, so the row is fixed there and
+     the 3D height formula below holds. */
+  .vtop {
+    container: vtop / inline-size;
+    min-height: var(--vtop-h);
+    height: auto;
+    margin: 0 calc(-1 * var(--plan-px)) var(--vtop-gap);
+    padding: 10px var(--plan-px);
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--sp-2);
+    overflow: visible;
+    background: var(--overlay-bg);
+  }
+  .plan:has(.v3) .vtop { height: var(--vtop-h); padding-block: 0; }
+  .vtop > * { flex: none; }
+  #vmode { margin-right: var(--sp-2); }
+  .vtop > :is(#v3cam, #v3cut) { flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
+  #vbar { margin-left: auto; }
+  /* 3D fills the canvas: 100vh less header, status bar, toolbar, its gap and the canvas bottom padding */
+  .racks .v3 { height: max(360px, calc(100vh - var(--hdr-h) - var(--status-h) - var(--vtop-h) - var(--vtop-gap) - var(--plan-pb))); }
+  .racks.all:has(> .v3) { padding: 0; }
+
+  /* explicit cells, so nothing can shift when a pane collapses; the legend overlays the canvas cell */
+  #v-rack > .lib { grid-column: 1; grid-row: 1; }
+  #v-rack > .plan { grid-column: 2; grid-row: 1; }
+  #v-rack > .insp { grid-column: 3; grid-row: 1; }
+  #v-rack > .key {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    justify-self: start;
+    position: relative;
+    z-index: var(--z-key);
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: var(--key-h);
+    max-width: calc(100% - 2 * var(--plan-px));
+    overflow: visible;
+    margin: 0 0 calc((var(--plan-pb) - var(--key-h)) / 2) var(--plan-px);
+    padding: 4px var(--sp-3);
+    background: var(--overlay-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--e1);
+    -webkit-backdrop-filter: blur(var(--blur-overlay));
+    backdrop-filter: blur(var(--blur-overlay));
+  }
+
+  /* collapsible panes: a 44px rail each (#v-rack.lib-off / .insp-off, set by index.html) */
+  #v-rack.lib-off:not([hidden]) { grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--inspw); }
+  #v-rack.insp-off:not([hidden]) { grid-template-columns: var(--libw, var(--libw-d)) minmax(0, 1fr) var(--rail-w); }
+  #v-rack.lib-off.insp-off:not([hidden]) { grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--rail-w); }
+  .pane-tog {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--h-sm);
+    min-height: var(--h-sm);
+    padding: 0;
+    border: 0;
+    border-radius: var(--r);
+    background: transparent;
+    color: var(--mute);
+  }
+  .pane-tog:hover:not(:disabled) { color: var(--ink); background: var(--surface-hover); border-color: transparent; }
+  .lib-find { display: none; }
+
+  /* library rail: show button, search button, and the tray as a tall drop zone with its count */
+  #v-rack.lib-off > .libgrip { display: none; }
+  #v-rack.lib-off > .lib { display: flex; flex-direction: column; overflow: hidden; }
+  #v-rack.lib-off > .lib > .card { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; }
+  #v-rack.lib-off > .lib > .card:first-child > :not(.phead) { display: none; }
+  #v-rack.lib-off > .lib > .card:first-child > .phead { flex-direction: column; justify-content: flex-start; gap: var(--sp-1); height: auto; margin: 0; padding: 0; border: 0; }
+  #v-rack.lib-off .lib .phead > h2 { display: none; }
+  #v-rack.lib-off #lib-tog::before { transform: scaleX(-1); }
+  #v-rack.lib-off .lib-find { display: inline-grid; }
+  #v-rack.lib-off > .lib > .card:last-child { flex: 1 1 auto; min-height: 0; padding-bottom: var(--sp-3); }
+  #v-rack.lib-off > .lib > .card:last-child > :not(h2, #tray) { display: none; }
+  #v-rack.lib-off #tray-h {
+    display: block;
+    writing-mode: vertical-rl;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: 600 var(--fs-xs)/1 var(--font-ui);
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  #v-rack.lib-off #tray-h small { font-size: var(--fs-xs); }
+  #v-rack.lib-off #tray {
+    flex: 1 1 auto;
+    width: calc(var(--rail-w) - var(--sp-3));
+    min-height: 96px;
+    padding: 0;
+    place-items: center;
+    align-content: center;
+  }
+  #v-rack.lib-off #tray > * { display: none; }
+  #v-rack.lib-off #tray::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: var(--mute);
+    -webkit-mask: var(--i-tray) center/contain no-repeat;
+    mask: var(--i-tray) center/contain no-repeat;
+  }
+  #v-rack.lib-off #tray.over::before { background: var(--new); }
+
+  /* inspector rail: show button, then the tabs stacked as icons (titles name them) with their badges */
+  #v-rack.insp-off > .insp { overflow: hidden; }
+  #v-rack.insp-off .ipanes { display: none; }
+  #v-rack.insp-off .ihead { flex-direction: column; align-items: stretch; gap: var(--sp-1); padding: var(--sp-2) 0; border-bottom: 0; background: transparent; }
+  .ihead > .pane-tog { margin: 0 var(--sp-1); }
+  .ihead > .itabs { border-left: 1px solid var(--line); }
+  #v-rack.insp-off .ihead > .pane-tog { align-self: center; margin: 0; }
+  #v-rack.insp-off .ihead > .itabs { border-left: 0; border-top: 1px solid var(--line); padding-top: var(--sp-1); }
+  #v-rack.insp-off #insp-tog::before { transform: none; }
+  #v-rack.insp-off .itabs { flex-direction: column; overflow: visible; padding: 0; background: transparent; }
+  #v-rack.insp-off .itabs button { flex: none; min-height: var(--h-lg); padding: 0; gap: 0; font-size: 0; border-bottom: 0; position: relative; }
+  #v-rack.insp-off .itabs button::before { display: block; }
+  #v-rack.insp-off .itabs button:hover:not(:disabled) { background: var(--surface-hover); }
+  #v-rack.insp-off .itabs button[aria-selected="true"],
+  #v-rack.insp-off .itabs button[aria-selected="true"]:hover:not(:disabled) { box-shadow: inset 2px 0 0 var(--acc); background: var(--acc-faint); }
+  #v-rack.insp-off .itabs i {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 3px);
+    min-width: 14px;
+    padding: 0 4px;
+    font-size: var(--fs-2xs);
+    line-height: 14px;
+    text-align: center;
+  }
+}
+/* a narrow canvas: the Layers label goes (its name stays for screen readers) and the segments tighten */
+@container vtop (max-width: 580px) {
+  .vtop button.vlayers { padding: 0 8px; }
+  .vlayers .vl-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vtop .vbar button { padding: 0 7px; }
 }
 @media (min-width: 1000px) and (max-width: 1320px) {
-  .plan { padding: 0 16px 32px; }
-  .vtop { margin: 0 -16px 18px; padding: 10px 16px; }
+  :root { --plan-pb: 32px; --plan-px: 16px; }
+  /* header: the brand name, Search label and secondary button labels go; sync stays as dot + short label */
+  .brandbox h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  nav.tabs a { --tab-px: 10px; }
+  .tbar button.ic:not(.pri, .icon-only) { width: var(--h-lg); padding: 0; gap: 0; font-size: 0; justify-content: center; }
+  button.cmdbtn { position: relative; }
+  button.cmdbtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sync { display: flex; align-items: center; gap: 0; font-size: 0; padding: 0 var(--sp-3); }
+  .sync::before { margin-right: 0; vertical-align: 0; }
+  .sync::after { content: attr(data-short); content: attr(data-short) / ""; margin-left: 7px; font: 500 var(--fs-sm)/1 var(--font-mono); color: var(--mute); }
 }
 @media (max-width: 999px) {
   .brandbox { border-right: 0; }
@@ -2044,7 +2419,7 @@ nav.tabs a:focus-visible {
 }
 @media (max-width: 600px) {
   .brandbox { padding: 0 12px; }
-  nav.tabs a { padding: 0 12px; }
+  nav.tabs a { --tab-px: 12px; }
   .tbar { padding: 8px 10px; }
   .tbar button { padding: 0 10px; }
 }

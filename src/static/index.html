@@ -171,7 +171,6 @@ label.f[hidden]{display:none}
 .eth-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .eth-foot button{min-height:30px;padding:0 10px;font-size:12px}
 #it-ether:not([hidden]){position:relative}
-#it-ether::before{content:'';display:inline-block;flex:none;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:0;vertical-align:middle}
 #swapdrop{max-width:440px}
 #swapdrop .sd-acts{display:grid;gap:8px;margin-top:14px}
 #swapdrop .sd-acts button{justify-content:center;text-align:center}
@@ -418,6 +417,14 @@ ul.pts li{margin-bottom:8px}
    LAYOUT wide screens: toolbar, library | rack canvas | inspector tabs, status bar; narrow: stacked */
 /* icon masks (colour tokens are in theme.css) */
 :root{
+  --i-layers:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 21 8 12 13 3 8Z'/%3E%3Cpath d='m3 12.5 9 5 9-5'/%3E%3Cpath d='m3 16.5 9 5 9-5'/%3E%3C/svg%3E");
+  --i-collapse:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m11 7-5 5 5 5'/%3E%3Cpath d='m18 7-5 5 5 5'/%3E%3C/svg%3E");
+  --i-ports:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6h14v9h-3v3H8v-3H5z'/%3E%3Cpath d='M9 9v2M12 9v2M15 9v2'/%3E%3C/svg%3E");
+  --i-ether:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='11' width='12' height='8' rx='1'/%3E%3Cpath d='M10 15h4M12 3v4M5 5.5l2.2 2.2M19 5.5l-2.2 2.2'/%3E%3C/svg%3E");
+  --i-power:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3 5 14h6l-1 7 8-11h-6z'/%3E%3C/svg%3E");
+  --i-rack:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='1'/%3E%3Cpath d='M8 7.5h8M8 12h8M8 16.5h8'/%3E%3C/svg%3E");
+  --i-help:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  --i-tray:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13h4l2 3h4l2-3h4'/%3E%3Cpath d='M4 13 6.5 6h11L20 13v5H4z'/%3E%3C/svg%3E");
   --i-undo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E");
   --i-lead:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3v5M18 16v5'/%3E%3Crect x='3.5' y='8' width='5' height='4' rx='.5'/%3E%3Crect x='15.5' y='12' width='5' height='4' rx='.5'/%3E%3Cpath d='M6 12c0 5 12-1 12 4'/%3E%3C/svg%3E");
   --i-print:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9V3h10v6'/%3E%3Crect x='3' y='9' width='18' height='8' rx='1'/%3E%3Cpath d='M7 14h10v7H7z'/%3E%3C/svg%3E");
@@ -472,7 +479,7 @@ main{padding:0}
 .pane{background:var(--pane)}
 .pane .card{border-top:1px solid var(--line);padding:14px 16px 16px}
 .pane .card:first-child{border-top:0}
-.pane .card>h2:first-child{display:flex;align-items:center;justify-content:space-between;margin:-14px -16px 12px;padding:0 16px;height:38px;border-bottom:1px solid var(--line);background:transparent}
+.pane .card>h2:first-child,.pane .card>.phead:first-child{display:flex;align-items:center;justify-content:space-between;margin:-14px -16px 12px;padding:0 16px;height:38px;border-bottom:1px solid var(--line);background:transparent}
 .pane h2 small{font-size:11px;letter-spacing:.04em;color:var(--mute);text-transform:none;font-weight:400}
 /* library */
 .lsearch{position:relative;margin-bottom:10px}
@@ -499,10 +506,9 @@ main{padding:0}
 .pane .pal .bd i{font:normal 500 10px var(--mono);padding:1px 4px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .pane .pal .bd i.s{border-style:dashed}
 /* drag the library's right edge to make it wider or narrower */
-.libgrip{display:none;position:absolute;top:0;bottom:0;left:calc(var(--libw,340px) - 4px);width:8px;cursor:col-resize;z-index:30;touch-action:none}
+.libgrip{display:none;position:absolute;top:0;bottom:0;left:calc(var(--libw,var(--libw-d,340px)) - 4px);width:8px;cursor:col-resize;z-index:30;touch-action:none}
 .libgrip::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background-color var(--dur-2) var(--ease)}
 .libgrip:hover::after,.libgrip:focus-visible::after,.libgrip.on::after{background:var(--acc)}
-@media(min-width:1000px) and (max-width:1320px){.libgrip{left:calc(var(--libw,300px) - 4px)}}
 .lfilt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px;margin-bottom:8px}
 .lfilt select{width:100%;min-height:36px;font-size:13px}
 .lcount{margin:-4px 0 8px!important}
@@ -535,9 +541,8 @@ button.lroute:hover{color:var(--acc)}
 .lib .mine-list div{font-size:13px}
 /* canvas: the lit aisle */
 .plan{display:block;min-width:0;padding:0 20px 40px;background:var(--canvas-bg)}
-.vtop{position:sticky;top:0;left:0;z-index:var(--z-sticky);display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 -20px 18px;padding:12px 20px;background:var(--overlay-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 8px 24px -14px rgba(0,0,0,.6)}
-.plan .key{justify-content:center;margin:0;font-size:11.5px;gap:6px 10px}
-.plan .key span{border:1px solid var(--line);padding:3px 10px;background:var(--card)}
+.vtop{position:sticky;top:0;left:0;z-index:var(--z-sticky);display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 -20px 18px;padding:12px 20px;background:var(--overlay-bg);backdrop-filter:blur(var(--blur-overlay,10px));-webkit-backdrop-filter:blur(var(--blur-overlay,10px));border-bottom:1px solid var(--line);box-shadow:0 8px 24px -14px rgba(0,0,0,.6)}
+#v-rack>.key{justify-content:center;margin:0;font-size:11.5px;gap:6px 10px}
 .vbar{display:flex;align-items:center;border:1px solid var(--line);background:var(--card)}
 .vbar button{min-height:30px;min-width:34px;padding:0 9px;border:0;border-left:1px solid var(--line);border-radius:0;background:none;font-size:13px}
 .vbar button:first-child{border-left:0;font-size:16px}
@@ -617,7 +622,7 @@ svg.leads .cb{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--hw-acc) 33%,tra
 .insp .krow button.x{width:36px;min-height:36px}
 .insp .tools button,.lib .tools button{min-height:36px;font-size:13px}
 .insp .lt{font-size:13px}
-.leadbar{top:64px;box-shadow:0 0 24px -8px var(--acc-glow),var(--e2)}
+.leadbar{top:calc(var(--hdr-h) + var(--sp-2));box-shadow:0 0 24px -8px var(--acc-glow),var(--e2)}
 /* status bar */
 footer.status{display:flex;flex-wrap:wrap;align-items:stretch;position:relative;border-top:1px solid var(--line);background:var(--pane);font:12px var(--mono)}
 footer.status::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 40%,transparent) 50%,transparent)}
@@ -638,7 +643,7 @@ footer.status .ver.new{color:var(--acc);text-decoration:underline;cursor:pointer
   body{height:100vh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
   header.top{flex-wrap:nowrap}
   main{min-height:0;overflow:hidden}
-  #v-rack:not([hidden]){height:100%;display:grid;grid-template-columns:var(--libw,340px) minmax(0,1fr) 384px;position:relative}
+  #v-rack:not([hidden]){--libw-d:340px;--inspw:384px;height:100%;display:grid;grid-template-columns:var(--libw,var(--libw-d)) minmax(0,1fr) var(--inspw);position:relative}
   .libgrip{display:block}
   #v-topo{height:100%;overflow:auto}
   .pane{min-height:0;overflow:auto}
@@ -651,10 +656,9 @@ footer.status .ver.new{color:var(--acc);text-decoration:underline;cursor:pointer
   footer.status dl{flex-wrap:nowrap}
 }
 @media(min-width:1000px) and (max-width:1320px){
-  #v-rack:not([hidden]){grid-template-columns:var(--libw,300px) minmax(0,1fr) 330px}
+  #v-rack:not([hidden]){--libw-d:300px;--inspw:330px}
   .plan{padding:0 16px 32px}
   .vtop{margin:0 -16px 18px;padding:10px 16px}
-  .sync{display:none}
   .planb{max-width:180px}
   footer.status dt{font-size:9.5px}
   footer.status dl div{padding:8px 10px}
@@ -772,23 +776,24 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   <input type="file" id="px-in" accept=".json,application/json" hidden>
   <nav class="tabs" aria-label="Views"><a href="#rack" id="t-rack">Rack</a><a href="#topology" id="t-topo">Topology</a><a href="#audit" id="t-audit">Audit &amp; BOM</a></nav>
   <div class="tbar">
-    <button id="b-cmdk" class="cmdbtn" title="Quick find equipment, units, and commands (Ctrl+K or Cmd+K)"><span>Search…</span><kbd>⌘K</kbd></button>
-    <button id="b-undo" class="ic" style="--i:var(--i-undo)">Undo</button>
+    <button id="b-cmdk" class="cmdbtn" title="Quick find equipment, units, and commands (Ctrl+K or Cmd+K)"><span>Search…</span><kbd>Ctrl K</kbd></button>
+    <button id="b-undo" class="ic" style="--i:var(--i-undo)" title="Undo the last change (Ctrl+Z)">Undo</button>
     <span class="sep"></span>
     <button id="b-lead" class="pri ic" style="--i:var(--i-lead)">Plan a lead</button>
-    <button id="b-pwr" class="pwrbtn" title="Click power inlets and PDU/UPS sockets to wire power cables visually">Wire power</button>
-    <button id="b-print" class="ic" style="--i:var(--i-print)">Print…</button>
+    <button id="b-pwr" class="pwrbtn ic" style="--i:var(--i-power)" title="Click power inlets and PDU/UPS sockets to wire power cables visually">Wire power</button>
+    <button id="b-print" class="ic" style="--i:var(--i-print)" title="Print the rack, port maps and labels">Print…</button>
     <button id="b-theme" class="icon-only" title="Switch between Dark Studio and Light theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg></button>
+    <button id="b-keys" class="icon-only ic" style="--i:var(--i-help)" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" hidden></button>
   </div>
-  <span class="sync" id="sync">Loading…</span>
+  <span class="sync" id="sync" data-short="Loading" title="Loading…">Loading…</span>
 </header>
 
 <main>
 <section class="view" id="v-rack">
-  <div class="libgrip" id="libgrip" role="separator" aria-orientation="vertical" aria-label="Library width: drag, or use the arrow keys. Double-click to reset." tabindex="0" title="Drag to widen the library. Double-click to reset."></div>
-  <aside class="pane lib" aria-label="Equipment">
+  <div class="libgrip" id="libgrip" role="separator" aria-orientation="vertical" aria-label="Library width: drag, or use the arrow keys. Enter hides the library. Double-click to reset." tabindex="0" title="Drag to widen the library, or use the arrow keys. Enter hides the library. Double-click to reset."></div>
+  <aside class="pane lib" id="lib-pane" aria-label="Equipment">
     <div class="card">
-      <h2>Library</h2>
+      <div class="phead"><h2>Library</h2><button type="button" class="pane-tog" id="lib-tog" aria-expanded="true" aria-controls="lib-pane" aria-label="Library" aria-keyshortcuts="[" title="Hide library ( [ )"></button><button type="button" class="pane-tog lib-find" id="lib-find" aria-label="Search the library" title="Search the library (shows it; [ toggles it)"></button></div>
       <div class="lfilt"><select id="lib-b" aria-label="Brand"></select><select id="lib-t" aria-label="Type of equipment"></select></div>
       <div class="lsize" id="lib-w" role="group" aria-label="Rack size"><button data-w="any">Any size</button><button data-w="10" title="Has a 10-inch mount, or sits on a 10-inch shelf">10" rack</button><button data-w="19" title="Mounts in a 19-inch rack">19" rack</button></div>
       <div class="lchips" id="lib-chips" role="group" aria-label="Quick spec filter">
@@ -833,27 +838,34 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
   </aside>
 
   <div class="plan">
-    <div class="vtop"><div class="key"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
+    <div class="vtop">
       <div class="vbar" id="vmode" role="group" aria-label="View"><button data-v="f" title="Front view: build the rack here">Front</button><button data-v="r" title="Rear view, as seen from behind the rack">Rear</button><button data-v="s" title="Side view: how deep each unit is">Side</button><button data-v="3" title="3D Studio view: drag to orbit, scroll to zoom, WASD to fly">3D Studio</button></div>
       <div class="vbar" id="v3cam" role="group" aria-label="3D camera" hidden><button data-cam="iso">Angled</button><button data-cam="front">Front</button><button data-cam="rear">Rear</button><button data-cam="left">Left</button><button data-cam="right">Right</button><button data-cam="center" title="Bring the rack back to the middle of the view">Re-center</button></div>
+      <button type="button" class="vlayers ic" id="b-layers" style="--i:var(--i-layers)" popovertarget="layers" aria-controls="layers" aria-expanded="false" title="Layers: choose what the rack view shows"><span class="vl-t">Layers</span><b class="vl-n" id="layers-n" hidden></b></button>
+      <div class="layers" id="layers" popover role="group" aria-label="Layers">
       <label class="vtog" id="v-cm-l" title="Show the cabinet's cable management and cable routes"><input type="checkbox" id="v-cm">Cable management</label>
       <label class="vtog" id="v-pwr-l" title="Show visual power cables between PDUs, UPSs, and unit power inlets"><input type="checkbox" id="v-pwr" checked>Power cables</label>
       <label class="vtog" id="v-in-l" hidden title="Turn round and look at these rails from inside the rack: kit facing in (like rear patch panels) shows its front, kit facing out shows its back"><input type="checkbox" id="v-in">See from inside</label>
       <label class="vtog" id="v-pk-l" hidden title="Fade the kit on the near rails so you can reach kit on the far rails that faces into the rack"><input type="checkbox" id="v-pk">Look past near kit</label>
       <label class="vtog" id="v-xr-l" hidden title="See-through cabinet and kit"><input type="checkbox" id="v-xr">X-ray</label>
+      </div>
       <div class="vbar" id="v3cut" role="group" aria-label="Show part of the rack" hidden><button data-cut="all" title="The whole rack">Whole rack</button><button data-cut="f" title="Only kit on the front rails: the back half of the cabinet is cut away, so turn round to see behind the front kit">Front half</button><button data-cut="r" title="Only kit on the rear rails: the front half of the cabinet and its kit are taken away">Back half</button></div>
       <div class="vbar" id="vbar" role="group" aria-label="Zoom"><button data-z="out" aria-label="Zoom out" title="Zoom out (Ctrl + scroll down)">−</button><span id="zv" aria-live="polite" title="Use Ctrl + mouse wheel to zoom">100%</span><button data-z="in" aria-label="Zoom in" title="Zoom in (Ctrl + scroll up)">+</button><button data-z="1" title="Actual size (100%, Ctrl + 0)">Actual</button><button data-z="fit" title="Fit the rack to the screen">Fit</button></div></div>
     <div class="racks" id="racks"></div>
   </div>
+  <div class="key" role="note" aria-label="Status colours"><span style="--c:#8d8c86">Keep</span><span style="--c:var(--may)">Keep? (undecided)</span><span style="--c:var(--rem)">Remove</span><span style="--c:var(--new)">New kit</span></div>
 
-  <aside class="pane insp" aria-label="Inspector">
+  <aside class="pane insp" id="insp-pane" aria-label="Inspector">
+    <div class="ihead">
+    <button type="button" class="pane-tog" id="insp-tog" aria-expanded="true" aria-controls="insp-pane" aria-label="Inspector" aria-keyshortcuts="]" title="Hide inspector ( ] )"></button>
     <div class="itabs" role="tablist" aria-label="Inspector">
-      <button role="tab" id="it-unit" aria-controls="ip-unit" aria-selected="true">Unit</button>
-      <button role="tab" id="it-ports" aria-controls="ip-ports" aria-selected="false">Ports <i id="bd-ports" hidden></i></button>
-      <button role="tab" id="it-leads" aria-controls="ip-leads" aria-selected="false">Leads <i id="bd-leads" hidden></i></button>
-      <button role="tab" id="it-ether" aria-controls="ip-ether" aria-selected="false" hidden>Etherlighting</button>
-      <button role="tab" id="it-power" aria-controls="ip-power" aria-selected="false">Power <i id="bd-power" hidden></i></button>
-      <button role="tab" id="it-rack" aria-controls="ip-rack" aria-selected="false">Rack</button>
+      <button role="tab" id="it-unit" aria-controls="ip-unit" aria-selected="true" title="Unit">Unit</button>
+      <button role="tab" id="it-ports" aria-controls="ip-ports" aria-selected="false" title="Ports">Ports <i id="bd-ports" hidden></i></button>
+      <button role="tab" id="it-leads" aria-controls="ip-leads" aria-selected="false" title="Leads">Leads <i id="bd-leads" hidden></i></button>
+      <button role="tab" id="it-ether" aria-controls="ip-ether" aria-selected="false" title="Etherlighting" hidden>Etherlighting</button>
+      <button role="tab" id="it-power" aria-controls="ip-power" aria-selected="false" title="Power">Power <i id="bd-power" hidden></i></button>
+      <button role="tab" id="it-rack" aria-controls="ip-rack" aria-selected="false" title="Rack">Rack</button>
+    </div>
     </div>
     <div class="ipanes">
       <div class="ipane" id="ip-unit" role="tabpanel" aria-labelledby="it-unit">
@@ -1966,7 +1978,8 @@ async function planGone(){
 
 /* ---- shared server sync (only when served by app.py) ---- */
 let remote=null,dirty=false,pushT=null;
-const syncText=t=>{const e=$('#sync');e.textContent=t;e.dataset.s=/Saving|Loading/.test(t)?'busy':/Offline|not saved/.test(t)?'bad':/browser only/.test(t)?'local':''};
+const syncText=t=>{const e=$('#sync');e.textContent=t;e.title=t;e.dataset.s=/Saving|Loading/.test(t)?'busy':/Offline|not saved/.test(t)?'bad':/browser only/.test(t)?'local':'';
+  e.dataset.short=/Loading/.test(t)?'Loading':/Saving/.test(t)?'Saving':/Offline/.test(t)?'Offline':/not saved/.test(t)?'Not saved':/browser only/.test(t)?'This browser':'Saved'};
 const stamp=doc=>doc.saved_at?`Shared · saved${doc.saved_by?' by '+doc.saved_by:''} at ${String(doc.saved_at).slice(11,16)}`:'Shared · not saved yet';
 function save(){
   if(plan)try{localStorage.setItem(skey(),JSON.stringify(S))}catch(e){}
@@ -3150,7 +3163,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('circle[data-lh],pa
 document.addEventListener('click',e=>{
   if(Date.now()-dragJustEnded<250)return;
   if(selL&&!e.target.closest('svg.leads,#leads,#ip-leads,#lselbar'))leadPick(null);
-  if(S&&S.sel&&!pick&&!e.target.closest('.dev,.sdev,.insp,.lib,.v3,#pick,#cmdk,dialog,button,a,input,select,textarea,label,summary,[data-p],[data-pwin],[data-pwsock],[data-sid],[data-locate],[data-lrow],[data-lsel],#lselbar,#leadbar,#pwrbar,.planmenu,.rackhead,svg.leads path.lhit,svg.leads circle'))select(null);
+  if(S&&S.sel&&!pick&&!e.target.closest('.dev,.sdev,.insp,.lib,.v3,#layers,#pick,#cmdk,dialog,button,a,input,select,textarea,label,summary,[data-p],[data-pwin],[data-pwsock],[data-sid],[data-locate],[data-lrow],[data-lsel],#lselbar,#leadbar,#pwrbar,.planmenu,.rackhead,svg.leads path.lhit,svg.leads circle'))select(null);
 });
 // Lead focus: with a unit that has data ports selected, only its own leads show (highlighted) and the units at their far ends are marked.
 function focusDev(){const d=S&&S.sel&&byId(S.sel);return d&&d.u!=null&&T[d.type]&&nports(T[d.type])>0?d.id:null}
@@ -3337,7 +3350,9 @@ const cmOf=r=>r.cm||CM0;
 function cleanCM(c){if(!c||typeof c!=='object')return null;return {on:!!c.on,left:CMK_.includes(c.left)?c.left:'rings',right:CMK_.includes(c.right)?c.right:'rings',rear:c.rear!==false,route:c.route==='direct'?'direct':'neat'}}
 /* ---- 3D view: rack3d.js (and the vendored Three.js) load only when 3D is first chosen. It reads a snapshot of the
    plan through window.RP3D and is for looking: kit and leads are moved in the Front and Rear views. ---- */
-let v3=null,v3busy=false;
+let v3=null,v3busy=false;const V3HK='pgi-rack-planner-v3hint';
+// the 3D camera buttons (toolbar and dock) show the camera last picked
+const camPressed=v=>document.querySelectorAll('#v3cam [data-cam],#v3bar [data-d3cam]').forEach(b=>{const c=b.dataset.cam||b.dataset.d3cam;if(c!=='center'&&c!=='focus')b.setAttribute('aria-pressed',String(c===v))});
 let doors3=false,thermal3=false,explode3=0,theme3=(document.documentElement.dataset.uiTheme==='light'?'light':'dark'),dock3Closed=false;
 function snap3d(){
   const rs=showAll?S.racks:[R()],units=[],leads=[],powerLeads=[],trays=[];
@@ -3388,9 +3403,12 @@ function mount3dDock(box,stage){
   const leg=document.createElement('div');leg.className='v3-legend';leg.id='v3-legend';leg.hidden=!thermal3;
   leg.innerHTML='<span><i style="background:#38bdf8"></i>Cold intake</span><span><i style="background:#22c55e"></i>&lt;50W</span><span><i style="background:#f59e0b"></i>50–250W</span><span><i style="background:#ef4444"></i>250W+ Hot exhaust</span>';
   stage.appendChild(leg);
-  const hint=document.createElement('div');hint.className='v3-hint';
-  hint.textContent='Left drag: Orbit · Middle drag: Pan · Scroll: Zoom';
-  stage.appendChild(hint);
+  let hintSeen=false;try{hintSeen=localStorage.getItem(V3HK)==='1'}catch(e){}
+  if(!hintSeen){const hint=document.createElement('div');hint.className='v3-hint';
+    hint.textContent='Left drag: Orbit · Middle drag: Pan · Scroll: Zoom';
+    stage.appendChild(hint);
+    const gone=e=>{if(e.target.tagName!=='CANVAS')return;stage.removeEventListener('pointerdown',gone,true);hint.classList.add('gone');try{localStorage.setItem(V3HK,'1')}catch(err){}};
+    stage.addEventListener('pointerdown',gone,true)}
   const fab=document.createElement('button');fab.type='button';fab.className='v3-fab';fab.id='v3-fab';fab.hidden=!dock3Closed;
   fab.textContent='▲ Show Controls';
   stage.appendChild(fab);
@@ -3428,7 +3446,7 @@ function mount3dDock(box,stage){
       <button data-d3act="png" title="Download high-resolution PNG render">PNG</button>
       <button data-d3act="hide" title="Hide control bar for maximum 3D space">▾ Hide</button>
     </div>`;
-  box.appendChild(bar);
+  box.appendChild(bar);camPressed(v3&&v3.view||'iso');
   const toggleBar=closed=>{dock3Closed=closed;bar.hidden=closed;fab.hidden=!closed};
   fab.onclick=()=>toggleBar(false);
   bar.querySelector('#v3-exp').addEventListener('input',e=>{explode3=(+e.target.value)/100;if(v3&&v3.setExplode)v3.setExplode(explode3)});
@@ -3437,13 +3455,13 @@ function mount3dDock(box,stage){
     if(b.dataset.d3cam){
       if(b.dataset.d3cam==='center')v3.recenter();
       else if(b.dataset.d3cam==='focus'){if(S.sel&&v3.focusUnit)v3.focusUnit(S.sel);else toast('Select a unit first to focus on it')}
-      else v3.setView(b.dataset.d3cam);
+      else{v3.setView(b.dataset.d3cam);camPressed(b.dataset.d3cam)}
       return;
     }
     if(b.dataset.d3cut){
       cut3=b.dataset.d3cut;
       bar.querySelectorAll('[data-d3cut]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d3cut===cut3)));
-      v3.setCut(cut3);if(cut3!=='all')v3.setView(cut3==='r'?'front':'rear');return;
+      v3.setCut(cut3);if(cut3!=='all'){v3.setView(cut3==='r'?'front':'rear');camPressed(cut3==='r'?'front':'rear')}return;
     }
     if(b.dataset.d3tog){
       const k=b.dataset.d3tog;
@@ -3530,10 +3548,16 @@ function renderRack(){
   $('#v-pk-l').hidden=true;$('#v-in-l').hidden=!(vmode==='f'||vmode==='r');$('#v-in').checked=vin;
   $('#v3cam').hidden=true;$('#v-xr-l').hidden=true;$('#v3cut').hidden=true;
   $('#vbar').hidden=vmode==='3';$('#v-xr').checked=xray;
+  layersCount();
 }
+const layersOpen=()=>{try{return $('#layers').matches(':popover-open')}catch(e){return false}};
+// the Layers button: its badge counts the toggles this view shows that are on; no toggles in this view, no button
+function layersCount(){const ls=[...document.querySelectorAll('#layers .vtog')].filter(l=>!l.hidden),n=ls.filter(l=>l.querySelector('input').checked).length,b=$('#b-layers'),pop=$('#layers');
+  $('#layers-n').textContent=n;$('#layers-n').hidden=!n;b.setAttribute('aria-label',n?`Layers, ${n} on`:'Layers');b.hidden=!ls.length||!('popover' in HTMLElement.prototype);
+  if(b.hidden)try{if(pop.matches(':popover-open'))pop.hidePopover()}catch(e){}}
 function renderTray(){
   const st=S.devices.filter(d=>d.u==null);
-  LPX=($('#tray').clientWidth||300)/WMM;LFS=13;
+  LPX=(($('#v-rack').classList.contains('lib-off')&&matchMedia('(min-width:1000px)').matches?0:$('#tray').clientWidth)||300)/WMM;LFS=13;
   $('#tray').innerHTML=st.length?st.map(d=>devHTML(d,false)).join(''):'<div class="empty">Tray is empty</div>';
   $('#tray-h').innerHTML=`Tray <small>${st.length?st.length+' waiting':'empty'}</small>`;
 }
@@ -3554,8 +3578,11 @@ function renderStats(){
   const trayU=S.devices.filter(d=>d.u==null).reduce((a,d)=>a+H(d),0);
   const [run,st]=freeRuns(rk);
   const gapLbl=run?(Math.abs(run-Math.round(run))<.02&&Math.abs(st-Math.round(st))<.02?`U${Math.round(st)}–${Math.round(st+run-1)}`:`${uName(st)} (+${fmtU(run)}U)`):'';
-  const cells=[['Free now',fmtU(free)+'U',''],['After removals',fmtU(free+rem)+'U',may>.01?`<span class="more">+${fmtU(may)}U if undecided kit goes</span>`:''],['Largest gap',fmtU(run)+'U',gapLbl],['In the tray',fmtU(trayU)+'U','']];
-  $('#stats').innerHTML=cells.map(c=>`<div><dt>${c[0]}</dt><dd>${c[1]} ${c[2]?`<small>${c[2]}</small>`:''}</dd></div>`).join('');
+  const cells=[['Free now',fmtU(free)+'U','',`Free space in ${rk.name} now: ${fmtU(free)}U of ${rk.size}U`],
+    ['After removals',fmtU(free+rem)+'U',may>.01?`<span class="more">+${fmtU(may)}U if undecided kit goes</span>`:'',`Free space in ${rk.name} once the kit marked Remove comes out: ${fmtU(free+rem)}U`+(may>.01?`, or ${fmtU(free+rem+may)}U if the undecided kit goes too`:'')],
+    ['Largest gap',fmtU(run)+'U',gapLbl,`Largest run of free space in ${rk.name}: ${fmtU(run)}U`+(gapLbl?` (${gapLbl})`:'')],
+    ['In the tray',fmtU(trayU)+'U','',`Kit waiting in the tray, not yet in a rack: ${fmtU(trayU)}U in all`]];
+  $('#stats').innerHTML=cells.map(c=>`<div title="${esc(c[3])}"><dt>${c[0]}</dt><dd>${c[1]} ${c[2]?`<small>${c[2]}</small>`:''}</dd></div>`).join('');
 }
 function renderEditor(){
   const d=byId(S.sel),ed=$('#ed');
@@ -3651,7 +3678,7 @@ function renderCounts(){
   // switch figures from every switch in the plan (not ones marked Remove): copper ports, PoE ports and PoE power
   const sws=S.devices.filter(d=>d.status!=='remove'&&role(d)==='switch');
   const swp=sws.reduce((a,d)=>a+copper(d),0),pn=sws.reduce((a,d)=>a+(T[d.type].poeN||0),0),pw=sws.reduce((a,d)=>a+(T[d.type].poe||0),0);
-  $('#poe').innerHTML=`<div><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div><dt>Need PoE</dt><dd>${poe} <small>of ${pn} PoE ports${pw?`, ${pw} W`:''}</small></dd></div><div><dt>Switch ports left</dt><dd>${Math.max(0,swp-total)} <small>on ${sws.length} switch${sws.length===1?'':'es'}</small></dd></div>`+'';
+  $('#poe').innerHTML=`<div title="Patch-panel ports with a device type set (Ports tab): ${total} of ${panels}"><dt>Patch ports mapped</dt><dd>${total} <small>of ${panels}</small></dd></div><div title="Mapped ports that need PoE: ${poe}. Your switches have ${pn} PoE port${pn===1?'':'s'}${pw?` and ${pw} W of PoE power`:''}"><dt>Need PoE</dt><dd>${poe} <small>of ${pn} PoE ports${pw?`, ${pw} W`:''}</small></dd></div><div title="Copper switch ports left once every mapped patch port is connected: ${Math.max(0,swp-total)} on ${sws.length} switch${sws.length===1?'':'es'}"><dt>Switch ports left</dt><dd>${Math.max(0,swp-total)} <small>on ${sws.length} switch${sws.length===1?'':'es'}</small></dd></div>`+'';
 }
 function paint(){undoState();syncShelves();prunePwr();renderRack();renderTray();renderStats();renderEditor();renderKey();renderLeads();renderEther();renderPower();renderPals();renderBuild();renderTopo();if(typeof renderAudit==='function'&&!$('#v-audit').hidden)renderAudit()}
 // A brush entry point only holds data (what it feeds, its label) while a cable comes in there
@@ -3754,8 +3781,48 @@ $('#pals').addEventListener('click',e=>{if(e.target.closest('[data-liball]')){li
   g.addEventListener('pointermove',e=>{if(gd)gd.n=set(gd.w+e.clientX-gd.x)});
   g.addEventListener('pointerup',()=>{if(gd&&gd.n)keep(gd.n);gd=null;g.classList.remove('on')});
   g.addEventListener('dblclick',()=>{vr.style.removeProperty('--libw');try{localStorage.removeItem(LW)}catch(e){}drawLeads()});
-  g.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();keep(set($('.lib').getBoundingClientRect().width+(e.key==='ArrowRight'?20:-20)))});
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setPanes({lib:false});$('#lib-tog').focus();return}
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();keep(set($('.lib').getBoundingClientRect().width+(e.key==='ArrowRight'?20:-20)))});
 }
+/* ---- wide screens: the library and the inspector each collapse to a 44px rail ([ and ] keys, or their header buttons).
+   Remembered in this browser only (one key, never in the shared plan). Below 1000px the panes stack as before. ---- */
+const PANEK='pgi-rack-planner-panes',WIDE=matchMedia('(min-width:1000px)');let panes={lib:true,insp:true};
+try{const v=JSON.parse(localStorage.getItem(PANEK));if(v&&typeof v==='object')panes={lib:v.lib!==false,insp:v.insp!==false}}catch(e){}
+function applyPanes(){const vr=$('#v-rack');vr.classList.toggle('lib-off',!panes.lib);vr.classList.toggle('insp-off',!panes.insp);
+  [['#lib-tog',panes.lib,'library','['],['#insp-tog',panes.insp,'inspector',']']].forEach(([s,on,n,k])=>{const b=$(s);
+    b.setAttribute('aria-expanded',String(on));b.title=`${on?'Hide':'Show'} ${n} ( ${k} )`});
+  $('.itabs').setAttribute('aria-orientation',!panes.insp&&WIDE.matches?'vertical':'horizontal')}
+// the class change resizes .plan once: its observer re-fits the rack (Fit/100%), and in 3D rack3d resizes its canvas
+function setPanes(o){const was={...panes};Object.assign(panes,o);try{localStorage.setItem(PANEK,JSON.stringify(panes))}catch(e){}applyPanes();
+  if(panes.lib&&!was.lib&&S)renderTray();// the tray's faces were laid out for the rail
+  const a=document.activeElement;// focus inside a pane that just collapsed goes to its toggle
+  if(!panes.lib&&was.lib&&a&&(a.id==='libgrip'||$('#lib-pane').contains(a)))$('#lib-tog').focus();
+  if(!panes.insp&&was.insp&&a&&$('#insp-pane').contains(a)&&!a.closest('.ihead'))$('#insp-tog').focus()}
+applyPanes();
+$('#lib-tog').addEventListener('click',()=>setPanes({lib:!panes.lib}));
+$('#insp-tog').addEventListener('click',()=>setPanes({insp:!panes.insp}));
+$('#lib-find').addEventListener('click',()=>{setPanes({lib:true});$('#lib-q').focus()});
+if(WIDE.addEventListener)WIDE.addEventListener('change',()=>{applyPanes();if(S)renderTray()});
+/* ---- Layers: the view toggles live in a native popover (top layer: .vtop's backdrop-filter would trap a fixed menu) ---- */
+{const pop=$('#layers'),btn=$('#b-layers');
+  const place=()=>{const r=btn.getBoundingClientRect(),w=pop.offsetWidth||240;pop.style.top=Math.round(r.bottom+6)+'px';pop.style.left=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.left)))+'px'};
+  pop.addEventListener('beforetoggle',e=>{if(e.newState==='open')place()});
+  pop.addEventListener('toggle',e=>{const o=e.newState==='open';btn.setAttribute('aria-expanded',String(o));if(o)place()});
+  pop.addEventListener('change',layersCount);
+  addEventListener('resize',()=>{try{if(pop.matches(':popover-open'))pop.hidePopover()}catch(e){}});
+}
+/* ---- inspector tabs: icon + label when they all fit, else label only, else icon only (titles name them), never a hidden overflow ---- */
+{const t=$('.itabs');let q=0;
+  const fit=()=>{q=0;if(WIDE.matches&&!panes.insp)return;// the rail lays them out itself
+    t.classList.remove('tabs-lbl','tabs-ico');if(t.scrollWidth<=t.clientWidth+1)return;
+    t.classList.add('tabs-lbl');if(t.scrollWidth<=t.clientWidth+1)return;
+    t.classList.remove('tabs-lbl');t.classList.add('tabs-ico')};
+  const later=()=>{if(!q)q=requestAnimationFrame(fit)};
+  if(window.ResizeObserver)new ResizeObserver(later).observe(t);else addEventListener('resize',later);
+  if(window.MutationObserver)new MutationObserver(later).observe(t,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+  later()}
+/* ---- the quick-find key: Ctrl K, or ⌘K on a Mac ---- */
+{const k=$('#b-cmdk kbd'),pf=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';if(k)k.textContent=/mac|iphone|ipad|ipod/i.test(pf)?'⌘K':'Ctrl K'}
 $('#lib-w').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.dataset.w===lib.w)return;lib.w=b.dataset.w;saveLib();renderLib()});
 // remember which groups are open (not while searching, when every group with a match opens by itself)
 $('#pals').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.lgd')||$('#lib-q').value.trim())return;
@@ -3959,8 +4026,9 @@ $('#pick-lead').addEventListener('change',e=>{
   if(s.value==='')return;const b={d:$('#pick-lead [data-pc=dev]').value,p:+s.value},a={d:pick.id,p:pick.p};
   createLead(a,b);if(pick){refreshPicker();const el=$('#pick');el.style.top=Math.max(12,Math.min(innerHeight-el.offsetHeight-12,(pick.y||0)+12))+'px'}});
 $('#b-lead').onclick=()=>{if(pick)closePicker();setLeadMode({a:null})};
-$('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b&&!b.hidden)showTab(b.id.slice(3))});
-$('.itabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=[...document.querySelectorAll('.itabs [role=tab]')].filter(b=>!b.hidden),i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];if(n){showTab(n.id.slice(3));n.focus()}});
+$('.itabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b&&!b.hidden){showTab(b.id.slice(3));if(!panes.insp&&WIDE.matches)setPanes({insp:true})}});
+$('.itabs').addEventListener('keydown',e=>{const fw=['ArrowRight','ArrowDown'].includes(e.key),bk=['ArrowLeft','ArrowUp'].includes(e.key);if(!fw&&!bk&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();
+  const t=[...document.querySelectorAll('.itabs [role=tab]')].filter(b=>!b.hidden),i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=e.key==='Home'?t[0]:e.key==='End'?t[t.length-1]:t[(i+(fw?1:t.length-1))%t.length];if(n){showTab(n.id.slice(3));n.focus()}});
 $('#lib-q').addEventListener('input',()=>renderLib());
 $('#lead-cancel').onclick=()=>setLeadMode(null);
 $('#lead-view').onclick=()=>{vmode=vmode==='r'?'f':'r';try{localStorage.setItem(VK,vmode)}catch(e){}renderRack()};
@@ -4016,8 +4084,8 @@ $('#v-cm').addEventListener('change',e=>{showCM=e.target.checked;try{localStorag
 $('#v-xr').addEventListener('change',e=>{xray=e.target.checked;if(v3)v3.setXray(xray)});
 $('#v3cut').addEventListener('click',e=>{const b=e.target.closest('[data-cut]');if(!b||b.dataset.cut===cut3)return;cut3=b.dataset.cut;
   document.querySelectorAll('#v3cut [data-cut]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cut===cut3)));if(v3)v3.setCut(cut3);
-  if(v3&&cut3!=='all'&&v3.view)v3.setView(cut3==='r'?'front':'rear')});
-$('#v3cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b||!v3)return;if(b.dataset.cam==='center')v3.recenter();else v3.setView(b.dataset.cam)});
+  if(v3&&cut3!=='all'&&v3.view){v3.setView(cut3==='r'?'front':'rear');camPressed(cut3==='r'?'front':'rear')}});
+$('#v3cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b||!v3)return;if(b.dataset.cam==='center')v3.recenter();else{v3.setView(b.dataset.cam);camPressed(b.dataset.cam)}});
 $('#b-tidy').onclick=()=>{const r=R(),ls=(S.leads||[]).filter(l=>{const d=byId(l.a.d)||byId(l.b.d);return d&&d.rack===r.id&&(l.via||l.rmode)});
   if(!ls.length){toast(`Every lead in ${r.name} already routes itself`);return}snap();ls.forEach(l=>{if(!(l.via&&l.via.length===1&&/:[bh]\d+$/.test(l.via[0])))delete l.via;delete l.rmode});render();toast(`Tidied ${ls.length} lead${ls.length>1?'s':''} in ${r.name}`)};
 ['cm-on','cm-left','cm-right','cm-rear','cm-route-neat','cm-route-direct'].forEach(id=>$('#'+id).addEventListener('change',()=>{const r=R();snap();
@@ -4589,7 +4657,7 @@ window.addEventListener('pointercancel',e=>endDrag(e,true));
 document.addEventListener('dblclick',e=>{
   const el=e.target.closest('.dev');if(!el||e.target.closest('i[data-p]'))return;
   if(pick){pick=null;$('#pick').hidden=true}
-  select(el.dataset.id);const i=$('#ed-label');if(i){i.focus();i.select();i.scrollIntoView({block:'nearest'})}
+  select(el.dataset.id);if(!panes.insp&&WIDE.matches)setPanes({insp:true});const i=$('#ed-label');if(i){i.focus();i.select();i.scrollIntoView({block:'nearest'})}
 });
 
 /* ---- editor and keyboard ---- */
@@ -4689,10 +4757,12 @@ function noFit(type,r){const t=T[type];
     return `${t.name} ${t.mounts&&!t.mounts.length?"doesn't rack-mount":'has no 10-inch mount'}. ${has?'Drop it on a shelf':`Put a shelf in ${r.name}, then drop it on the shelf`}.`}
   return `${t.name} doesn't fit ${r.name}, a 10-inch rack`}
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&layersOpen())return;// the browser closes the Layers popover; nothing else
   if(e.key==='Escape'&&leadMode){setLeadMode(null);return}
   if(e.key==='Escape'&&pick){closePicker();return}
   if(e.key==='Escape'&&selL){leadPick(null);return}
   if(e.target.closest('input,select,textarea,#pick,#plans,dialog')||document.querySelector('dialog[open]'))return;
+  if((e.key==='['||e.key===']')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$('#v-rack').hidden&&WIDE.matches){e.preventDefault();setPanes(e.key==='['?{lib:!panes.lib}:{insp:!panes.insp});return}
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
   if((e.ctrlKey||e.metaKey)&&vmode!=='3'&&!$('#v-rack').hidden&&(e.key==='='||e.key==='+'||e.key==='-'||e.key==='0')){
     e.preventDefault();const z=curZ||1;
@@ -5229,7 +5299,7 @@ $('#racks').addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&powerMode){setPowerMode(null)}
+  if(e.key==='Escape'&&powerMode&&!layersOpen()){setPowerMode(null)}
 });
 
 function autoWirePower(){
