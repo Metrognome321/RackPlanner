@@ -15,8 +15,9 @@ A shared web app for planning a comms rack at PG International and fitting new M
 
 ## Building the exe
 
-- **Locally:** `.venv\Scripts\pyinstaller --onefile --name RackPlanner --add-data "src/static;static" src/app.py` puts the exe in `dist\` (git-ignored). Keep `--specpath` on D:, because PyInstaller fails if the spec and the source are on different drives.
+- **Locally:** `.venv\Scripts\pyinstaller --onefile --name RackPlanner --icon assets/icon/rackplanner.ico --add-data "src/static;static" src/app.py` puts the exe in `dist\` (git-ignored). Keep `--specpath` on D:, because PyInstaller fails if the spec and the source are on different drives.
 - **CI:** `.github/workflows/build-exe.yml` builds on every push to `main` and uploads the `RackPlanner-exe` artifact. A `v*` tag also attaches the exe to a GitHub Release.
+- **Icon (v2.9.7):** neon R, bolt and P. Sources in `assets/icon/`: `rackplanner.svg` (full, 48 px and up), `rackplanner-small.svg` (24 and 32 px, thicker, no glow), `rackplanner-16.svg` (bolt only). Rendered with headless Edge at 256 px, then Pillow builds `rackplanner.ico` (16 to 256) plus `src/static/favicon.ico`, `icon-192.png`, `icon-256.png` and `apple-touch-icon.png`. Re-render all of them if you change a source.
 - **Onefile runs as two processes,** a bootloader and a server child. Killing the bootloader's PID leaves the server running, so stop it by name (`Stop-Process -Name RackPlanner`).
 
 ## Verified (2026-12-03)

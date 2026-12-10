@@ -23,7 +23,7 @@ jobs:
         run: pip install -r src/requirements.txt pyinstaller==6.11.1
 
       - name: Build RackPlanner.exe
-        run: pyinstaller --onefile --name RackPlanner --add-data "src/static;static" src/app.py
+        run: pyinstaller --onefile --name RackPlanner --icon assets/icon/rackplanner.ico --add-data "src/static;static" src/app.py
 
       - name: Smoke test
         shell: pwsh

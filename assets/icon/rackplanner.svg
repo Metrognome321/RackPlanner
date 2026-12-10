@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>RackPlanner</title>
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="glow2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <radialGradient id="aurA" cx="18%" cy="8%" r="75%"><stop offset="0" stop-color="#006fff" stop-opacity=".38"/><stop offset="1" stop-color="#006fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aurB" cx="92%" cy="20%" r="60%"><stop offset="0" stop-color="#a78bfa" stop-opacity=".26"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aurC" cx="55%" cy="110%" r="60%"><stop offset="0" stop-color="#36d1f5" stop-opacity=".16"/><stop offset="1" stop-color="#36d1f5" stop-opacity="0"/></radialGradient>
+    <linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#4797ff" stop-opacity="0"/><stop offset=".35" stop-color="#4797ff" stop-opacity=".8"/><stop offset=".7" stop-color="#a78bfa" stop-opacity=".7"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#fff" fill-opacity=".06"/></pattern>
+    <clipPath id="tile"><rect width="256" height="256" rx="56"/></clipPath>
+    <path id="R" d="M46 122 V36 H84 A22 22 0 0 1 84 80 H46 M76 80 L106 122"/>
+    <path id="P" d="M150 222 V136 H188 A22 22 0 0 1 188 180 H150"/>
+    <path id="B" d="M152 90 L112 136 H136 L114 170 L160 120 H136 Z"/>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="256" height="256" fill="#0a0c10"/>
+    <rect width="256" height="256" fill="url(#aurA)"/>
+    <rect width="256" height="256" fill="url(#aurB)"/>
+    <rect width="256" height="256" fill="url(#aurC)"/>
+    <rect width="256" height="256" fill="url(#dots)"/>
+    <rect x="40" y="0" width="176" height="1.5" fill="url(#edge)"/>
+  </g>
+  <rect x=".75" y=".75" width="254.5" height="254.5" rx="55.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.5"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#R" stroke="#36d1f5" stroke-width="16" opacity=".8" filter="url(#glow)"/>
+    <use href="#P" stroke="#36d1f5" stroke-width="16" opacity=".8" filter="url(#glow)"/>
+    <use href="#R" stroke="#36d1f5" stroke-width="10"/>
+    <use href="#P" stroke="#36d1f5" stroke-width="10"/>
+    <use href="#R" stroke="#e6fbff" stroke-width="3.5"/>
+    <use href="#P" stroke="#e6fbff" stroke-width="3.5"/>
+    <use href="#B" stroke="#38cc65" stroke-width="14" fill="#38cc65" opacity=".9" filter="url(#glow)"/>
+    <use href="#B" stroke="#38cc65" stroke-width="6" fill="#38cc65"/>
+    <use href="#B" stroke="#e8ffef" stroke-width="2" fill="#c6f7d4" filter="url(#glow2)"/>
+  </g>
+</svg>

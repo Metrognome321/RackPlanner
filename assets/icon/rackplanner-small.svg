@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aurA" cx="18%" cy="8%" r="75%"><stop offset="0" stop-color="#006fff" stop-opacity=".38"/><stop offset="1" stop-color="#006fff" stop-opacity="0"/></radialGradient>
+    <path id="R" d="M46 122 V36 H84 A22 22 0 0 1 84 80 H46 M76 80 L106 122"/>
+    <path id="P" d="M150 222 V136 H188 A22 22 0 0 1 188 180 H150"/>
+    <path id="B" d="M152 90 L112 136 H136 L114 170 L160 120 H136 Z"/>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="#0a0c10"/>
+  <rect width="256" height="256" rx="48" fill="url(#aurA)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#R" stroke="#36d1f5" stroke-width="26"/>
+    <use href="#P" stroke="#36d1f5" stroke-width="26"/>
+    <use href="#R" stroke="#c9f6ff" stroke-width="8"/>
+    <use href="#P" stroke="#c9f6ff" stroke-width="8"/>
+    <use href="#B" stroke="#38cc65" stroke-width="10" fill="#38cc65"/>
+  </g>
+</svg>

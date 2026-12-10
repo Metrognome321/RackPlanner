@@ -478,6 +478,7 @@ top of the page. Each plan has its own folder in `data/plans/`:
 Only needed if you're changing the planner itself. Everyone else just uses the exe.
 
 The code is in `src`: `app.py` is the server and `static/index.html` is the whole page.
+The app icon (a neon R, lightning bolt and P) lives in `assets/icon`; the exe and the browser tab both use it.
 [docs/HANDOVER.md](docs/HANDOVER.md) explains how it fits together.
 
 1. Install Python 3.10 or later (`py --version` in PowerShell).
