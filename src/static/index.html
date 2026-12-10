@@ -2723,6 +2723,16 @@ function leadRoute(l){
         pts=[[A.x,A.y,A.z],[A.x,A.y,z],[A.x,ya,z],[sd,ya,z],[sd,yb,z],[B.x,yb,z],[B.x,B.y,z],[B.x,B.y,B.z]];run=plen(pts);mode=sd<RW(r)/2?'Via left side':'Via right side';
       }
       if(via&&!via.length&&hand)mode='Direct (manual)';
+    }else if(A.lk==='f'&&B.lk==='f'){
+      // Both ends face the front, one on each set of rails (e.g. a front switch to a patch panel on the rear rails turned
+      // to face in): out to the side channel at the front, along it, then straight back inside the rack to the far unit's
+      // jacks and in from the front. Never round the back of that unit, which would come in through its rear.
+      const sx=SIDEX(r),nearSd=(Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L))<=(Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R))?'L':'R';
+      const chX=(nearSd==='L'?sx.L:sx.R)+(nearSd==='L'?-1:1)*(laneOff*0.5);
+      const near=A.zc<=B.zc?A:B,far=near===A?B:A,yN=exitY(near,far.y)+laneOff*0.4,yF=exitY(far,near.y)+laneOff*0.4;
+      const full=cleanPoly([[near.x,near.y,near.z],[near.x,near.y,near.zc],[near.x,yN,near.zc],[chX,yN,near.zc],[chX,yF,near.zc],[chX,yF,far.zc],[far.x,yF,far.zc],[far.x,far.y,far.zc],[far.x,far.y,far.z]]);
+      pts=near===A?full:full.reverse();
+      run=plen(pts);mode=`Via ${nearSd==='L'?'left':'right'} side, to the far rails`;
     }else{// front to back without brush/CM: route out to the cabinet side channel (completely outside devices!), then collision-free rear
       const sx=SIDEX(r),nearSd=(Math.abs(A.x-sx.L)+Math.abs(B.x-sx.L))<=(Math.abs(A.x-sx.R)+Math.abs(B.x-sx.R))?'L':'R';
       const chX=(nearSd==='L'?sx.L:sx.R)+(nearSd==='L'?-1:1)*(laneOff*0.5);
