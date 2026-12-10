@@ -2257,6 +2257,9 @@ function autoVia(A,B,r,anc){
     const ys=[...new Set(anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y>=lo&&a.y<=hi).map(a=>a.y))].sort((a,b)=>Math.abs(a-(A.y+B.y)/2)-Math.abs(b-(A.y+B.y)/2));
     if(ys.length&&dy<=6*MMU){const fs=anc.filter(a=>a.kind==='mgr'&&a.f===f&&a.y===ys[0]),a1=near(fs,A.x).a,b1=near(fs,B.x).a;return a1===b1?[a1.id]:[a1.id,b1.id]}
     if(!cmOf(r).on)return null;
+    // a very short run to or from a patch panel (e.g. a panel and the switch right below it) keeps its neat direct loop
+    const pp=e=>e.d&&T[e.d.type]&&T[e.d.type].draw==='patch';
+    if((pp(A)||pp(B))&&dy<=2*MMU)return null;
     const sd=pick(f);if(sd){const a1=side(sd,f,A.y),b1=side(sd,f,B.y);return a1===b1?[a1.id]:[a1.id,b1.id]}
     return null;
   }
