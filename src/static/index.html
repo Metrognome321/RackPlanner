@@ -117,6 +117,7 @@ label.f[hidden]{display:none}
 .maybe .face{outline:2px dashed var(--may);outline-offset:-2px}
 .maybe .tag{background:var(--may);color:#1d1300}
 .dev.sel{z-index:3;touch-action:none}
+.dev.peer .face{box-shadow:0 0 0 2px #fff,0 0 0 4px #facc15,0 0 18px 2px #facc1588}
 .dev.sel .face{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--sel)}
 /* non-rectangular hardware (cylindrical towers like UDR7/UDR, rounded polycarbonate desktop kit) */
 .dev.shaped.onshelf>.face{background:transparent;box-shadow:none;overflow:visible}
@@ -2527,6 +2528,7 @@ function lxpx(sl,r,F,x){const w=sl.clientWidth,v=F==='r'?RW(r)-x:x;if(v>=-1&&v<=
   return v<0?-out:w+out}
 // Draw the leads (and the cable management) in each rack in real pixels, once the rack has been laid out.
 function drawLeads(root=$('#racks'),o={}){
+  {const pe=o.print?new Set():peersOf();for(const el of root.querySelectorAll('.dev[data-id]'))el.classList.toggle('peer',pe.has(el.dataset.id))}
   for(const sv of root.querySelectorAll('svg.leads')){
     const r=rackOf(sv.dataset.rack),sl=sv.parentElement,w=sl.clientWidth,h=sl.clientHeight;if(!r||!w||!h)continue;
     const F=sl.dataset.face||'f',top=r.size*MMU,sx=w/RW(r),sy=h/top,u=MMU*sy;
@@ -2544,9 +2546,10 @@ function drawLeads(root=$('#racks'),o={}){
     const list=(showLeads?S.leads||[]:[]).slice().sort((a,b)=>(a.id===selL?1:0)-(b.id===selL?1:0));
     list.forEach(l=>{
       const q=leadRoute(l);if(!q||!q.pts||q.A.r!==r)return;
+      if(!o.print&&!focusOk(l))return;
       const vA=q.A.lk===F,vB=q.B.lk===F,hasPass=q.passIdx>0&&!!q.passPt;
       if(!vA&&!vB&&!hasPass)return;
-      const c=leadColour(l),on=!o.print&&selL===l.id,cW=on?cw+0.9:cw;
+      const c=leadColour(l),fx=!o.print&&!!focusDev(),on=!o.print&&(selL===l.id||fx),cW=on?cw+(fx?1.6:0.9):cw;
       const end=(E)=>{
         if(E.ext){const [ex,ey]=P([E.x,E.y]);return {x:ex,y0:ey-4,y1:ey+4,pw:8,ey,ext:1,label:E.label||''}}
         const g=E.g;let x=VX(E.x),y0=(top-(baseY(E.d)+g.y1))*sy,y1=(top-(baseY(E.d)+g.y0))*sy,pw=g.w*sx;
@@ -2772,6 +2775,10 @@ document.addEventListener('click',e=>{
   if(selL&&!e.target.closest('svg.leads,#leads,#ip-leads,#lselbar'))leadPick(null);
   if(S&&S.sel&&!pick&&!e.target.closest('.dev,.sdev,.ins,.lib,.v3,#pick,#cmdk,dialog,button,a,input,select,textarea,label,[data-p],[data-pwin],[data-pwsock],[data-sid],[data-locate],[data-lrow],[data-lsel],#lselbar,#leadbar,#pwrbar,.planmenu,.rackhead,svg.leads path.lhit,svg.leads circle'))select(null);
 });
+// Lead focus: with a unit that has data ports selected, only its own leads show (highlighted) and the units at their far ends are marked.
+function focusDev(){const d=S&&S.sel&&byId(S.sel);return d&&d.u!=null&&T[d.type]&&nports(T[d.type])>0?d.id:null}
+const focusOk=l=>{const f=focusDev();return !f||l.a.d===f||l.b.d===f};
+function peersOf(){const f=focusDev(),s=new Set();if(f)for(const l of S.leads||[]){if(l.a.d===f)s.add(l.b.d);else if(l.b.d===f)s.add(l.a.d)}s.delete(f);return s}
 function leadAt(d,p){if(d===EXT_ID)return null;return (S.leads||[]).find(l=>(l.a.d===d&&l.a.p===p)||(l.b.d===d&&l.b.p===p))}
 function otherEnd(l,d,p){return l.a.d===d&&l.a.p===p?l.b:l.a}
 function badge(sel,n){const b=$(sel);b.hidden=!n;b.textContent=n||''}
@@ -2833,6 +2840,7 @@ let v3=null,v3busy=false;
 let doors3=false,thermal3=false,explode3=0,theme3=(document.documentElement.dataset.uiTheme==='light'?'light':'dark'),dock3Closed=false;
 function snap3d(){
   const rs=showAll?S.racks:[R()],units=[],leads=[],powerLeads=[],trays=[];
+  const peers=peersOf();
   rs.forEach(r=>{
     S.devices.forEach(d=>{if(d.rack!==r.id||d.u==null)return;const t=T[d.type],m=MT(d),f=frame(d),ports=[];
       // (a brush panel's entry points aren't drawn in 3D: its leads still come out of the brush)
@@ -2849,9 +2857,9 @@ function snap3d(){
       units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,jacks,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
-        d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,deep:!!(deepOf(d)||{}).hard,ports,
+        d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,peer:peers.has(d.id),deep:!!(deepOf(d)||{}).hard,ports,
         ...(t.face?(()=>{const b=faceBox(d);return {faceId:d.type,fbox:{x0:b.x0,y0:b.y0,s:b.s},tags:patchTags(d),labs:patchLabs(d),poeOff:Object.keys(d.ports||{}).filter(k=>d.ports[k].poe==='off').map(Number)}})():{})})});
-    (showLeads?S.leads||[]:[]).forEach(l=>{const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),media:l.media||'cat6',pts:q.pts.map(p=>p.slice()),direct:q.direct,ends:[q.A,q.B].map(E=>E.f||E.lk||'f')})});
+    (showLeads?S.leads||[]:[]).forEach(l=>{if(!focusOk(l))return;const q=leadRoute(l);if(q&&q.pts&&q.A.r===r&&q.pts.length>1)leads.push({id:l.id,rack:r.id,color:leadColour(l),media:l.media||'cat6',pts:q.pts.map(p=>p.slice()),direct:q.direct,hl:!!focusDev(),ends:[q.A,q.B].map(E=>E.f||E.lk||'f')})});
     powerLeadsOf(r.id).forEach(pl=>powerLeads.push({id:pl.id,rack:r.id,color:pl.color,kind:pl.kind,pts:pl.pts}));
     const cm=cmOf(r),sx=SIDEX(r),top=r.size*MMU,use=useOf(r);
     if(cm.on)for(const sd of ['L','R']){const k=sd==='L'?cm.left:cm.right;

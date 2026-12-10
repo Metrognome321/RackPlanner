@@ -19,6 +19,7 @@ const MAX_TEX = 2048;            // widest face texture
 const FONT = '"IBM Plex Sans Condensed", "Arial Narrow", sans-serif';
 const STATUS = { keep: '#8d8c86', maybe: '#f59e0b', remove: '#f43f5e', new: '#10b981' };
 const CYAN = '#38bdf8';
+const PEER = '#facc15';   // units at the far end of the selected unit's leads
 const LED = '#10b981';
 const VIEWS = { front: [0, 0, 1], rear: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], iso: [-0.38, 0.32, 1] };
 const ACTIVE = new Set(['switch', 'mx', 'net', 'server', 'ups', 'fibre']);
@@ -635,11 +636,13 @@ export function mount(el, bridge, opts = {}) {
     battRing: std(0xc0262d, 0.1, 0.5),
     deep: basic(STATUS.remove, { transparent: true, opacity: 0.6, depthWrite: false }),
     glow: basic(CYAN, { transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }),
+    peerGlow: basic(PEER, { transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }),
+    leadEnd: basic('#ffffff', { transparent: true, opacity: 0.9, depthWrite: false }),
     ledCyan: basic(0x38bdf8, { toneMapped: false }),
     cur: line(CYAN, 0.75),
     airflowCold: basic(0x38bdf8, { transparent: true, opacity: 0.72 }),
     airflowHot: basic(0xf97316, { transparent: true, opacity: 0.78 }),
-    edge: { keep: line(0x000000, 0.52), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN) },
+    edge: { keep: line(0x000000, 0.52), new: line(STATUS.new), remove: line(STATUS.remove), maybe: dashed(STATUS.maybe), unknown: dashed(0xa0a6ae), sel: line(CYAN), peer: line(PEER) },
   };
   const FIN = {
     silver: std(0xc4cbd4, 0.74, 0.28),
@@ -875,6 +878,7 @@ export function mount(el, bridge, opts = {}) {
     const z0 = onShelf ? (rear ? D.use - 3 - dd : 3) : inw ? (rear ? D.use : -dd) : rear ? D.use - dd : 0;
     const z1 = onShelf ? (rear ? D.use - 3 : 3 + dd) : inw ? (rear ? D.use + dd : 0) : rear ? D.use : dd;
     const sel = !!u.sel || (selId != null && u.id === selId);
+    const peer = !sel && !!u.peer;
     const shelf = u.draw === 'shelf';
     const fh = shelf ? Math.min(h, SHELF_LIP) : h;
     const yf = y;
@@ -1095,13 +1099,13 @@ export function mount(el, bridge, opts = {}) {
       ug.add(face); picks.push(face);
 
       const tmp = new THREE.BoxGeometry(w, eh, dd);
-      const em = sel ? M.edge.sel : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
+      const em = sel ? M.edge.sel : peer ? M.edge.peer : (u.status !== 'keep' && M.edge[u.status]) || (known ? M.edge.keep : M.edge.unknown);
       const lines = new THREE.LineSegments(new THREE.EdgesGeometry(tmp), em);
       tmp.dispose();
       lines.position.set(x + w / 2, yf + eh / 2, -(z0 + z1) / 2);
       if (lines.material.isLineDashedMaterial) lines.computeLineDistances();
       ug.add(lines);
-      if (sel) ug.add(boxMesh(M.glow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
+      if (sel || peer) ug.add(boxMesh(sel ? M.glow : M.peerGlow, [x - 2.5, x + w + 2.5, yf - 2.5, yf + eh + 2.5, z0 - 2.5, z1 + 2.5]));
     }
     if (u.deep) {
       const zb = lookR ? z0 : z1;
@@ -1253,10 +1257,21 @@ export function mount(el, bridge, opts = {}) {
       const curve = isSameRowLoop ? hangCurve(pts[0], pts[pts.length - 1], pts[1]) : leadCurve(pts, 24);
       const segs = Math.round(Math.min(700, Math.max(16, curve.getLength() / 3.5)));
       const col = /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#38bdf8';
-      const radius = l.media === 'fibre' ? 2.1 : l.media === 'dac' ? 3.8 : 3.0;
+      const radius = (l.media === 'fibre' ? 2.1 : l.media === 'dac' ? 3.8 : 3.0) * (l.hl ? 1.35 : 1);
       const mk = col + '|' + (l.media || 'cat6');
       if (!leadMats.has(mk)) leadMats.set(mk, bm(std(col, l.media === 'dac' ? 0.25 : 0.06, 0.34)));
       e.dataLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 8, false), leadMats.get(mk)));
+      if (l.hl) {
+        // the selected unit's leads: a glow sleeve in the lead's colour and a bright marker on each end
+        const gk = 'glow|' + col;
+        if (!leadMats.has(gk)) leadMats.set(gk, bm(basic(col, { transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending })));
+        e.dataLeads.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius + 3.5, 8, false), leadMats.get(gk)));
+        for (const ep of [pts[0], pts[pts.length - 1]]) {
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(radius + 3, 14, 10), M.leadEnd);
+          dot.position.copy(ep);
+          e.dataLeads.add(dot);
+        }
+      }
     }
 
     // Physical 3D Power Cables (heavy-gauge insulated cords + IEC/UK plug boots)

@@ -357,6 +357,11 @@ The Front and Rear views look straight at the ports, as you would standing in fr
 seen end-on over its port, in the lead's colour, and the cable runs from it to the other end. Leads to ports on
 the other side of the rack are dashed.
 
+Select a unit with network ports (a switch, patch panel, router and so on) and only its own leads show, in the
+Front, Rear and 3D views: they're drawn thicker with a glow, with a dot on each end in 3D, and the units at their
+other ends get a yellow outline. Leads between other units are hidden until you click away to clear the selection.
+Power cables and printing aren't affected.
+
 Press **Plan a lead**, click a patch panel port, then a switch or MX port (or another patch port).
 The lead is drawn on the rack and gets an estimated length, rounded up to a stock size.
 Or click any port and use **Connect to** in its box: choose the unit (any unit with ports, in
