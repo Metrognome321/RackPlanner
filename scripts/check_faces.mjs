@@ -90,7 +90,8 @@ function checkOrder(id, it, P) {
   for (const e of entries(id)) {
     const g = (it.groups || []).find((x) => x.id === e.group);
     if (!g) { fail(id, `research layout names group ${e.group}, not in the catalogue`); continue; }
-    if (String(e.numbering || '').toLowerCase().includes('row-major')) continue;
+    // a group with any row-major entry is skipped whole: the order is checked across the whole group
+    if (entries(id).some((x) => x.group === e.group && String(x.numbering || '').toLowerCase().includes('row-major'))) continue;
     const rows = +e.rows || 1;
     const ps = [];
     for (let j = 0; j < g.c; j++) ps.push(P.get(off[g.id] + j));

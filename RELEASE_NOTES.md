@@ -1,3 +1,8 @@
+## What's Changed in v2.10.2
+
+- **Cisco SF300-24P port numbers now match the switch**: ports 1-12 run along the top row and 13-24 along the bottom row, as printed on the unit (it used to number them odd on top, even below, like most switches). 2D, 3D and printouts all follow it.
+- Leads keep their port numbers, so a lead on port 2 now shows at the second jack of the top row, where it really is. The Gigabit uplinks and SFP slots are unchanged.
+
 ## What's Changed in v2.10.1
 
 Two Cisco routers added to the equipment library (Cisco brand, Routers and firewalls), from photos of the real units and Cisco's data sheets.

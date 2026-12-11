@@ -17396,7 +17396,7 @@
      "h": 26.4,
      "rows": 2,
      "cols": 12,
-     "numbering": "odd-top: port 1 top-left, port 2 below it",
+     "numbering": "row-major: ports 1-12 along the top row, 13-24 along the bottom row (as printed on the unit)",
      "pitch": {
       "x": 14.5,
       "y": 13.6
