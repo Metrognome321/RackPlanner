@@ -265,6 +265,8 @@
   "C8355-G2": "2dc ; two 110W adapters in the box",
   "C8375-E-G2": "2c14 ; two 400W AC supplies",
   "C1111-8P": "dc ; external adapter (150W for PoE)",
+  "C887VA-K9": "dc ; external 60W 12V adapter",
+  "CISCO1921/K9": "c14 ; internal 60W power supply",
   "C1121X-8P": "dc ; external adapter (150W for PoE)",
   "ISR4321/K9": "c14 ; internal power supply",
   "ISR4331/K9": "c14 ; internal power supply",

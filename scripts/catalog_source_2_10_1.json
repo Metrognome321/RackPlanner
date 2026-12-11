@@ -1,0 +1,64 @@
+{
+ "note": "2.10.1 research: Cisco 887VA and Cisco 1921, from the user's photos plus Cisco's data sheets. Frozen; hand fixes go in catalog_overrides.json.",
+ "devices": [
+  {
+   "vendor": "Cisco",
+   "model": "Cisco 887VA VDSL2/ADSL2+ Router",
+   "sku": "C887VA-K9",
+   "category": "router",
+   "family": "ISR 800",
+   "mount": "desktop-or-shelf",
+   "heightU": 1,
+   "widthMm": 325,
+   "depthMm": 249,
+   "heightMm": 44,
+   "mountOptions": "Desktop or wall. No 19in kit is listed for the 880 series (ACS-890-RM-19= is for the 890 series), so in a rack it sits on a shelf. 44 mm tall without its rubber feet, 48 mm with them.",
+   "ports": [
+    {"count": 1, "kind": "rj45", "label": "VDSL2/ADSL2+ WAN (RJ11)", "at": "rl"},
+    {"count": 4, "kind": "rj45", "label": "FE LAN 0-3 (10/100)", "at": "rl"},
+    {"count": 1, "kind": "console-rj45", "label": "Console/AUX RJ45", "at": "rl"}
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 60,
+   "notes": "End of sale. All ports are on the back: DSL WAN, 4 FE LAN, console/AUX, optional PoE input (48V) and the 12V DC inlet for the external 60W adapter. 2.5 kg.",
+   "sourceUrl": "https://www.cisco.com/c/en/us/products/collateral/routers/800-series-routers/data_sheet_c78-613481.html",
+   "confidence": "high",
+   "build": {
+    "mounts": [],
+    "shelf": {"w": 325, "h": 44},
+    "eol": "End of sale",
+    "note": "Desktop unit: no 19in kit for the 880 series, so it goes on a shelf. All ports on the back. External 60W 12V adapter."
+   }
+  },
+  {
+   "vendor": "Cisco",
+   "model": "Cisco 1921 Integrated Services Router",
+   "sku": "CISCO1921/K9",
+   "category": "router",
+   "family": "ISR G2 1900",
+   "mount": "19in",
+   "heightU": 1,
+   "widthMm": 343,
+   "depthMm": 292,
+   "heightMm": 44,
+   "mountOptions": "1U. 19in brackets are not in the box: order ACS-1900-RM-19=. Also desktop or wall.",
+   "ports": [
+    {"count": 2, "kind": "rj45", "label": "Gigabit WAN GE0/0 and GE0/1 (10/100/1000)", "at": "rr"},
+    {"count": 1, "kind": "console-rj45", "label": "Console RJ45", "at": "rr"},
+    {"count": 1, "kind": "console-mini-usb", "label": "Console mini-USB", "at": "rr"},
+    {"count": 2, "kind": "usb-a", "label": "USB 2.0", "at": "rr"}
+   ],
+   "poeBudgetW": 0,
+   "maxPowerW": 60,
+   "notes": "End of sale. All ports are on the back: 2 GE, 2 EHWIC slots, console RJ45 and mini-USB, AUX, 2 USB. Internal AC supply with a C14 inlet and an on/off switch (60W; 70W with the optional PoE supply). 3.1 kg.",
+   "sourceUrl": "https://www.cisco.com/c/en/us/products/collateral/routers/1900-series-integrated-services-routers-isr/data_sheet_c78-598389.html",
+   "confidence": "high",
+   "build": {
+    "mounts": [{"std": 19, "h": 1, "how": "kit", "kit": "ACS-1900-RM-19="}],
+    "shelf": {"w": 343, "h": 44},
+    "eol": "End of sale",
+    "note": "Rack brackets sold separately (ACS-1900-RM-19=). All ports on the back, plus 2 EHWIC slots. Internal 60W AC supply."
+   }
+  }
+ ]
+}

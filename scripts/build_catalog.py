@@ -32,7 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SOURCE = HERE / 'catalog_source.json'
-EXTRA_SOURCES = [HERE / 'catalog_source_10in.json', HERE / 'catalog_source_2_6.json', HERE / 'catalog_source_2_6_4.json']
+EXTRA_SOURCES = [HERE / 'catalog_source_10in.json', HERE / 'catalog_source_2_6.json', HERE / 'catalog_source_2_6_4.json', HERE / 'catalog_source_2_10_1.json']
 OVERRIDES = HERE / 'catalog_overrides.json'
 IDS = HERE / 'catalog_ids.json'
 OUT = ROOT / 'src' / 'static' / 'catalog.js'

@@ -1,3 +1,12 @@
+## What's Changed in v2.10.1
+
+Two Cisco routers added to the equipment library (Cisco brand, Routers and firewalls), from photos of the real units and Cisco's data sheets.
+
+- **Cisco 887VA** (C887VA-K9): VDSL2/ADSL2+ router, 325 x 249 mm, desktop only, so it sits on a shelf. 1 DSL WAN, 4 FE LAN and a console port, all on the back. External 60W 12V adapter.
+- **Cisco 1921** (CISCO1921/K9): ISR G2, 1U. Rack brackets aren't in the box (ACS-1900-RM-19=). 2 Gigabit WAN, console (RJ45 and mini-USB) and 2 USB on the back, plus 2 EHWIC slots. Internal 60W supply with a C14 inlet.
+
+Both are marked end of sale. Everything else in the catalogue is unchanged.
+
 ## What's Changed in v2.10.0
 
 A visual and usability pass over the whole app. Plans, layouts, leads, lengths, printouts and the 3D view work exactly as before.

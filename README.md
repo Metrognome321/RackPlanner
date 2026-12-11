@@ -102,6 +102,8 @@ and UPS units, plus general kit such as patch panels, brush panels, shelves, PDU
   10-inch mount or is narrow enough (222 mm or less) to sit on a 10-inch shelf.
 - Hover over a model to see its part number and notes, such as "rack kit sold separately" or an end-of-sale date.
 - Sizes and ports come from the makers' datasheets (December 2026). Check the important ones before you order.
+- **Added in 2.10.1:** Cisco 887VA (VDSL2/ADSL2+ router, sits on a shelf) and Cisco 1921 (1U, rack kit
+  ACS-1900-RM-19= sold separately).
 - **Added in 2.6:** Meraki MX84, D-Link DGS-3100-24, Cisco SF300-24P, Cisco Catalyst 2960-S (24 and 48 port, with
   the USB, mini-USB console, RJ45 console and management ports, and the rear stack ports), the APC Smart-UPS SRT
   6000 VA in its UK version (SRT6KRMXLI, 230 V with IEC C13 and C19 sockets) and the US one (SRT6KRMXLT), both
