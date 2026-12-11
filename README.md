@@ -193,6 +193,24 @@ takes U1 upward on that side. **Take off the floor** in the Unit tab puts it bac
 - **New plan** and **Add rack** ask for the rack's name, height, 19-inch or 10-inch, cabinet width and depth first.
   You can change them later under the **Rack** tab.
 
+## AI assistant (Claude or ChatGPT)
+
+Optional, and only on the shared server. Add an API key once under **Rack → AI assistant → AI settings**: pick
+Claude (key from console.anthropic.com) or ChatGPT (key from platform.openai.com), paste the key and press Save.
+The key is kept on the RackPlanner server in `data\ai.json`, never in the browser, and the page only ever shows its
+last four characters. Anyone who can open the page can use it, and each use is billed to that key. You can also set
+`ANTHROPIC_API_KEY` or `OPENAI_API_KEY` on the server PC instead. Model defaults: `claude-opus-5-5` and `gpt-5`;
+change them in the settings.
+
+- **Fill in with AI** (Library → Add your own equipment): type a model name or part number. The AI looks the device
+  up and fills in the form: name, look, height, width, depth, power inlet, power supplies and every port group.
+  It says how sure it is. Check it, then press Add as usual.
+- **Rack from a photo** (Rack tab → AI assistant): pick a photo of a rack, or use the plan's own photo. The AI lists
+  what it can see from the top down and adds it as a new rack: library models where it recognises the part number,
+  generic patch panels, cable managers, blanks and shelves, and anything else as new own equipment. Units are marked
+  Keep. Anything that clashes moves up to 3 U or goes to the tray. Check it against the photo; Undo takes it all back.
+- Your own equipment now has a **Depth (mm)** field too, so it can share a U with kit on the other rails.
+
 ## Rack depth
 
 Each rack has a **cabinet depth** (the outside size) and a **usable depth** (from the front rails to the back,

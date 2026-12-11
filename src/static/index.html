@@ -301,6 +301,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .sync[data-s=busy]::before{background:var(--may)}
 .sync[data-s=bad]::before{background:var(--rem)}
 .sync[data-s=local]::before{background:var(--mute)}
+.kai{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin:8px 0 4px}.kai[hidden],.aiopt[hidden]{display:none}.kai .note{grid-column:1/-1;margin:0}#ai-set{margin-top:8px}
 .srv{display:none}
 body.shared .srv{display:grid}
 body.shared .loc{display:none}
@@ -817,6 +818,11 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
       <p class="note">Drag into the rack, hover for faceplate &amp; specs, or click + to add to tray.</p>
       <details id="own-d"><summary>Add your own equipment</summary>
         <p class="note" style="margin:0">Saved with the layout, so the whole team gets it.</p>
+        <div class="kai aiopt" hidden>
+          <label class="f">Fill in from a model name<input id="k-ai-q" maxlength="200" placeholder="e.g. Cisco C9300-48P" spellcheck="false"></label>
+          <button id="k-ai" title="Ask the AI to look up the model and fill in the form below. Check it, then press Add.">Fill in with AI</button>
+          <p class="note" id="k-ai-note" aria-live="polite" hidden></p>
+        </div>
         <div class="ownf">
           <label class="f">Name<input id="k-name" maxlength="40" placeholder="e.g. Synology RS822+"></label>
           <label class="f">Looks like<select id="k-look"></select></label>
@@ -824,6 +830,7 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           <label class="f">Width<select id="k-w"><option value="19">19-inch</option><option value="10">10-inch</option></select></label>
           <label class="f">Power in<select id="k-pw"></select></label>
           <label class="f">Power supplies<select id="k-pwn"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+          <label class="f">Depth (mm)<input id="k-dep" type="number" min="20" max="1500" step="5" inputmode="numeric" placeholder="Unknown" title="Front to back. Leave blank if you don't know it: unknown depth keeps the rear rails behind it free."></label>
           <button id="k-add" class="pri">Add</button>
         </div>
         <div id="k-gbox" hidden>
@@ -1013,6 +1020,24 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
           <div id="photo-box"></div>
           <div class="tools"><button id="photo-up">Upload a photo</button><button id="photo-rm" class="danger">Remove photo</button><input type="file" id="photo-in" accept="image/*" hidden></div>
           <p class="note" title="Photos are shrunk before upload, and phone location data is dropped.">Optional. Shrunk, with location data dropped.</p>
+          </div>
+          </details>
+          <details class="sec" id="ai-sec" data-sec="ai" open hidden><summary><h3 class="sec-t">AI assistant</h3> <small id="ai-cur">Off</small></summary>
+          <div class="sec-b">
+          <div class="aiopt" hidden>
+            <div class="tools"><button id="ai-rack" class="pri" title="Pick a photo of a rack. The AI lists what it can see and adds it as a new rack, to check and edit.">Rack from a photo</button><button id="ai-rack-ph" hidden title="Read the photo saved with this plan">Use the plan's photo</button><input type="file" id="ai-rack-in" accept="image/*" hidden></div>
+            <label class="f">Anything the AI should know (optional)<input id="ai-hint" maxlength="300" placeholder="e.g. 42U rack, rail numbers count from the top"></label>
+            <p class="note" id="ai-rnote" aria-live="polite">Adds a new rack with the kit the AI can see. Check it against the photo; Undo takes it all back.</p>
+          </div>
+          <details id="ai-set"><summary>AI settings</summary>
+            <div class="rset">
+              <label class="f">AI<select id="ai-prov"><option value="claude">Claude (Anthropic)</option><option value="openai">ChatGPT (OpenAI)</option></select></label>
+              <label class="f">Model<input id="ai-model" maxlength="60" spellcheck="false" autocomplete="off"></label>
+              <label class="f">API key<input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
+            </div>
+            <div class="tools"><button id="ai-save" class="pri">Save</button><button id="ai-clr" class="danger" hidden>Remove key</button></div>
+            <p class="note" id="ai-msg"></p>
+          </details>
           </div>
           </details>
           <details class="sec" data-sec="share" open><summary><h3 class="sec-t">Save and share</h3></summary>
@@ -1349,6 +1374,7 @@ function cleanKit(a){
       if(k.look==='net'){o.groups=cleanGroups(k.groups);if(!o.groups.length)o.groups=[{id:'g0',n:'LAN',c:8,t:'rj'}]}
       // its power inlet (2.7) and how many power supplies; left out, the look's usual one
       if(typeof k.pw==='string'&&PIN[k.pw]&&k.pw!=='rps')o.pw=k.pw;const pn=parseInt(k.pwn,10);if(pn>=2&&pn<=4)o.pwn=pn;
+      {const dp=parseInt(k.dep,10);if(dp>=20&&dp<=1500)o.dep=dp}// depth front to back, mm (2.11); left out = unknown
       return o});
 }
 // Where each port of a network device sits, in mm (same frame as portGeo). Ports are right-aligned like a
@@ -1382,7 +1408,7 @@ function netLayout(groups,h,fw=WMM,x0){
 // Put the layout's custom kit into the catalogue T, replacing any from a previous layout.
 function registerKit(kit){
   for(const k of Object.keys(T))if(!BUILTIN.has(k))delete T[k];
-  for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1,b:'mine',cat:LOOKCAT[k.look]||'other'};if(k.w===10)T[k.id].w=10;
+  for(const k of kit){const L=LOOKS[k.look];T[k.id]={name:k.name,h:k.h,draw:L.draw,ports:L.ports,pre:kitPre(k.name),custom:1,b:'mine',cat:LOOKCAT[k.look]||'other'};if(k.w===10)T[k.id].w=10;if(k.dep)T[k.id].dep=k.dep;
     if(k.look==='net'){const g=netLayout(k.groups,k.h,FW(T[k.id]));Object.assign(T[k.id],{groups:k.groups,ports:g.map.length,map:g.map,lk:g.lk});if(k.groups.some(g=>/wan|internet/i.test(g.n)))T[k.id].cat='gateway'}
     // own PDU: sockets from its name ("6-way", "C13"), switched like the built-in ones
     if(k.look==='pdu'){const m=k.name.match(/(\d+)\s*-?\s*way/i);Object.assign(T[k.id],{so:m?Math.max(1,Math.min(24,+m[1])):undefined,sock:/C13|IEC/i.test(k.name)?'c13':'uk',sw:1})}
@@ -2106,7 +2132,7 @@ async function boot(){
       document.body.classList.add('shared');
       try{$('#me').value=localStorage.getItem(ME)||''}catch(e){}
       await openPlan(pickPlan());
-      checkVer();setInterval(poll,4000);return;
+      checkVer();setInterval(poll,4000);aiLoad();return;
     }
   }catch(e){}
   plans=localPlans();await openPlan(pickPlan());
@@ -3945,7 +3971,7 @@ function kitForm(k){// k = a kit entry to edit, or null to go back to adding
   $('#k-w').value=k&&k.w===10?'10':'19';
   if(k){$('#k-look').value=k.look;$('#k-h').value=k.h;kGroups=k.look==='net'?k.groups.map(g=>({...g})):[{n:'LAN',c:8,t:'rj'}]}
   else kGroups=[{n:'LAN',c:8,t:'rj'}];
-  $('#k-pw').value=k?k.pw||KITPW[k.look]||'none':KITPW[$('#k-look').value]||'none';$('#k-pwn').value=String(k&&k.pwn||1);
+  $('#k-pw').value=k?k.pw||KITPW[k.look]||'none':KITPW[$('#k-look').value]||'none';$('#k-pwn').value=String(k&&k.pwn||1);$('#k-dep').value=k&&k.dep?k.dep:'';
   $('#k-add').textContent=k?'Save':'Add';$('#k-editbar').hidden=!k;$('#k-editmsg').textContent=k?`Editing ${k.name}`:'';
   syncLook();
 }
@@ -3957,7 +3983,7 @@ $('#k-add').onclick=()=>{
   const old=kEdit&&S.kit.find(x=>x.id===kEdit);
   if(Object.entries(T).some(([id,t])=>id!==kEdit&&t.name.toLowerCase()===name.toLowerCase())){toast(`There's already a "${name}" in the list`);return}
   if(look==='net'&&!cleanGroups(kGroups).length){toast('Give at least one group a number of ports');return}
-  const k=cleanKit([{id:old?old.id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value,w:kW(),groups:kGroups,pw:$('#k-pw').value,pwn:$('#k-pwn').value}])[0];
+  const k=cleanKit([{id:old?old.id:'c'+Date.now().toString(36),name,look,h:$('#k-h').value,w:kW(),groups:kGroups,pw:$('#k-pw').value,pwn:$('#k-pwn').value,dep:$('#k-dep').value}])[0];
   if(old){saveKit(old,k);return}
   snap();S.kit.push(k);registerKit(S.kit);kitForm(null);render();toast(`${k.name} added. Drag it onto the rack or tap it.`);
 };
@@ -4881,7 +4907,7 @@ $('#b-undo').onclick=undo;
 $('#b-reset').onclick=()=>{snap();const {key,kit,build,photo,topo,notes}=S,r0=S.racks[0];S=initial(build,{name:r0.name,size:r0.size,std:r0.std,mm:r0.mm,dep:r0.dep,use:r0.use});Object.assign(S,{key,kit,build,photo,topo,notes});registerKit(kit);setCur('r1');rebuildPT();render();
   toast((build==='new'?'Reset to an empty rack with the new kit in the tray':build==='existing'?'Reset to an empty rack':'Reset to the starting layout of the existing rack')+'. Your key and own equipment are kept. Undo to go back.')};
 function renderBuild(){
-  const tk=S.build!=='new';$('#r-build').value=S.build;$('#photo-card').hidden=!tk;
+  const tk=S.build!=='new';$('#r-build').value=S.build;$('#photo-card').hidden=!tk;$('#ai-rack-ph').hidden=!(tk&&S.photo);
   $('#b-reset').title=tk?'Back to the starting layout of the existing rack':'Back to an empty rack with the new kit in the tray';
   if(!tk)return;
   const box=$('#photo-box');let src=null;
@@ -6046,6 +6072,154 @@ function route(){
 addEventListener('hashchange',route);route();
 // for the automated checks only: ?dbg in the address exposes a few internals
 if(/[?&]dbg\b/.test(location.search))window.RPdbg={get S(){return S},get v3(){return v3},leadRoute,uName,lookOf,clashOf,select,fmtM,byId,anchors,createLead,setLeadMode,autoWirePower,renderAudit};
+/* ---- AI assistant (2.11): fill in own equipment from a model name, and build a rack from a photo.
+   The API key lives on the server (api/ai); the page only learns whether one is set and its last 4 characters. ---- */
+let AI=null;// {on, provider, model, where:'saved'|'env', hint, providers:{id:{name,model}}}
+const aiNum=(v,lo,hi,d)=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d};
+async function aiLoad(){
+  try{const r=await fetch('api/ai',{cache:'no-store'});if(!r.ok||!(r.headers.get('content-type')||'').includes('json'))throw 0;AI=await r.json()}
+  catch(e){AI=null;$('#ai-sec').hidden=true;return}// a server without the AI part (or an older one): no AI controls
+  aiShow();
+}
+function aiShow(){
+  const on=!!(AI&&AI.on),P=(AI&&AI.providers)||{};
+  $('#ai-sec').hidden=false;document.querySelectorAll('.aiopt').forEach(e=>{e.hidden=!on});
+  $('#ai-cur').textContent=on?((P[AI.provider]||{}).name||'On').replace(/ \(.*/,''):'Off';
+  if(on){$('#ai-prov').value=AI.provider;$('#ai-model').value=AI.model}
+  else if(!$('#ai-model').value)$('#ai-model').value=(P[$('#ai-prov').value]||{}).model||'';
+  $('#ai-set').open=!on;
+  $('#ai-key').value='';$('#ai-key').placeholder=on&&AI.where==='saved'?`Saved (${AI.hint}). Paste a new one to replace it`:'Paste the key';
+  $('#ai-clr').hidden=!(on&&AI.where==='saved');
+  $('#ai-msg').textContent=on
+    ?(AI.where==='env'?`Using the key set on the server PC (${AI.hint}). `:`Key saved on the RackPlanner server (${AI.hint}). `)+'Anyone who can open this page can use it, and each use is billed to that key.'
+    :'Paste an API key from console.anthropic.com (Claude) or platform.openai.com (ChatGPT). It is kept on the RackPlanner server, never in the browser.';
+}
+$('#ai-prov').addEventListener('change',()=>{const P=(AI&&AI.providers)||{};$('#ai-model').value=(P[$('#ai-prov').value]||{}).model||''});
+async function aiPut(body){
+  const r=await fetch('api/ai',{method:'PUT',headers:JSONH,body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||`The settings couldn't be saved (${r.status})`);AI=j;aiShow();
+}
+$('#ai-save').onclick=async()=>{
+  const key=$('#ai-key').value.trim(),prov=$('#ai-prov').value;
+  if(!key&&!(AI&&AI.on&&AI.where==='saved'&&AI.provider===prov)){toast('Paste an API key first');$('#ai-key').focus();return}
+  try{await aiPut({provider:prov,model:$('#ai-model').value.trim(),key});toast(`AI assistant on: ${$('#ai-prov').selectedOptions[0].textContent}`)}
+  catch(e){toast(e.message,{kind:'warn'})}
+};
+$('#ai-key').addEventListener('keydown',e=>{if(e.key==='Enter')$('#ai-save').click()});
+$('#ai-clr').onclick=async()=>{
+  if(!confirm('Remove the saved AI key from the server? The AI buttons go away for everyone until a key is added again.'))return;
+  try{await aiPut({clear:true});toast('AI key removed')}catch(e){toast(e.message,{kind:'warn'})}
+};
+async function aiPost(path,body){
+  const r=await fetch('api/ai/'+path,{method:'POST',headers:JSONH,body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||`The AI request failed (${r.status})`);return j;
+}
+const aiBusy=(b,on,txt)=>{if(on){b.dataset.t=b.textContent;b.textContent=txt;b.disabled=true;b.setAttribute('aria-busy','true')}else{b.textContent=b.dataset.t||b.textContent;b.disabled=false;b.removeAttribute('aria-busy')}};
+const SURE={high:'Matched the model',medium:'Probably right',low:'A best guess'};
+
+/* fill in the own-equipment form from a model name */
+$('#k-ai').onclick=async()=>{
+  const q=$('#k-ai-q').value.trim()||$('#k-name').value.trim();
+  if(!q){toast('Type a model name or part number first');$('#k-ai-q').focus();return}
+  const b=$('#k-ai'),note=$('#k-ai-note');aiBusy(b,true,'Looking it up…');note.hidden=true;
+  try{const {device:v}=await aiPost('device',{q});aiFill(v||{})}
+  catch(e){note.hidden=false;note.textContent=e.message;toast(e.message,{kind:'warn'})}
+  finally{aiBusy(b,false)}
+};
+$('#k-ai-q').addEventListener('keydown',e=>{if(e.key==='Enter')$('#k-ai').click()});
+function aiFill(v){
+  if(kEdit)kitForm(null);// a lookup always starts a new entry
+  const w=String(v.w)==='10'?'10':'19';let look=LOOKS[v.look]?v.look:'net';if(ONLY[look]&&String(ONLY[look])!==w)look='net';
+  $('#k-w').value=w;$('#k-look').value=look;$('#k-h').value=aiNum(v.h,1,10,1);
+  $('#k-name').value=String(v.name||$('#k-ai-q').value).trim().slice(0,40);
+  kGroups=look==='net'&&Array.isArray(v.groups)&&v.groups.length?v.groups.slice(0,MAXG).map(g=>({n:String(g.n||'').slice(0,12),c:aiNum(g.c,1,MAXP,1),t:PTYPES[g.t]?g.t:'rj',at:PLACES[g.at]?g.at:'fr'})):[{n:'LAN',c:8,t:'rj'}];
+  $('#k-pw').value=PIN[v.pw]&&v.pw!=='rps'?v.pw:KITPW[look]||'none';$('#k-pwn').value=String(aiNum(v.pwn,1,4,1));
+  $('#k-dep').value=v.dep>=20&&v.dep<=1500?Math.round(v.dep):'';
+  syncLook();
+  const name=$('#k-name').value,dup=Object.values(T).find(t=>t.name.toLowerCase()===name.toLowerCase());
+  const note=$('#k-ai-note');note.hidden=false;
+  note.textContent=`${SURE[v.sure]||'Filled in'}${v.note?': '+String(v.note).trim():'.'} ${dup?`There's already a "${dup.name}" in the library: rename this one or use that.`:'Check the details, then press Add.'}`;
+  $('#k-name').focus();
+}
+
+/* a rack from a photo */
+function aiImg(src){// a File or a loaded <img>, as a JPEG data URL at most 1568 px on the long side (what the AI reads best)
+  const draw=im=>{const k=Math.min(1,1568/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)};
+  if(src instanceof HTMLImageElement)return Promise.resolve(draw(src));
+  return new Promise((ok,bad)=>{const u=URL.createObjectURL(src),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);try{ok(draw(im))}catch(e){bad(e)}};im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('read'))};im.src=u});
+}
+$('#ai-rack').onclick=()=>$('#ai-rack-in').click();
+$('#ai-rack-in').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)aiRack(f,$('#ai-rack'))});
+$('#ai-rack-ph').onclick=()=>{const im=$('#photo-box img');if(!im||!im.naturalWidth){toast("The plan's photo isn't loaded");return}aiRack(im,$('#ai-rack-ph'))};
+async function aiRack(src,b){
+  let image;try{image=await aiImg(src)}catch(e){toast("That file couldn't be read as a picture",{kind:'warn'});return}
+  const note=$('#ai-rnote');aiBusy(b,true,'Reading the photo…');note.textContent='Reading the photo. This can take a minute.';
+  try{const res=await aiPost('rack',{image,hint:$('#ai-hint').value.trim()});aiBuild(res)}
+  catch(e){note.textContent=e.message;toast(e.message,{kind:'warn'})}
+  finally{aiBusy(b,false)}
+}
+const aiNorm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+// A library model the AI's reading names: same part number, same name, or the longest part number inside its model text.
+function aiMatch(u){
+  const sk=aiNorm(u.sku),md=aiNorm(u.model);if(!sk&&md.length<4)return null;let best=null;
+  for(const [id,t] of Object.entries(T)){if(t.custom)continue;
+    const ts=aiNorm(t.sku),tb=aiNorm(String(t.sku||'').replace(/-hw$/i,'')),tn=aiNorm(t.name);
+    if(sk&&tb&&(sk===ts||sk===tb))return id;
+    if(md&&tn&&md===tn)return id;
+    if(md&&tb.length>=5&&md.includes(tb)&&(!best||tb.length>best[1]))best=[id,tb.length]}
+  return best&&best[0];
+}
+const AIKIND={switch:'Switch',router:'Router',firewall:'Firewall',gateway:'Gateway',server:'Server',nas:'NAS',ups:'UPS',other:'Unit'};
+function aiType(u,std,addKit){
+  const h=aiNum(u.h,1,10,1),ten=std===10,k=u.kind;
+  if(!['patch','fibre','cable-manager','brush','blank','vent','shelf'].includes(k)){const m=aiMatch(u);if(m&&!(ten&&!T[m].w&&(T[m].mounts||[]).every(x=>x.std!==10)))return m}
+  switch(k){
+    case 'patch':return ten?'patch12':u.ports>24||h>=2?'patch48':'patch24';
+    case 'fibre':return 'fibre';
+    case 'cable-manager':return ten?'mgr10':h>=2?'cablemgr2':'cablemgr';
+    case 'brush':return 'brush';
+    case 'vent':return 'vent';
+    case 'blank':return ten?'blank10':h>=2?'blank2':'blank1';
+    case 'shelf':return ten?'shelf10':'shelf';
+    case 'pdu':return ten?'pdu10':'pdu';
+  }
+  const groups=Array.isArray(u.groups)?u.groups.filter(g=>g&&g.c>0):[];
+  const look=k==='ups'?'ups':k==='server'||k==='nas'||(k==='other'&&!groups.length)?'server':'net';
+  const model=String(u.model||'').trim(),generic=!model||/^(a |an )?(\d+u |rack ?mount )?(server|nas|ups|unit|appliance|device)$/i.test(model);
+  if(generic&&look==='server'&&!ten&&h<=2)return h>=2?'server2':'server1';
+  if(generic&&look==='ups'&&!ten&&h===2)return 'ups2';
+  return addKit({name:(model||String(u.label||'').trim()||AIKIND[k]||'Unit').slice(0,40),look,h,w:std,groups:look==='net'?(groups.length?groups:[{n:'',c:24,t:'rj'}]):[],dep:u.dep});
+}
+function aiBuild(res){
+  const units=(Array.isArray(res.units)?res.units:[]).filter(u=>u&&typeof u==='object');
+  if(!units.length){$('#ai-rnote').textContent=(res.note?String(res.note)+' ':'')+'No rack kit was found in the photo.';toast('No rack kit was found in the photo',{kind:'warn'});return}
+  const rk=res.rack||{},std=String(rk.std)==='10'?10:19,top=Math.max(0,...units.map(u=>aiNum(u.u,1,60,1)+aiNum(u.h,1,10,1)-1));
+  const size=aiNum(Math.max(rk.size||0,top,4),4,60,42),c=R();
+  let name=String(rk.name||'').trim().slice(0,30)||'From photo',i=2;const base=name;while(S.racks.some(r=>r.name===name))name=`${base} ${i++}`.slice(0,30);
+  snap();
+  const r={id:'r'+Date.now().toString(36),name,size,std,mm:c.std===std?c.mm:std===10?310:600,dep:c.std===std?c.dep:std===10?300:600,use:0};
+  S.racks.push(r);
+  let kits=0;const seq=Date.now().toString(36);
+  const addKit=o=>{// reuse a model already in the list by name, else add it to the plan's own equipment
+    const hit=Object.entries(T).find(([,t])=>t.name.toLowerCase()===o.name.toLowerCase());if(hit)return hit[0];
+    const k=cleanKit([{id:'c'+seq+(kits++).toString(36),...o}])[0];if(!k)return 'server1';
+    S.kit.push(k);registerKit(S.kit);return k.id};
+  let placed=0,tray=0;
+  for(const u of units.slice().sort((a,b)=>(b.u||0)-(a.u||0)).slice(0,80)){
+    const type=aiType(u,std,addKit);if(!T[type])continue;
+    const d=newDev(type,r.id,null);d.status='keep';
+    const lab=String(u.label||'').trim();if(lab)d.label=lab.slice(0,40);
+    const want=aiNum(u.u,1,size,1);let at=null;
+    for(const dz of [0,1,-1,2,-2,3,-3]){const v=want+dz;if(v>=1&&canPlace(d,r.id,v)){at=v;break}}
+    if(at!=null){d.rack=r.id;d.u=at;placed++}else tray++;
+  }
+  setCur(r.id);render();
+  const msg=`Added ${r.name} (${size}U): ${placed} unit${placed===1?'':'s'} placed${tray?`, ${tray} in the tray (no room where the AI put ${tray>1?'them':'it'})`:''}${kits?`, ${kits} new model${kits>1?'s':''} added to your own equipment`:''}.`;
+  $('#ai-rnote').textContent=`${msg} ${res.note?String(res.note).trim()+' ':''}Check it against the photo; Undo takes it all back.`;
+  toast(msg);
+}
 rebuildPT();paint();boot();
 }
 </script>

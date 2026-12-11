@@ -21,6 +21,11 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
+try:
+    import ai  # the AI helpers (src/ai.py)
+except ImportError:  # run from another folder
+    from src import ai
+
 # Windows can map .js to text/plain in the registry, and browsers refuse to load JavaScript modules served that way
 # (the 3D view is one), so say what .js files are.
 mimetypes.add_type("text/javascript", ".js")
@@ -35,8 +40,9 @@ BASE = Path(sys.executable).resolve().parent if FROZEN else HERE.parent
 STATIC = Path(getattr(sys, "_MEIPASS", HERE)) / "static"
 DATA = BASE / "data"
 PLANS = DATA / "plans"      # one folder per plan: plan.json, layout.json, history/, photo.jpg
+AI_CFG = DATA / "ai.json"  # the AI provider, model and API key (never sent to the page)
 DELETED = DATA / "deleted"  # deleted plans are moved here, so they can be put back by hand
-VERSION = "2.10.0"  # shown in the page's status bar; bump it with each release
+VERSION = "2.11.0"  # shown in the page's status bar; bump it with each release
 MAX_PHOTO = 6 * 1024 * 1024
 KEEP_HISTORY = 200
 MAX_PLANS = 200
@@ -261,6 +267,43 @@ def delete_photo(pid):
         except FileNotFoundError:
             pass
     return "", 204
+
+
+# ---- AI assistant: the key stays here; the page only learns whether one is set ----
+
+def ai_reply(fn):
+    try:
+        return jsonify(fn())
+    except ai.AIError as e:
+        return jsonify({"error": str(e)}), e.status
+
+
+@app.get("/api/ai")
+def ai_get():
+    resp = jsonify(ai.public(ai.load(AI_CFG)))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.put("/api/ai")
+def ai_put():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        abort(400)
+    with lock:
+        return ai_reply(lambda: ai.public(ai.update(AI_CFG, body, ai.load(AI_CFG))))
+
+
+@app.post("/api/ai/device")
+def ai_device():
+    body = request.get_json(silent=True) or {}
+    return ai_reply(lambda: {"device": ai.device(ai.load(AI_CFG), body.get("q"))})
+
+
+@app.post("/api/ai/rack")
+def ai_rack():
+    body = request.get_json(silent=True) or {}
+    return ai_reply(lambda: ai.rack(ai.load(AI_CFG), body.get("image"), body.get("hint")))
 
 
 @app.get("/")

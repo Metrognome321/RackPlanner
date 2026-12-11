@@ -1,3 +1,14 @@
+## What's Changed in v2.11.0
+
+### AI assistant (Claude or ChatGPT)
+- **Add an API key once** under Rack → AI assistant → AI settings. Pick Claude or ChatGPT and paste the key. It's kept on the RackPlanner server, never in the browser; the page only shows its last four characters.
+- **Fill in with AI:** in Add your own equipment, type a model name or part number and the AI fills in the form: height, width, depth, power inlet, power supplies and every port group. It says how sure it is; check it and press Add.
+- **Rack from a photo:** pick a photo of a rack (or use the plan's photo) and the AI adds it as a new rack to edit: library models where it recognises them, generic patch panels, cable managers and blanks, and anything else as new own equipment. Undo takes it all back.
+- Shown only on the shared server, and only once a key is set.
+
+### Also
+- Own equipment has a **Depth (mm)** field, so it can share a U with kit on the other rails.
+
 ## What's Changed in v2.10.0
 
 A visual and usability pass over the whole app. Plans, layouts, leads, lengths, printouts and the 3D view work exactly as before.

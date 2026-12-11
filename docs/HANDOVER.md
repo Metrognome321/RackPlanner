@@ -71,6 +71,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
 - **Config:** env vars `RACK_PORT` (default 8080), `RACK_HOST` (default 0.0.0.0) and `RACK_NO_BROWSER`.
 - **Paths:** when frozen, `data/` sits next to the exe and `static/` comes from `sys._MEIPASS`.
 - **No auth:** anyone who can reach the URL can edit. David may want a simple passcode later.
+- **AI (2.11):** `GET /api/ai` (is a key set, which provider and model, last 4 of the key), `PUT /api/ai` (`{provider, model, key}` or `{clear: true}`), `POST /api/ai/device` (`{q}` → `{device}`) and `POST /api/ai/rack` (`{image, hint}` → `{rack, units, note}`). Code in `src/ai.py`. The key is in `data/ai.json`; with no auth, anyone on the network can use or replace it.
 
 ## Front end (`src/static/index.html`)
 
@@ -261,6 +262,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
   cabled to its UPS automatically.
 - **Excel 14-way C13 PDU (2.8.3):** `D13-14HIEC-EXL`, the 6-way C13 strip with 14 sockets (same housing and inlet; SKU assumed, not confirmed).
 - **Short leads use cable management (2.9.3):** in a rack with cable management on, `autoVia` sends every lead between two units through the side rings (or a horizontal manager between them), including short and vertically aligned ones that used to drop straight. Since 2.9.4 a patch panel lead within 2U (a panel next to its switch) keeps the neat direct loop.
+- **AI assistant (2.11):** with a Claude or ChatGPT key saved on the server, "Fill in with AI" fills the own-equipment form from a model name, and "Rack from a photo" turns a rack photo into a new, editable rack. Own equipment also has a depth field now.
 - **Leads to rear-rail kit facing in (2.9.10):** a lead from front kit to a unit on the rear rails turned to face in (e.g. patch panels) now goes along the side and into its front jacks from inside the rack, instead of round the back of the panel.
 - **2D views by rails (2.9.9):** Front/Rear show only kit on those rails; 'See from inside' turns the view round to see the other side of the units; leads to kit not shown end in a labelled marker. Details in CLAUDE.md.
 - **App icon (2.9.7):** neon R, bolt and P on the exe (`--icon assets/icon/rackplanner.ico` in the workflow) and the browser tab (`favicon.ico`, `icon-192.png`, `apple-touch-icon.png` linked in index.html's head). Sources and how to rebuild them: CLAUDE.md, Building the exe.
