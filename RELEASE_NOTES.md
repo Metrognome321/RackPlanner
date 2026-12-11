@@ -1,3 +1,7 @@
+## What's Changed in v2.11.1
+
+- **How to get an API key:** step-by-step help for Claude and ChatGPT under Rack → AI assistant → AI settings, and in the README. It explains that a chat subscription (Claude Pro/Max, ChatGPT Plus) can't be used; RackPlanner needs a pay-per-use API key.
+
 ## What's Changed in v2.11.0
 
 ### AI assistant (Claude or ChatGPT)

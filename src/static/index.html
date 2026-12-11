@@ -301,7 +301,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .sync[data-s=busy]::before{background:var(--may)}
 .sync[data-s=bad]::before{background:var(--rem)}
 .sync[data-s=local]::before{background:var(--mute)}
-.kai{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin:8px 0 4px}.kai[hidden],.aiopt[hidden]{display:none}.kai .note{grid-column:1/-1;margin:0}#ai-set{margin-top:8px}
+.kai{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin:8px 0 4px}.kai[hidden],.aiopt[hidden]{display:none}.kai .note{grid-column:1/-1;margin:0}.aihow{margin-top:8px}.aihow ol{margin:4px 0 8px;padding-left:20px;font-size:var(--fs-sm,12px);line-height:1.5}.aihow ol li{margin:2px 0}.aihow .note{margin:6px 0 2px}#ai-set{margin-top:8px}
 .srv{display:none}
 body.shared .srv{display:grid}
 body.shared .loc{display:none}
@@ -1037,6 +1037,24 @@ body.printing #print{display:block;position:absolute;left:-10000px;top:0;width:7
             </div>
             <div class="tools"><button id="ai-save" class="pri">Save</button><button id="ai-clr" class="danger" hidden>Remove key</button></div>
             <p class="note" id="ai-msg"></p>
+            <details class="aihow"><summary>How to get an API key</summary>
+              <p class="note"><b>A chat subscription won't work here.</b> Claude Pro or Max and ChatGPT Plus can't be used by other apps. RackPlanner needs an API key from a developer account, which is paid per use from credit you add (a few pence per lookup or photo).</p>
+              <p class="note"><b>Claude</b></p>
+              <ol>
+                <li>Go to <b>console.anthropic.com</b> and sign up or log in. It's a separate account from claude.ai, but you can use the same email.</li>
+                <li>Under <b>Billing</b>, add some credit (£5 to £10 is plenty to start). Set a monthly spend limit if you want one.</li>
+                <li>Under <b>API keys</b>, press <b>Create key</b>, give it a name like RackPlanner and copy it. It's only shown once.</li>
+                <li>Here, pick <b>Claude (Anthropic)</b>, paste the key and press <b>Save</b>.</li>
+              </ol>
+              <p class="note"><b>ChatGPT</b></p>
+              <ol>
+                <li>Go to <b>platform.openai.com</b> and sign up or log in.</li>
+                <li>Under <b>Billing</b>, add some credit, and set a usage limit if you want one.</li>
+                <li>Under <b>API keys</b>, press <b>Create new secret key</b> and copy it. It's only shown once.</li>
+                <li>Here, pick <b>ChatGPT (OpenAI)</b>, paste the key and press <b>Save</b>.</li>
+              </ol>
+              <p class="note">Leave the model as it is unless you know you want another one. To stop using a key, press Remove key here and delete it in that site's API keys page too.</p>
+            </details>
           </details>
           </div>
           </details>
@@ -6092,7 +6110,7 @@ function aiShow(){
   $('#ai-clr').hidden=!(on&&AI.where==='saved');
   $('#ai-msg').textContent=on
     ?(AI.where==='env'?`Using the key set on the server PC (${AI.hint}). `:`Key saved on the RackPlanner server (${AI.hint}). `)+'Anyone who can open this page can use it, and each use is billed to that key.'
-    :'Paste an API key from console.anthropic.com (Claude) or platform.openai.com (ChatGPT). It is kept on the RackPlanner server, never in the browser.';
+    :'Needs an API key, not a chat subscription: see How to get an API key below. The key is kept on the RackPlanner server, never in the browser.';
 }
 $('#ai-prov').addEventListener('change',()=>{const P=(AI&&AI.providers)||{};$('#ai-model').value=(P[$('#ai-prov').value]||{}).model||''});
 async function aiPut(body){

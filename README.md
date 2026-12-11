@@ -202,6 +202,26 @@ last four characters. Anyone who can open the page can use it, and each use is b
 `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` on the server PC instead. Model defaults: `claude-opus-5-5` and `gpt-5`;
 change them in the settings.
 
+### How to get an API key
+
+A Claude Pro/Max or ChatGPT Plus subscription can't be used: those are for the chat apps only, and other apps
+like RackPlanner need an API key from a developer account. That's paid per use from credit you add, and costs a few
+pence per lookup or photo. The same steps are in the app under **AI settings → How to get an API key**.
+
+**Claude**
+1. Go to console.anthropic.com and sign up or log in (a separate account from claude.ai; the same email is fine).
+2. Under **Billing**, add some credit (£5 to £10 is plenty to start) and, if you like, a monthly spend limit.
+3. Under **API keys**, press **Create key**, name it RackPlanner and copy it. It's only shown once.
+4. In RackPlanner, pick **Claude (Anthropic)**, paste the key and press **Save**.
+
+**ChatGPT**
+1. Go to platform.openai.com and sign up or log in.
+2. Under **Billing**, add some credit and, if you like, a usage limit.
+3. Under **API keys**, press **Create new secret key** and copy it. It's only shown once.
+4. In RackPlanner, pick **ChatGPT (OpenAI)**, paste the key and press **Save**.
+
+To stop using a key, press **Remove key** in RackPlanner and delete it on that site's API keys page too.
+
 - **Fill in with AI** (Library → Add your own equipment): type a model name or part number. The AI looks the device
   up and fills in the form: name, look, height, width, depth, power inlet, power supplies and every port group.
   It says how sure it is. Check it, then press Add as usual.
