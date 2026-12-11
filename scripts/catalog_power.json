@@ -367,7 +367,7 @@
   "DP-0042": "dcin ; up to 24V DC in",
   "100-681": "uk ; 3 m lead, 13A fused plug",
   "D13-6HIEC-EXL": "c14? ; IEC inlet",
-  "D13-14HIEC-EXL": "c14? ; IEC inlet",
+  "D13-12HIEC-EXL": "c14? ; IEC inlet",
   "555-250": "c14 ; 10A max",
   "715621": "uk ; 2 m lead, UK plug",
   "PDU3/SOHO": "uk ; fixed lead, UK plug",

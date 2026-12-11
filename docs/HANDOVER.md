@@ -260,7 +260,7 @@ It's a web app for planning an existing comms rack at PG International and fitti
   (`bodyZ` matches the 3D body depth, also for unknown depths). UPS back sockets, patch panel rear jacks, battery
   connectors and hard-wired glands are drawn in 3D. An unplugged UPS shows a loose supply lead; a battery pack is
   cabled to its UPS automatically.
-- **Excel 14-way C13 PDU (2.8.3):** `D13-14HIEC-EXL`, the 6-way C13 strip with 14 sockets (same housing and inlet; SKU assumed, not confirmed).
+- **Excel 12-way C13 PDU (2.8.3, made 12-way in 2.10.3):** `D13-12HIEC-EXL`, the 6-way C13 strip with 12 sockets (same housing and inlet; SKU assumed, not confirmed). It keeps the old id `gn-excel-networking-d13-14hiec-exl` so placed units change with it.
 - **Short leads use cable management (2.9.3):** in a rack with cable management on, `autoVia` sends every lead between two units through the side rings (or a horizontal manager between them), including short and vertically aligned ones that used to drop straight. Since 2.9.4 a patch panel lead within 2U (a panel next to its switch) keeps the neat direct loop.
 - **Leads to rear-rail kit facing in (2.9.10):** a lead from front kit to a unit on the rear rails turned to face in (e.g. patch panels) now goes along the side and into its front jacks from inside the rack, instead of round the back of the panel.
 - **2D views by rails (2.9.9):** Front/Rear show only kit on those rails; 'See from inside' turns the view round to see the other side of the units; leads to kit not shown end in a labelled marker. Details in CLAUDE.md.

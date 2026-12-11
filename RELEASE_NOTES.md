@@ -1,3 +1,7 @@
+## What's Changed in v2.10.3
+
+- **Excel 19in PDU is now 12-way, not 14-way** (there is no 14-way model). Any 14-way already in a plan becomes the 12-way automatically: same place and label, 12 C13 sockets. Anything plugged into sockets 13 or 14 is unplugged.
+
 ## What's Changed in v2.10.2
 
 - **Cisco SF300-24P port numbers now match the switch**: ports 1-12 run along the top row and 13-24 along the bottom row, as printed on the unit (it used to number them odd on top, even below, like most switches). 2D, 3D and printouts all follow it.
