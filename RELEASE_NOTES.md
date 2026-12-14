@@ -1,3 +1,7 @@
+## What's Changed in v2.10.9
+
+- **MX85 faceplate measured from a straight-on photo**: USB and MGMT sit low with their labels, the WAN (SFP, GbE) and LAN (GbE, SFP) headings and port numbers 1-14 are printed as on the unit, the three status LEDs are labelled, and the Cisco logo is on the right. Port numbering is unchanged.
+
 ## What's Changed in v2.10.8
 
 - **Meraki MX85 faceplate redrawn to match the real unit**: status LEDs on the left, then USB, MGMT, WAN 1-2 SFP and WAN 3-4 RJ45 stacked in pairs, LAN 5-12 as a 4 x 2 block, LAN 13-14 SFP stacked, and the logo on the right. Port numbering is unchanged, so existing leads keep their ports.

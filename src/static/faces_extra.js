@@ -922,25 +922,40 @@
 
   // --- Built-in Meraki MX85 (draw: 'net', 16 ports matching T.mx85 groups exactly!) ---
   F['mx85'] = (function () {
-    // Drawn from the real front, left to right: 3 status LEDs, USB, MGMT, WAN 1-2 SFP (stacked),
-    // WAN 3-4 RJ45 (stacked, WAN 4 PoE+), LAN 5-12 RJ45 (4 x 2, odd on top), LAN 13-14 SFP (stacked),
-    // Cisco Meraki logo on the right. Port i keeps the T.mx85 group order so saved leads still match.
-    var fw = 442.4, fh = 43.7, els = [];
-    for (var l = 0; l < 3; l++) els.push({ k: 'led', x: 36 + l * 7.5, y: 21, w: 2.2, h: 2.2, col: l ? 'white' : 'green' });
-    function rj(i, x, y, tab, poe) { var e = { k: 'port', i: i, kind: 'rj', tab: tab, x: x, y: y, w: 12.7, h: 12.8, led: 2 }; if (poe) e.poe = 1; els.push(e); }
-    function sfp(i, x, y, tab) { els.push({ k: 'port', i: i, kind: 'sfp', tab: tab, x: x, y: y, w: 13.4, h: 9.8 }); }
-    els.push({ k: 'port', i: 10, kind: 'usb', tab: 'up', x: 142, y: 24, w: 11, h: 5.5, col: 'black' });
-    els.push({ k: 'frame', x: 164.4, y: 20.6, w: 14.6, h: 15.2, kind: 'rj' });
-    rj(11, 165.4, 22, 'up');
-    els.push({ k: 'frame', x: 184.4, y: 7.4, w: 30.6, h: 28.4, kind: 'sfp' });
-    sfp(12, 185.2, 23.6, 'down'); sfp(13, 185.2, 10, 'up');
-    rj(14, 201.4, 22, 'up'); rj(15, 201.4, 8.4, 'down', 1);
-    els.push({ k: 'frame', x: 220.4, y: 7.4, w: 55.2, h: 28.4, kind: 'rj' });
-    for (var c = 0; c < 4; c++) { rj(c * 2, r2(221.2 + c * 13.4), 22, 'up'); rj(c * 2 + 1, r2(221.2 + c * 13.4), 8.4, 'down'); }
-    els.push({ k: 'frame', x: 281.4, y: 7.4, w: 15.2, h: 28.4, kind: 'sfp' });
-    sfp(8, 282.2, 23.6, 'down'); sfp(9, 282.2, 10, 'up');
-    els.push({ k: 'logo', brand: 'meraki', x: 392, y: 16, w: 26, h: 11 });
-    return { fw: fw, fh: fh, ear: 20, finish: 'meraki', np: 16, lab: { x: 58, y: 16, w: 78, h: 12 }, els: els };
+    // Measured from a straight-on photo of the real front (mm from the left edge, y up from the bottom).
+    // Port i keeps the T.mx85 group order so saved leads still match:
+    // LAN rj 0-7 (ports 5-12, odd on top), LAN SFP 8-9 (13-14), USB 10, MGMT 11, WAN SFP 12-13 (1-2), WAN rj 14-15 (3-4).
+    var fw = 442.4, fh = 43.7, ink = '#5d656e', els = [];
+    function t(s, x, y, w, h, a) { els.push({ k: 'text', s: s, a: a || 'middle', x: x, y: y, w: w, h: h || 2.2, col: ink, op: 0.85 }); }
+    function rj(i, x, y, tab, poe) { var e = { k: 'port', i: i, kind: 'rj', tab: tab, x: x, y: y, w: 12.6, h: 10.6, led: 2 }; if (poe) e.poe = 1; els.push(e); }
+    function sfp(i, x, y, tab) { els.push({ k: 'port', i: i, kind: 'sfp', tab: tab, x: x, y: y, w: 13.6, h: 10.2 }); }
+    // status LEDs with their labels above
+    var ledL = ['PWR', 'HA', 'NET'];
+    for (var l = 0; l < 3; l++) { els.push({ k: 'led', x: r2(36.6 + l * 7.4), y: 11.8, w: 1.6, h: 1.6, col: l ? 'white' : 'green' }); t(ledL[l], r2(34.4 + l * 7.4), 15.2, 6, 1.8); }
+    // USB and MGMT, each with a link dot below
+    els.push({ k: 'port', i: 10, kind: 'usb', tab: 'up', x: 144.6, y: 6.9, w: 12.8, h: 5.4, col: 'black' });
+    t('USB', 144.6, 13.4, 12.8, 1.8);
+    els.push({ k: 'frame', x: 164.4, y: 6.8, w: 18, h: 14.2, kind: 'rj' });
+    rj(11, 165.1, 7.6, 'up'); t('MGMT', 164.4, 22, 18, 1.8);
+    // WAN: SFP 1-2, GbE 3-4 (4 is PoE+)
+    els.push({ k: 'frame', x: 186.6, y: 7.2, w: 15.4, h: 26.4, kind: 'sfp' });
+    sfp(12, 187.5, 22, 'down'); sfp(13, 187.5, 8, 'up');
+    els.push({ k: 'frame', x: 205.8, y: 7.2, w: 14.4, h: 26.4, kind: 'rj' });
+    rj(14, 206.7, 21.8, 'up'); rj(15, 206.7, 8.7, 'down', 1);
+    t('SFP', 186.6, 35, 15.4); t('GbE', 205.8, 35, 14.4); t('WAN', 186.6, 39, 33.6);
+    // LAN: GbE 5-12, SFP 13-14
+    els.push({ k: 'frame', x: 229.4, y: 7.2, w: 56.6, h: 26.4, kind: 'rj' });
+    for (var c = 0; c < 4; c++) { var cx = r2(230.3 + c * 13.7); rj(c * 2, cx, 21.8, 'up'); rj(c * 2 + 1, cx, 8.7, 'down'); }
+    els.push({ k: 'frame', x: 289.2, y: 7.2, w: 15.4, h: 26.4, kind: 'sfp' });
+    sfp(8, 290.1, 22, 'down'); sfp(9, 290.1, 8, 'up');
+    t('GbE', 229.4, 35, 56.6); t('SFP', 289.2, 35, 15.4); t('LAN', 229.4, 39, 75.2);
+    // port numbers under the columns, as printed
+    var nums = [[1, 190.5], [2, 198], [3, 210], [4, 217.5]];
+    for (var n = 0; n < 8; n++) nums.push([5 + n, r2(233.2 + n * 6.85)]);
+    nums.push([13, 293.2], [14, 300.6]);
+    for (var k = 0; k < nums.length; k++) t(String(nums[k][0]), r2(nums[k][1] - 2.5), 1.6, 5, 1.8);
+    els.push({ k: 'logo', brand: 'cisco', x: 402.7, y: 14.9, w: 19.8, h: 10 });
+    return { fw: fw, fh: fh, ear: 20, finish: 'meraki', np: 16, lab: { x: 64, y: 16, w: 74, h: 12 }, els: els };
   })();
 
   // --- Built-in 10" Switch (sw10: 8 RJ45 + 2 SFP) ---
