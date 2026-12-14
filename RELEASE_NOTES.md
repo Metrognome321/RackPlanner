@@ -1,3 +1,7 @@
+## What's Changed in v2.10.8
+
+- **Meraki MX85 faceplate redrawn to match the real unit**: status LEDs on the left, then USB, MGMT, WAN 1-2 SFP and WAN 3-4 RJ45 stacked in pairs, LAN 5-12 as a 4 x 2 block, LAN 13-14 SFP stacked, and the logo on the right. Port numbering is unchanged, so existing leads keep their ports.
+
 ## What's Changed in v2.10.7
 
 - **Meraki MS150-48LP-4G faceplate redrawn to match the real switch**: three banks of 16 RJ45 ports, the 4 SFP uplinks in one row bottom right with the Cisco Meraki logo above them, and no green bar. Port numbering is unchanged (1 on top, 2 below), so existing leads keep their ports.

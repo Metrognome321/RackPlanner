@@ -922,20 +922,25 @@
 
   // --- Built-in Meraki MX85 (draw: 'net', 16 ports matching T.mx85 groups exactly!) ---
   F['mx85'] = (function () {
+    // Drawn from the real front, left to right: 3 status LEDs, USB, MGMT, WAN 1-2 SFP (stacked),
+    // WAN 3-4 RJ45 (stacked, WAN 4 PoE+), LAN 5-12 RJ45 (4 x 2, odd on top), LAN 13-14 SFP (stacked),
+    // Cisco Meraki logo on the right. Port i keeps the T.mx85 group order so saved leads still match.
     var fw = 442.4, fh = 43.7, els = [];
-    els.push({ k: 'bar', x: 3, y: 39.8, w: 436.4, h: 1.0, col: '#78be20', r: 0.3 });
-    els.push({ k: 'logo', brand: 'meraki', x: 8, y: 20, w: 30, h: 12 });
-    els.push({ k: 'text', s: 'MX85', a: 'start', x: 14, y: 11, w: 24, h: 3.3, col: '#4a535d', op: 0.9 });
-    els.push({ k: 'led', x: 10, y: 5.5, w: 2.4, h: 2.4, col: 'green' });
-    var mxGroups = [
-      { n: 'LAN', c: 8, t: 'rj' }, { n: 'LAN SFP', c: 2, t: 'sfp' },
-      { n: 'USB', c: 1, t: 'usb', at: 'fl' }, { n: 'MGMT', c: 1, t: 'rj', at: 'fl' },
-      { n: 'WAN', c: 2, t: 'sfp', at: 'fl' }, { n: 'WAN', c: 2, t: 'rj', at: 'fl', pc: [[2, 2, '', 1]] }
-    ];
-    var ports = flattenGroups({ groups: mxGroups, poe: 30 });
-    var laid = layoutPorts(ports, { x0: 52, x1: fw - 10, y0: 5, y1: fh - 6, fw: fw, fh: fh }, { prefer2Row: false, labelCol: '#4a535d' });
-    els = els.concat(laid.els);
-    return { fw: fw, fh: fh, ear: 20, finish: 'meraki', np: 16, els: els };
+    for (var l = 0; l < 3; l++) els.push({ k: 'led', x: 36 + l * 7.5, y: 21, w: 2.2, h: 2.2, col: l ? 'white' : 'green' });
+    function rj(i, x, y, tab, poe) { var e = { k: 'port', i: i, kind: 'rj', tab: tab, x: x, y: y, w: 12.7, h: 12.8, led: 2 }; if (poe) e.poe = 1; els.push(e); }
+    function sfp(i, x, y, tab) { els.push({ k: 'port', i: i, kind: 'sfp', tab: tab, x: x, y: y, w: 13.4, h: 9.8 }); }
+    els.push({ k: 'port', i: 10, kind: 'usb', tab: 'up', x: 142, y: 24, w: 11, h: 5.5, col: 'black' });
+    els.push({ k: 'frame', x: 164.4, y: 20.6, w: 14.6, h: 15.2, kind: 'rj' });
+    rj(11, 165.4, 22, 'up');
+    els.push({ k: 'frame', x: 184.4, y: 7.4, w: 30.6, h: 28.4, kind: 'sfp' });
+    sfp(12, 185.2, 23.6, 'down'); sfp(13, 185.2, 10, 'up');
+    rj(14, 201.4, 22, 'up'); rj(15, 201.4, 8.4, 'down', 1);
+    els.push({ k: 'frame', x: 220.4, y: 7.4, w: 55.2, h: 28.4, kind: 'rj' });
+    for (var c = 0; c < 4; c++) { rj(c * 2, r2(221.2 + c * 13.4), 22, 'up'); rj(c * 2 + 1, r2(221.2 + c * 13.4), 8.4, 'down'); }
+    els.push({ k: 'frame', x: 281.4, y: 7.4, w: 15.2, h: 28.4, kind: 'sfp' });
+    sfp(8, 282.2, 23.6, 'down'); sfp(9, 282.2, 10, 'up');
+    els.push({ k: 'logo', brand: 'meraki', x: 392, y: 16, w: 26, h: 11 });
+    return { fw: fw, fh: fh, ear: 20, finish: 'meraki', np: 16, lab: { x: 58, y: 16, w: 78, h: 12 }, els: els };
   })();
 
   // --- Built-in 10" Switch (sw10: 8 RJ45 + 2 SFP) ---
