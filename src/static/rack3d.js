@@ -276,7 +276,7 @@ function paintFace(u, w, h) {
     g.restore();
     const text = String(u.label || u.model || '').trim();
     const obs = FS.els.map(e => ({ x: b.x0 + e.x * b.s, y: b.y0 + e.y * b.s, w: e.w * b.s, h: e.h * b.s, k: e.rear ? 'port' : e.k }));
-    if (text) paintLabel(g, text, w, h, s, obs);
+    if (text) paintLabel(g, text, w, h, s, obs, u.lp);
     const sc = u.status === 'keep' ? null : STATUS[u.status];
     if (sc) { const lw = Math.max(2, 1.1 * s); g.strokeStyle = sc; g.lineWidth = lw; if (u.status === 'maybe') g.setLineDash([4 * s, 2.5 * s]); g.strokeRect(lw / 2, lw / 2, c.width - lw, H - lw); g.setLineDash([]); }
     return c;
@@ -371,7 +371,7 @@ function paintFace(u, w, h) {
   }
 
   const text = String(u.label || u.model || '').trim();
-  if (text) paintLabel(g, text, w, h, s, ports);
+  if (text) paintLabel(g, text, w, h, s, ports, u.lp);
 
   const sc = u.status === 'keep' ? null : STATUS[u.status];
   if (sc) {
@@ -436,7 +436,8 @@ function paintCylFace(u, FS, rad, bodyH, footH) {
   return c;
 }
 
-function paintLabel(g, text, w, h, s, obs) {
+// fix: a name moved by hand ({x, y}: left edge and middle as fractions of the front, y from the top); else it goes where it fits
+function paintLabel(g, text, w, h, s, obs, fix) {
   const margin = 3, left = w > 150 ? 9 : margin;
   const fs0 = Math.min(h * 0.2, 7.5), fsMin = Math.min(fs0, 3.5);
   const measure = (t, f) => { g.font = `600 ${f * s}px ${FONT}`; return g.measureText(t).width / s + f * 1.1; };
@@ -449,7 +450,13 @@ function paintLabel(g, text, w, h, s, obs) {
   };
   const tiers = [obs, obs.filter(o => o.k !== 'vent' && o.k !== 'brush'), obs.filter(o => !o.k || PORTISH.has(o.k))];
   let spot = null;
-  find: for (const list of tiers)
+  if (fix) {
+    const fs = fs0, ph = fs * 1.5, x = Math.max(1, Math.min(w - 12, fix.x * w)), room = w - margin - x;
+    let pw = measure(text, fs);
+    while (pw > room && text.length > 2) { text = text.slice(0, -2) + '…'; pw = measure(text, fs); }
+    spot = { x, y: Math.max(0.5, Math.min(h - ph - 0.5, h - fix.y * h - ph / 2)), fs, pw, room };
+  }
+  if (!spot) find: for (const list of tiers)
     for (let fs = fs0; fs >= fsMin - 0.01; fs *= 0.85) {
       const pw = measure(text, fs), ph = fs * 1.5;
       for (const yc of [h / 2, h * 0.72, h * 0.28]) {
@@ -1152,7 +1159,7 @@ export function mount(el, bridge, opts = {}) {
       }
     } else {
       // Faceplate texture
-      const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${JSON.stringify(u.eth || null)}|${u.label}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+      const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${JSON.stringify(u.eth || null)}|${u.label}|${u.lp ? u.lp.x + ',' + u.lp.y : ''}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
         (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
       const map = tex(key, () => paintFace(u, w, fh));
       const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.24, roughness: 0.48, metalness: 0.25, ...DECAL }));

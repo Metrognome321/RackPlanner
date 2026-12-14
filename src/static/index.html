@@ -112,6 +112,7 @@ label.f[hidden]{display:none}
 .dev.bodied:not(.onshelf)>.face>.labs .tag:not(.deep){display:none}
 .dev.faced .labs{pointer-events:none;top:var(--ly,50%);left:calc(var(--lx,0%) + 4px);max-width:calc(var(--lw,26%) - 4px);overflow:hidden}
 .f-shelf .labs{left:var(--sl,5px);max-width:var(--slw,calc(100% - 10px))}
+.dev.lpos:not(.onshelf)>.face>.labs{pointer-events:none;top:var(--ly,50%);left:calc(var(--lx,0%) + 4px);max-width:calc(var(--lw,26%) - 4px);overflow:hidden}
 .tag{font:600 13px/1 "IBM Plex Sans Condensed";padding:3px 6px;border-radius:3px;white-space:nowrap}
 .new .face{outline:2px solid var(--new);outline-offset:-2px}
 .new .tag{background:var(--new);color:#05140a}
@@ -156,6 +157,9 @@ label.f[hidden]{display:none}
 .eth-grid select,.eth-grid input{min-height:34px;font-size:13px}
 .eth-bri{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-bottom:10px}
 .eth-bri input[type=range]{flex:1;min-height:24px;padding:0;border:0;background:transparent;accent-color:var(--acc)}
+.lpos-ed{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}.lpos-ed>span{grid-column:1/-1}.lpos-ed small{color:var(--mute);font-weight:400}
+.lpos-ed .lp-sl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);grid-column:1}.lpos-ed .lp-sl input{flex:1;min-height:24px;padding:0;border:0;background:transparent;accent-color:var(--acc)}
+.lpos-ed button{grid-column:2;grid-row:2/4}
 .eth-sws{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
 .eth-sw{width:22px;height:22px;min-height:22px;padding:0;border-radius:4px;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);background:var(--ec);cursor:pointer;box-shadow:0 0 8px color-mix(in srgb,var(--ec) 40%,transparent)}
 .eth-sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ec),0 0 12px var(--ec)}
@@ -1729,7 +1733,8 @@ function normalize(o){
     if((d.fit===10||d.fit===19)&&mountsOf(t).some(m=>m.std===d.fit))x.fit=d.fit;else if((d.fit==='s'||d.fit==='c')&&t.shelf)x.fit=d.fit;
     if(d.face==='r')x.face='r';// fitted to the rear rails
     if(d.inw)x.inw=1;// turned round to face into the rack
-    if(Number.isInteger(d.psu)&&d.psu>=1&&d.psu<=4)x.psu=d.psu;// power supplies fitted (2.7)
+    if(Number.isInteger(d.psu)&&d.psu>=1&&d.psu<=4)x.psu=d.psu;
+    if(d.lp&&Number.isFinite(d.lp.x)&&Number.isFinite(d.lp.y))x.lp=lpClean(d.lp);// where the name sits on the face, set by hand (2.10.4)// power supplies fitted (2.7)
     if(d.pwr&&typeof d.pwr==='object'){const w={};for(const [k,v] of Object.entries(d.pwr))if(/^([0-3]|r)$/.test(k)&&v&&typeof v.d==='string'&&v.d.length<=40&&Number.isInteger(v.p)&&v.p>=0&&v.p<48)w[k]={d:v.d,p:v.d==='wall'?0:v.p};if(Object.keys(w).length)x.pwr=w}
     if(d.ether&&typeof d.ether==='object'){const ec=cleanEther(d.ether);if(ec)x.ether=ec}
     if(typeof d.on==='string'&&t.shelf){x.on=d.on.slice(0,40);x.x=Number.isFinite(d.x)?Math.max(0,Math.round(d.x)):0;x.fit='s';x.rack=rk[d.rack]?d.rack:null;if(!x.rack)x.u=null;return x}
@@ -2313,6 +2318,9 @@ function faceLab(d){const b=faceBox(d),sp=b.sp,fw=b.fw,hm=b.hm,X=x=>b.x0+x*b.s,n
 }
 // How much room (mm) a unit's name needs at the scale it's being drawn at (LPX px per mm: set by whatever is drawing).
 // LFS is the name's font size there in px (zooming the rack view scales it).
+// A name moved by hand (2.10.4): d.lp = {x, y}, x = the name's left edge and y = its middle, as fractions of the unit's
+// front (frame width, height from the top). 2D, print and 3D all use it; without it the name goes where it fits.
+const lpClean=p=>({x:Math.round(Math.max(0,Math.min(.95,+p.x))*1000)/1000,y:Math.round(Math.max(0,Math.min(1,+p.y))*1000)/1000});
 let LPX=1,LFS=13;const labCtx=document.createElement('canvas').getContext('2d');
 function labNeed(d){labCtx.font=`600 ${LFS}px "IBM Plex Sans Condensed"`;return (labCtx.measureText(d.label||'Unlabelled').width+LFS*1.5)/Math.max(.2,LPX)}
 function labRoom(d){const t=T[d.type],f=frame(d);let x=null;
@@ -2383,8 +2391,10 @@ function devHTML(d,rk,o={}){
   const bd=bodyOf(d);let bs='';
   if(bd){const ear=(bd.sw-bd.w)/2,f=frame(d),F=x=>(x/bd.sw*100).toFixed(2)+'%';
     const bh=bd.h/bd.hm;let lx,lwm,ly=.5;if(ear-10>=Math.min(35,labNeed(d))){lx=4;lwm=ear-10}else if(t.face){const L=faceLab(d);lx=ear+L.l;lwm=L.w;ly=(1-bh)/2+L.y*bh;if(L.f<1)bs+=`--lf:${L.f.toFixed(2)};`}else{lx=ear;lwm=lw?parseFloat(lw)/100*f.fw:bd.w*.3}
+    if(d.lp){lx=ear+d.lp.x*bd.w;lwm=Math.max(20,bd.w*(1-d.lp.x)-4);ly=(1-bh)/2+d.lp.y*bh;bs+='--lf:1;'}
     bs+=`--bh:${bh.toFixed(4)};--bwp:${F(bd.w)};--lx:${F(lx)};--lw:${F(lwm)};--ly:${(ly*100).toFixed(1)}%;`;xc=lwm<labNeed(d)+50/LPX?' tight':''}
-  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${h<1?' halfu':''}${t.face?' faced':''}${shcls}${xc}${bd?' bodied':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${bd?'':lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
+  else if(d.lp){const fw=frame(d).fw;bs+=`--lx:${(d.lp.x*100).toFixed(1)}%;--ly:${(d.lp.y*100).toFixed(1)}%;--lw:${((1-d.lp.x)*100).toFixed(1)}%;--lf:1;`;xc=(1-d.lp.x)*fw-4<labNeed(d)+50/LPX?' tight':''}
+  return `<div class="dev f-${t.draw} ${d.status}${ported}${wd}${h<1?' halfu':''}${t.face?' faced':''}${shcls}${xc}${bd?' bodied':''}${d.lp?' lpos':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${bd?'':lws}${xs}${bs}height:calc(var(--u) * ${h})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}${bd?esc(mountNote(d)):''}"><div class="face">${bd?`<div class="body">${face(d)}</div>`:face(d)}<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span></div></div>`;
 }
 // A rack's drawn width, in U, so the drawing is to scale: ri = the width between the rails, rpu = the cabinet's side
 // space either side (shown at most 4vw). In the side view ri is the cabinet's depth.
@@ -3460,7 +3470,7 @@ function snap3d(){
         if(isBatt(t)||t.cat==='ups'&&S.devices.some(b=>b.rack===d.rack&&b.u!=null&&b.status!=='remove'&&isBatt(T[b.type])&&battUps(b)===d))bk(battBox(d),'batt',1);
         if(pwOf(d)&&pwOf(d).t==='hw')bk(inletBox(d,0),'gland',1)}
       const eth=ethOf(d);
-      units.push({id:d.id,rack:r.id,label:d.label||t.name,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
+      units.push({id:d.id,rack:r.id,label:d.label||t.name,lp:d.lp&&!m.shelf?d.lp:null,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,jacks,eth,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,peer:peers.has(d.id),deep:!!(deepOf(d)||{}).hard,ports,
@@ -3675,6 +3685,10 @@ function renderEditor(){
   ed.innerHTML=`<div class="uprev" style="--h:${h}" aria-hidden="true">${devHTML(d,false)}</div><div class="pos">${esc(t.name)} · ${h}U · ${pos}</div>
   ${info?`<p class="note" style="margin:0">${esc(info)}</p>`:''}${dp?`<p class="note warn" style="margin:0">${dp.hard?'Too deep':'Overhangs'}: ${esc(dp.msg)}.</p>`:''}
   <label class="f">${isPP?'Panel label (e.g. PP-01 Floor 1 east)':'Label'}<input id="ed-label" value="${esc(d.label)}" maxlength="40"></label>
+  ${!m.shelf?(lp=>`<div class="f lpos-ed"><span>Label position${d.lp?'':' <small>(auto)</small>'}</span>
+    <label class="lp-sl" title="Move the label left or right on the front">Across<input type="range" id="ed-lpx" min="0" max="95" step="1" value="${Math.round(lp.x*100)}"></label>
+    <label class="lp-sl" title="Move the label up or down on the front">Up or down<input type="range" id="ed-lpy" min="0" max="100" step="1" value="${Math.round(100-lp.y*100)}"></label>
+    <button data-act="lpauto"${d.lp?'':' disabled'} title="Put the label back where it fits best">Auto</button></div>`)(d.lp||{x:.02,y:.5}):''}
   <label class="f">Status<select id="ed-status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===d.status?' selected':''}>${v}</option>`).join('')}</select></label>
   ${(!d.on||isFloor(d))&&(!m.shelf||isFloor(d))?(v=>`<label class="f">${isFloor(d)?'Faces':'Fitted to'}<select id="ed-face">${(isFloor(d)?[['f','The front door'],['r','The rear door']]:[['f','Front rails, facing out'],['fi','Front rails, facing into the rack'],['r','Rear rails, facing out the back'],['ri','Rear rails, facing into the rack']]).map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}</select></label>`)(isFloor(d)?faceOf(d):faceOf(d)+(d.inw?'i':'')):''}
   ${clashOf(d)?`<p class="note warn" style="margin:0">Clash: ${esc(clashOf(d).msg)}.</p>`:''}
@@ -4746,7 +4760,11 @@ document.addEventListener('dblclick',e=>{
 });
 
 /* ---- editor and keyboard ---- */
-$('#ed').addEventListener('focusin',e=>{if(e.target.id==='ed-label')snap()});
+$('#ed').addEventListener('focusin',e=>{if(e.target.id==='ed-label'||e.target.id==='ed-lpx'||e.target.id==='ed-lpy')snap()});
+// label position sliders (2.10.4): the rack and the preview follow as you drag; saved as d.lp
+$('#ed').addEventListener('input',e=>{if(e.target.id==='ed-lpx'||e.target.id==='ed-lpy'){const d=byId(S.sel);if(!d)return;
+  d.lp=lpClean({x:+$('#ed-lpx').value/100,y:1-$('#ed-lpy').value/100});const pv=$('#ed .uprev');if(pv)pv.innerHTML=devHTML(d,false);
+  const b=$('#ed [data-act="lpauto"]');if(b)b.disabled=false;const au=$('#ed .lpos-ed small');if(au)au.remove();renderRack();save()}});
 $('#ed').addEventListener('input',e=>{if(e.target.id==='ed-label'){const d=byId(S.sel);if(d){d.label=e.target.value.slice(0,40);renderRack();renderTray();save()}}});
 // power: a socket picked for an inlet (Unit or Power tab), or the number of power supplies fitted
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-pw]');
@@ -4782,6 +4800,7 @@ $('#ed').addEventListener('click',e=>{
   const bp=e.target.closest('[data-bp]');
   if(bp){const r=bp.getBoundingClientRect();openPicker(S.sel,Number(bp.dataset.bp),r.left,r.bottom);return}
   const a=e.target.closest('[data-act]');if(!a)return;const d=byId(S.sel);if(!d)return;const act=a.dataset.act;
+  if(act==='lpauto'){snap();delete d.lp;renderRack();renderEditor();save();return}
   if(act==='up')moveBy(d,1);
   else if(act==='down')moveBy(d,-1);
   else if(act==='hup')moveBy(d,1/3);

@@ -1,3 +1,8 @@
+## What's Changed in v2.10.4
+
+- **Move a unit's label**: the Unit tab has a new **Label position** control. Drag **Across** and **Up or down** to put the label anywhere on the unit's front, for example off the logo, and the rack, 3D Studio and printouts all follow. The label keeps its full size wherever you put it. **Auto** puts it back where it fits best.
+- Saved with the plan, so everyone sees the same position. Units without a set position work exactly as before.
+
 ## What's Changed in v2.10.3
 
 - **Excel 19in PDU is now 12-way, not 14-way** (there is no 14-way model). Any 14-way already in a plan becomes the 12-way automatically: same place and label, 12 C13 sockets. Anything plugged into sockets 13 or 14 is unplugged.

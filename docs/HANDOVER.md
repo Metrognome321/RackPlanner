@@ -75,6 +75,8 @@ It's a web app for planning an existing comms rack at PG International and fitti
 
 ## Front end (`src/static/index.html`)
 
+- **Label position (2.10.4):** a unit can carry `lp: {x, y}` (left edge and middle of its label, as fractions of its front). Set from the Unit tab sliders, cleared by Auto; 2D, print and 3D all use it.
+
 - **Storage:** on load it tries `fetch('api/layout')`. If that returns JSON, it's in shared mode: it debounces PUTs (700 ms), polls every 4 s, shows a "Shared · saved by X at HH:MM" badge, and asks for the user's name. If not, it falls back to `localStorage` (this is how the claude.ai artifact copy works). Local-only keys: `pgi-rack-planner-v3` (state), `-me` (name), `-cur` (current rack), `-all` (side-by-side toggle).
 - **Shared state** (what's sent to the server):
   ```js
