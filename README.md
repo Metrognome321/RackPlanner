@@ -192,7 +192,7 @@ takes U1 upward on that side. **Take off the floor** in the Unit tab puts it bac
 - **Label position and size** on the Unit tab moves a unit's label on its front: drag **Across** and **Up or down**
   (and **Size**, 50-250%, to make it bigger or smaller), and the
   rack, 3D Studio and printouts follow. **Auto** puts it back where it fits best, at its usual size (clear of the logo and ports
-  where there's room). Units on a shelf keep the automatic place.
+  where there's room). It works for kit on a shelf too, front or rear.
 - **Replace with another model…** on the Unit tab swaps a unit for any model in the library, e.g. your own
   equipment for the catalogue model once it's been added. The unit keeps its label, status, place, leads, port
   settings and power plugs: network ports map to network ports and SFP to SFP, in order. If the new model has fewer

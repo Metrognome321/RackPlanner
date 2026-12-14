@@ -260,7 +260,8 @@ body.leadmode .pa i.bz{background:color-mix(in srgb,var(--hw-acc) 10%,transparen
 .onshelf .labs{left:3px;max-width:calc(100% - 6px)}
 .onshelf.ported .labs{max-width:45%}
 .onshelf.faced .labs{max-width:calc(var(--lw,45%) - 4px)}
-.onshelf .lab{font-size:11px;padding:2px 4px}
+.onshelf .lab{font-size:calc(11px * var(--ls,1));padding:2px 4px}
+.dev.onshelf.lpos>.face>.labs{display:flex;pointer-events:none;top:var(--ly,50%);left:calc(var(--lx,0%) + 2px);max-width:calc(var(--lw,45%) - 2px);overflow:hidden}
 .onshelf.narrow .labs{display:none}
 .tray .dev.onshelf,.ghost .dev.onshelf{min-width:70px}
 .tray{display:grid;gap:6px;min-height:70px;padding:8px;border:1px dashed #4a4b51;border-radius:4px;background:none}
@@ -2381,7 +2382,8 @@ function devHTML(d,rk,o={}){
     const pos=rk?`left:${((rear?rw-ox(d,rk)-sh.w:ox(d,rk))/rw*100).toFixed(2)}%;width:${(sh.w/rw*100).toFixed(2)}%;top:calc(var(--u) * ${(rk.size-(d.u-1)-plateOf(d)/MMU).toFixed(3)} - var(--u) * ${hu.toFixed(3)});`:`width:${Math.min(100,sh.w/WMM*100).toFixed(2)}%;`;
     const xc=t.face?' faced'+(lw&&parseFloat(lw)*sh.w/100<labNeed(d)+50/LPX?' tight':''):'';
     const labs=`<span class="labs"><span class="lab">${esc(d.label||'Unlabelled')}</span>${tag}</span>`;
-    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${narrow}${xc}${shcls}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}${labs}</div></div>`;
+    const lpS=(d.lp?`--lx:${(d.lp.x*100).toFixed(1)}%;--ly:${(d.lp.y*100).toFixed(1)}%;--lw:${((1-d.lp.x)*100).toFixed(1)}%;--lf:1;`:'')+(d.ls?`--ls:${d.ls};`:'');
+    return `<div class="dev onshelf f-${t.draw} ${d.status}${ported}${d.lp?'':narrow}${xc}${shcls}${d.lp?' lpos':''}${S.sel===d.id?' sel':''}" data-id="${esc(d.id)}" style="${pos}${lws}${lpS}height:calc(var(--u) * ${Math.max(rk?0:.6,hu).toFixed(3)})" tabindex="0" role="button" ${aria} title="${esc(d.label)} · ${esc(t.name)}"><div class="face">${face(d)}${labs}</div></div>`;
   }
   const pos=rk?`top:calc(var(--u) * ${rk.size-(d.u+h-1)});`:'';
   const wd=m.std===10?(rk&&RW(rk)===WMM?' w10 ear':' w10'):'';
@@ -3473,7 +3475,7 @@ function snap3d(){
         if(isBatt(t)||t.cat==='ups'&&S.devices.some(b=>b.rack===d.rack&&b.u!=null&&b.status!=='remove'&&isBatt(T[b.type])&&battUps(b)===d))bk(battBox(d),'batt',1);
         if(pwOf(d)&&pwOf(d).t==='hw')bk(inletBox(d,0),'gland',1)}
       const eth=ethOf(d);
-      units.push({id:d.id,rack:r.id,label:d.label||t.name,lp:d.lp&&!m.shelf?d.lp:null,ls:d.ls&&!m.shelf?d.ls:1,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
+      units.push({id:d.id,rack:r.id,label:d.label||t.name,lp:d.lp||null,ls:d.ls||1,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,jacks,eth,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,peer:peers.has(d.id),deep:!!(deepOf(d)||{}).hard,ports,
@@ -3688,11 +3690,11 @@ function renderEditor(){
   ed.innerHTML=`<div class="uprev" style="--h:${h}" aria-hidden="true">${devHTML(d,false)}</div><div class="pos">${esc(t.name)} · ${h}U · ${pos}</div>
   ${info?`<p class="note" style="margin:0">${esc(info)}</p>`:''}${dp?`<p class="note warn" style="margin:0">${dp.hard?'Too deep':'Overhangs'}: ${esc(dp.msg)}.</p>`:''}
   <label class="f">${isPP?'Panel label (e.g. PP-01 Floor 1 east)':'Label'}<input id="ed-label" value="${esc(d.label)}" maxlength="40"></label>
-  ${!m.shelf?(lp=>`<div class="f lpos-ed"><span>Label position and size${d.lp?'':' <small>(auto)</small>'}</span>
+  ${(lp=>`<div class="f lpos-ed"><span>Label position and size${d.lp?'':' <small>(auto)</small>'}</span>
     <label class="lp-sl" title="Move the label left or right on the front">Across<input type="range" id="ed-lpx" min="0" max="95" step="1" value="${Math.round(lp.x*100)}"></label>
     <label class="lp-sl" title="Move the label up or down on the front">Up or down<input type="range" id="ed-lpy" min="0" max="100" step="1" value="${Math.round(100-lp.y*100)}"></label>
     <label class="lp-sl" title="Make the label bigger or smaller">Size<input type="range" id="ed-ls" min="50" max="250" step="5" value="${Math.round((d.ls||1)*100)}"><output id="ed-lsv">${Math.round((d.ls||1)*100)}%</output></label>
-    <button data-act="lpauto"${d.lp||d.ls?'':' disabled'} title="Put the label back where it fits best, at its usual size">Auto</button></div>`)(d.lp||{x:.02,y:.5}):''}
+    <button data-act="lpauto"${d.lp||d.ls?'':' disabled'} title="Put the label back where it fits best, at its usual size">Auto</button></div>`)(d.lp||{x:.02,y:.5})}
   <label class="f">Status<select id="ed-status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===d.status?' selected':''}>${v}</option>`).join('')}</select></label>
   ${(!d.on||isFloor(d))&&(!m.shelf||isFloor(d))?(v=>`<label class="f">${isFloor(d)?'Faces':'Fitted to'}<select id="ed-face">${(isFloor(d)?[['f','The front door'],['r','The rear door']]:[['f','Front rails, facing out'],['fi','Front rails, facing into the rack'],['r','Rear rails, facing out the back'],['ri','Rear rails, facing into the rack']]).map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}</select></label>`)(isFloor(d)?faceOf(d):faceOf(d)+(d.inw?'i':'')):''}
   ${clashOf(d)?`<p class="note warn" style="margin:0">Clash: ${esc(clashOf(d).msg)}.</p>`:''}

@@ -1,3 +1,7 @@
+## What's Changed in v2.10.6
+
+- **Label position and size now work for kit on a shelf** (front or rear of the rack), e.g. a Cisco 1921 or 887VA sitting on a shelf. Before, the control only showed for rack-mounted units.
+
 ## What's Changed in v2.10.5
 
 - **Resize a unit's label**: the Unit tab's **Label position and size** now has a **Size** slider (50% to 250%). Bigger labels are easier to read in the rack, in 3D Studio and on printouts; a label that runs out of room ends in "…". **Auto** puts both the position and the size back.
