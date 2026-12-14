@@ -900,17 +900,23 @@
 
   // --- Built-in Meraki MS150-48LP-4G (draw: 'switch', 52 ports: 0..47 RJ45 + 48..51 SFP) ---
   F['ms150'] = (function () {
-    var fw = 442.4, fh = 43.7, els = [];
-    els.push({ k: 'bar', x: 3, y: 39.8, w: 436.4, h: 1.0, col: '#78be20', r: 0.3 });
-    els.push({ k: 'logo', brand: 'meraki', x: 7, y: 20, w: 30, h: 12 });
-    els.push({ k: 'text', s: 'MS150-48LP', a: 'start', x: 7, y: 11, w: 36, h: 2.9, col: '#4a535d', op: 0.88 });
-    els.push({ k: 'led', x: 10, y: 5.5, w: 2.4, h: 2.4, col: 'green' });
-    els.push({ k: 'button', x: 17, y: 5.5, w: 2.0, h: 2.0, shape: 'pin' });
-    var ports = [];
-    for (var i = 0; i < 48; i++) ports.push({ i: i, kind: 'rj', poe: true, rear: false, side: 'r', grp: 0, gName: '' });
-    for (var j = 0; j < 4; j++) ports.push({ i: 48 + j, kind: 'sfp', poe: false, rear: false, side: 'r', grp: 1, gName: 'SFP' });
-    var laid = layoutPorts(ports, { x0: 48, x1: fw - 8, y0: 4.5, y1: fh - 5.5, fw: fw, fh: fh }, { prefer2Row: true, labelCol: '#4a535d' });
-    els = els.concat(laid.els);
+    // Drawn from the real front: three banks of 16 RJ45 (8 x 2, port 1 top, 2 below),
+    // the 4 SFP uplinks in one row bottom right, Cisco Meraki logo above them.
+    var fw = 442.4, fh = 43.7, els = [], pitch = 13.4, bank = 8 * pitch + 1.6, x0 = 23;
+    for (var b = 0; b < 3; b++) {
+      var bx = x0 + b * (bank + 4);
+      els.push({ k: 'frame', x: r2(bx), y: 7.4, w: r2(bank), h: 28.4, kind: 'rj' });
+      for (var c = 0; c < 8; c++) {
+        var px = r2(bx + 0.8 + c * pitch), n = b * 16 + c * 2;
+        els.push({ k: 'port', i: n, kind: 'rj', tab: 'up', x: px, y: 22, w: 12.7, h: 12.8, led: 2, poe: 1 });
+        els.push({ k: 'port', i: n + 1, kind: 'rj', tab: 'down', x: px, y: 8.4, w: 12.7, h: 12.8, led: 2, poe: 1 });
+      }
+    }
+    var sx = r2(x0 + 3 * bank + 2 * 4 + 6);
+    els.push({ k: 'frame', x: sx, y: 7.4, w: 58.4, h: 12.2, kind: 'sfp' });
+    for (var j = 0; j < 4; j++) els.push({ k: 'port', i: 48 + j, kind: 'sfp', tab: 'up', x: r2(sx + 0.8 + j * 14.2), y: 8.6, w: 13.4, h: 9.8 });
+    els.push({ k: 'logo', brand: 'meraki', x: r2(sx + 14), y: 24, w: 30, h: 11 });
+    els.push({ k: 'led', x: r2(sx + 52), y: 28, w: 2.4, h: 2.4, col: 'green' });
     return { fw: fw, fh: fh, ear: 20, finish: 'meraki', np: 52, els: els };
   })();
 

@@ -1,3 +1,7 @@
+## What's Changed in v2.10.7
+
+- **Meraki MS150-48LP-4G faceplate redrawn to match the real switch**: three banks of 16 RJ45 ports, the 4 SFP uplinks in one row bottom right with the Cisco Meraki logo above them, and no green bar. Port numbering is unchanged (1 on top, 2 below), so existing leads keep their ports.
+
 ## What's Changed in v2.10.6
 
 - **Label position and size now work for kit on a shelf** (front or rear of the rack), e.g. a Cisco 1921 or 887VA sitting on a shelf. Before, the control only showed for rack-mounted units.
