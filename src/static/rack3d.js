@@ -276,7 +276,7 @@ function paintFace(u, w, h) {
     g.restore();
     const text = String(u.label || u.model || '').trim();
     const obs = FS.els.map(e => ({ x: b.x0 + e.x * b.s, y: b.y0 + e.y * b.s, w: e.w * b.s, h: e.h * b.s, k: e.rear ? 'port' : e.k }));
-    if (text) paintLabel(g, text, w, h, s, obs, u.lp);
+    if (text) paintLabel(g, text, w, h, s, obs, u.lp, u.ls);
     const sc = u.status === 'keep' ? null : STATUS[u.status];
     if (sc) { const lw = Math.max(2, 1.1 * s); g.strokeStyle = sc; g.lineWidth = lw; if (u.status === 'maybe') g.setLineDash([4 * s, 2.5 * s]); g.strokeRect(lw / 2, lw / 2, c.width - lw, H - lw); g.setLineDash([]); }
     return c;
@@ -371,7 +371,7 @@ function paintFace(u, w, h) {
   }
 
   const text = String(u.label || u.model || '').trim();
-  if (text) paintLabel(g, text, w, h, s, ports, u.lp);
+  if (text) paintLabel(g, text, w, h, s, ports, u.lp, u.ls);
 
   const sc = u.status === 'keep' ? null : STATUS[u.status];
   if (sc) {
@@ -437,9 +437,10 @@ function paintCylFace(u, FS, rad, bodyH, footH) {
 }
 
 // fix: a name moved by hand ({x, y}: left edge and middle as fractions of the front, y from the top); else it goes where it fits
-function paintLabel(g, text, w, h, s, obs, fix) {
-  const margin = 3, left = w > 150 ? 9 : margin;
-  const fs0 = Math.min(h * 0.2, 7.5), fsMin = Math.min(fs0, 3.5);
+function paintLabel(g, text, w, h, s, obs, fix, size) {
+  const margin = 3, left = w > 150 ? 9 : margin, k = size > 0 ? size : 1;
+  // size: the user's label size (1 = usual), kept within the unit's height
+  const fs0 = Math.min(Math.min(h * 0.2, 7.5) * k, h / 1.6), fsMin = Math.min(fs0, 3.5 * k);
   const measure = (t, f) => { g.font = `600 ${f * s}px ${FONT}`; return g.measureText(t).width / s + f * 1.1; };
   const gapsIn = (list, y0, y1) => {
     const iv = list.filter(p => p.w > 0 && p.h > 0 && p.y < y1 && p.y + p.h > y0).map(p => [p.x - 1.5, p.x + p.w + 1.5]).sort((a, b) => a[0] - b[0]);
@@ -1159,7 +1160,7 @@ export function mount(el, bridge, opts = {}) {
       }
     } else {
       // Faceplate texture
-      const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${JSON.stringify(u.eth || null)}|${u.label}|${u.lp ? u.lp.x + ',' + u.lp.y : ''}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
+      const key = `face|${u.faceId || ''}|${(u.poeOff || []).join(',')}|${(u.usedSocks || []).join(',')}|${u.sock || ''}|${u.so || ''}|${JSON.stringify(u.tags || {})}|${JSON.stringify(u.labs || {})}|${JSON.stringify(u.eth || null)}|${u.label}|${u.lp ? u.lp.x + ',' + u.lp.y : ''}|${u.ls || 1}|${u.model}|${u.status}|${u.draw}|${w}|${fh}|` +
         (u.ports || []).map(p => `${p.x},${p.y},${p.w},${p.h},${p.sfp ? 1 : 0}${p.used ? 1 : 0}`).join(';');
       const map = tex(key, () => paintFace(u, w, fh));
       const fm = bm(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.24, roughness: 0.48, metalness: 0.25, ...DECAL }));

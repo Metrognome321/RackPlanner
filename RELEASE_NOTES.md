@@ -1,3 +1,7 @@
+## What's Changed in v2.10.5
+
+- **Resize a unit's label**: the Unit tab's **Label position and size** now has a **Size** slider (50% to 250%). Bigger labels are easier to read in the rack, in 3D Studio and on printouts; a label that runs out of room ends in "…". **Auto** puts both the position and the size back.
+
 ## What's Changed in v2.10.4
 
 - **Move a unit's label**: the Unit tab has a new **Label position** control. Drag **Across** and **Up or down** to put the label anywhere on the unit's front, for example off the logo, and the rack, 3D Studio and printouts all follow. The label keeps its full size wherever you put it. **Auto** puts it back where it fits best.
