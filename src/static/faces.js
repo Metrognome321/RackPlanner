@@ -1093,7 +1093,7 @@ window.RACK_FACES={
     var fw = +o.fw, fh = +o.fh, n = Math.max(1, o.n | 0), perRow = Math.max(1, o.perRow | 0 || 24);
     var rows = Math.ceil(n / perRow), inRow = Math.ceil(n / rows), band = Math.min(fh / rows, 43.7), k = band / 43.7;
     var y0 = (fh - band * rows) / 2, jw = 13.6, pitch = inRow <= 8 ? 19 : 16;
-    var blk = fw > 300 && inRow > 6 ? 6 : 0, gap = blk ? 6 : 0, nb = blk ? Math.ceil(inRow / blk) - 1 : 0;
+    var blk = fw > 300 && inRow > 8 ? 8 : 0, gap = blk ? 10 : 0, nb = blk ? Math.ceil(inRow / blk) - 1 : 0;
     var room = fw - 30, span = (inRow - 1) * pitch + jw + nb * gap;
     if (span > room) {   // too many for the width: close them up (never so far that they touch)
       var f = Math.max((inRow * (jw + 0.8)) / span, room / span);

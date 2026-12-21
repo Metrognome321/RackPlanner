@@ -1,3 +1,7 @@
+## What's Changed in v2.10.12
+
+- **Patch panels grouped in blocks of 8**: generic 24- and 48-port patch panels now show their jacks in three blocks of eight (1-8, 9-16, 17-24) with a wider gap between blocks, matching common panels. Port numbering is unchanged.
+
 ## What's Changed in v2.10.11
 
 - **Pass-through holes on the Panduit NMF2 in 3D**: the cable manager is now a hollow box whose back plate has two equal round holes, evenly spaced across the width (see them from the rear, or with X-Ray). Catalogue items get a new `pass` field (number of holes) when their notes mention pass-through holes.
