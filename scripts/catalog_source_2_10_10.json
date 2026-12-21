@@ -1,0 +1,24 @@
+{
+ "note": "Added in v2.10.10: Panduit NMF2 finger cable manager.",
+ "devices": [
+  {
+   "vendor": "Panduit",
+   "model": "NetManager NMF2 2U horizontal cable manager, front fingers",
+   "sku": "NMF2",
+   "category": "cable-manager",
+   "family": "19in cable management",
+   "mount": "19in",
+   "heightU": 2,
+   "widthMm": 483,
+   "heightMm": 89,
+   "depthMm": 157,
+   "mountOptions": "19in rack.",
+   "ports": [],
+   "poeBudgetW": 0,
+   "maxPowerW": 0,
+   "confidence": "high",
+   "notes": "High capacity, single-sided: black plastic fingers on the front with a hinged cover, and pass-through holes to the rear. 3.5 x 19 x 6.2 in overall.",
+   "sourceUrl": "https://panduit.com/en/products/cabinets-thermal-management-racks-enclosures/cable-managers-accessories/horizontal-cable-managers/nmf2.html"
+  }
+ ]
+}

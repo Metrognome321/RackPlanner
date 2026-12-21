@@ -1,3 +1,7 @@
+## What's Changed in v2.10.10
+
+- **Panduit NMF2 added to the library** (Brush panels and cable managers): 2U black plastic finger cable manager, front fingers, rear pass-through holes, 157 mm deep.
+
 ## What's Changed in v2.10.9
 
 - **MX85 faceplate measured from a straight-on photo**: USB and MGMT sit low with their labels, the WAN (SFP, GbE) and LAN (GbE, SFP) headings and port numbers 1-14 are printed as on the unit, the three status LEDs are labelled, and the Cisco logo is on the right. Port numbering is unchanged.
