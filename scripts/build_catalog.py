@@ -556,6 +556,10 @@ def derive(d, ov, rack_kits):
                 item['hooks'] = int(m.group(1))
         else:
             draw = 'mgr'
+            # rear pass-through holes (2.10.11): drawn as round holes in the back plate in 3D
+            m = re.search(r'(?:(\d+)\s+)?pass-?through holes', txt, re.I)
+            if m:
+                item['pass'] = int(m.group(1)) if m.group(1) and 1 <= int(m.group(1)) <= 6 else 2
     elif cat == 'shelf':
         draw = 'shelf'
     elif cat == 'blanking':
@@ -638,7 +642,7 @@ def tidy(x):
     return int(x) if float(x).is_integer() else round(float(x), 1)
 
 
-FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'c19', 'uk', 'hooks',
+FIELD_ORDER = ['id', 'b', 'cat', 'name', 'sku', 'fam', 'draw', 'pre', 'role', 'groups', 'ports', 'so', 'c19', 'uk', 'hooks', 'pass',
                'mounts', 'shelf', 'dep', 'poe', 'poeN', 'watts', 'pw', 'stack', 'meraki', 'note', 'eol', 'old']
 
 PW_TYPES = {'c14', 'c16', 'c20', 'c8', 'c6', 'dc', 'usbc', 'poe', 'dcin', 'uk', 'c14p', 'c20p', 'us', 'hw', 'none'}

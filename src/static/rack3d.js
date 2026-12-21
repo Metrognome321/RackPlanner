@@ -1015,6 +1015,19 @@ export function mount(el, bridge, opts = {}) {
       const t = SHELF_T, zl = rear ? z1 - t : z0, zb = rear ? z0 : z1 - t;
       parts.push([x, x + w, y, y + t, z0, z1], [x, x + w, y, y + fh, zl, zl + t], [x, x + w, y, y + fh * 0.6, zb, zb + t],
         [x, x + t, y, y + 8, z0, z1], [x + w - t, x + w, y, y + 8, z0, z1]);
+    } else if (u.draw === 'mgr' && u.pass > 0) {
+      // Finger cable manager with rear pass-through holes (2.10.11): a hollow box, open at the fingers,
+      // with a back plate at the rails cut by equal round holes spaced evenly across the width.
+      const t = 2.5;
+      parts.push([x, x + w, y, y + t, z0, z1], [x, x + w, y + h - t, y + h, z0, z1], [x, x + t, y, y + h, z0, z1], [x + w - t, x + w, y, y + h, z0, z1]);
+      const n = Math.min(6, Math.round(u.pass)), bz = lookR ? z0 : z1 - t;
+      const r = Math.min(h * 0.3, w / (n + 1) * 0.35), sh = new THREE.Shape();
+      sh.moveTo(0, 0); sh.lineTo(w, 0); sh.lineTo(w, h); sh.lineTo(0, h); sh.lineTo(0, 0);
+      for (let i = 1; i <= n; i++) { const hp = new THREE.Path(); hp.absarc(w * i / (n + 1), h / 2, r, 0, Math.PI * 2, true); sh.holes.push(hp); }
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 20 });
+      const plate = new THREE.Mesh(geo, bodyMat);
+      plate.position.set(x, y, -(bz + t));
+      plate.userData.unitId = u.id; ug.add(plate); picks.push(plate);
     } else parts.push([x, x + w, y, y + h, z0, z1]);
 
     const cutMat = rel && rel.holes.length ? (() => { const a = Array(6).fill(bodyMat); a[lookR ? 5 : 4] = R.none; return a; })() : null;

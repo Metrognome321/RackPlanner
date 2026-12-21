@@ -1,3 +1,7 @@
+## What's Changed in v2.10.11
+
+- **Pass-through holes on the Panduit NMF2 in 3D**: the cable manager is now a hollow box whose back plate has two equal round holes, evenly spaced across the width (see them from the rear, or with X-Ray). Catalogue items get a new `pass` field (number of holes) when their notes mention pass-through holes.
+
 ## What's Changed in v2.10.10
 
 - **Panduit NMF2 added to the library** (Brush panels and cable managers): 2U black plastic finger cable manager, front fingers, rear pass-through holes, 157 mm deep.

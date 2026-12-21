@@ -1487,6 +1487,7 @@ const CAT=window.RACK_CATALOG&&Array.isArray(window.RACK_CATALOG.items)?window.R
     if(it.meraki)t.meraki=1;
     if(it.pw&&typeof it.pw==='object')t.pw=it.pw;// power inlet (2.7), checked by cleanPw below
     if(t.draw==='hook'&&+it.hooks>=1&&+it.hooks<=12)t.hooks=+it.hooks;
+    if(t.draw==='mgr'&&+it.pass>=1&&+it.pass<=6)t.pass=+it.pass;// rear pass-through holes (2.10.11)
     if(t.draw==='net'){const g=cleanGroups(it.groups);if(!g.length)continue;
       // keep each group's capabilities: cap (text), pc (per-port [from,to,text,poe?]) and poe (every port gives PoE)
       g.forEach(x=>{const o=(it.groups||[]).find(y=>y&&y.id===x.id);if(!o)return;if(typeof o.cap==='string')x.cap=o.cap.slice(0,80);
@@ -3475,7 +3476,7 @@ function snap3d(){
         if(isBatt(t)||t.cat==='ups'&&S.devices.some(b=>b.rack===d.rack&&b.u!=null&&b.status!=='remove'&&isBatt(T[b.type])&&battUps(b)===d))bk(battBox(d),'batt',1);
         if(pwOf(d)&&pwOf(d).t==='hw')bk(inletBox(d,0),'gland',1)}
       const eth=ethOf(d);
-      units.push({id:d.id,rack:r.id,label:d.label||t.name,lp:d.lp||null,ls:d.ls||1,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
+      units.push({id:d.id,rack:r.id,label:d.label||t.name,lp:d.lp||null,ls:d.ls||1,model:t.name,draw:t.draw,status:d.status,face:faceOf(d),look:lookOf(d),hooks:t.draw==='hook'?hooksOf(d):undefined,pass:t.draw==='mgr'&&t.pass&&!m.shelf?t.pass:undefined,x:ox(d,r),w:f.fw,y:baseY(d),h:bd?bd.h:m.shelf?t.shelf.h:m.h*MMU,
         watts:wattsOf(d),so:t.so,sock:t.sock,usedSocks,inlets:ins,jacks,eth,
         ...(bd?{ears:{x:XO(d,r),w:bd.sw,y:(d.u-1)*MMU,h:bd.hm}}:{}),
         d:tdep(t)||null,onShelf:!!d.on&&!isFloor(d),sel:S.sel===d.id,peer:peers.has(d.id),deep:!!(deepOf(d)||{}).hard,ports,
