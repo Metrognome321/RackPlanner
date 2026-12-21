@@ -1,3 +1,7 @@
+## What's Changed in v2.10.13
+
+- **Label every port of a patch panel at once**: select a panel and, on the Unit tab, type the first port's label in **Label every port** (e.g. 01/025). The last number counts up across the panel and keeps its leading zeros (01/025 to 01/048). The box suggests the next number after the nearest labelled panel above, and **Clear labels** removes them. One undo puts it back.
+
 ## What's Changed in v2.10.12
 
 - **Patch panels grouped in blocks of 8**: generic 24- and 48-port patch panels now show their jacks in three blocks of eight (1-8, 9-16, 17-24) with a wider gap between blocks, matching common panels. Port numbering is unchanged.

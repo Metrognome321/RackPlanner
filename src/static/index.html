@@ -381,6 +381,7 @@ svg.leads .cmt.bar{fill:#2a3540;stroke:#8aa0ae}
 .pwr{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:4px 8px;align-items:center;margin:4px 0}.pwr .note{grid-column:2;margin:0;font-size:12px}
 .pwr select{min-width:0;width:100%}.pwk{font-size:12px}#pwsum h3{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
 .rkf.pwf{display:grid;grid-template-columns:1fr;gap:6px}.pwf select{width:100%}
+.rkf.pplab{grid-template-columns:1fr;gap:8px}.pplab .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pins{position:absolute;inset:0;pointer-events:none}.pins i{position:absolute;pointer-events:auto;background:#0d0f12;border:1px solid #6b7480;border-radius:2px;display:flex;align-items:center;justify-content:center;font:600 calc(var(--u,30px)*.2)/1 var(--mono);color:#aab3bd;font-style:normal;overflow:hidden;white-space:nowrap}
 .pins i.on{border-color:#5fd38a;color:#5fd38a;box-shadow:0 0 6px #5fd38a55}
 .lt td,.lt th{white-space:nowrap}
@@ -3764,8 +3765,24 @@ function panelView(d){
     :`<button class="bp${hot}" data-bp="${i}" title="Port ${i+1}: unused" aria-label="Port ${i+1}, unused">${i+1}</button>`}
   const used=Object.keys(ports).map(Number).filter(i=>PT[ports[i].t]).sort((a,b)=>a-b);
   const list=used.length?`<table class="plist"><thead><tr><th>Port</th><th>Feeds</th><th>Port label</th></tr></thead><tbody>${used.map(i=>`<tr><td>${i+1}</td><td><span class="dot" style="--c:${PT[ports[i].t].c}"></span>${esc(PT[ports[i].t].n)}</td><td>${esc(ports[i].note||'')}</td></tr>`).join('')}</tbody></table>`:'<p class="note" style="margin:0">No ports mapped on this panel yet. Click a port to set it.</p>';
-  return `<div class="pos">${esc(d.label||'Panel')} · ${used.length} of ${n} ports in use</div><div class="bigpp">${b}</div>${list}`;
+  return `<div class="pos">${esc(d.label||'Panel')} · ${used.length} of ${n} ports in use</div><div class="bigpp">${b}</div>${list}`+ppLabBox(d);
 }
+// Label every port of a patch panel in one go (2.10.13): the first label counts up through the panel, keeping its
+// leading zeros (01/025 -> 01/026 ... 01/048). The last number in the text is the one that counts.
+function seqLab(first,k){const s=String(first),m=/(\d+)(?!.*\d)/.exec(s);if(!m)return (s+' '+(k+1)).slice(0,60);
+  const v=String(+m[1]+k).padStart(m[1].length,'0');return (s.slice(0,m.index)+v+s.slice(m.index+m[1].length)).slice(0,60)}
+// suggest where this panel starts: one on from the last label of the nearest labelled patch panel above it
+function ppNext(d){const own=(d.ports||{})[0];if(own&&own.note)return own.note;if(d.u==null)return '';
+  const up=S.devices.filter(o=>o!==d&&o.rack===d.rack&&o.u!=null&&o.u>d.u&&T[o.type].draw==='patch').sort((a,b)=>a.u-b.u);
+  for(const o of up){const n=T[o.type].ports,v=(o.ports||{})[n-1];if(v&&v.note&&/\d/.test(v.note))return seqLab(v.note,1)}return ''}
+function ppLabPrev(d,first){const n=T[d.type].ports;return first?`Port 1 ${seqLab(first,0)} … port ${n} ${seqLab(first,n-1)}`:'Type the first label, e.g. 01/001'}
+function ppLabBox(d){const f=ppNext(d);return `<fieldset class="rkf pplab"><legend>Label every port</legend>
+  <label class="f">First port's label<input id="pp-first" value="${esc(f)}" maxlength="60" placeholder="e.g. 01/001" title="The last number counts up port by port, keeping its leading zeros"></label>
+  <p class="note" id="pp-prev" style="margin:0">${esc(ppLabPrev(d,f))}</p>
+  <div class="tools t1"><button data-act="pplabel" title="Write a label on every port of this panel, counting up from the first">Label all ports</button><button data-act="ppclear" title="Take the labels off every port of this panel">Clear labels</button></div></fieldset>`}
+function ppLabelAll(d,first,clear){const n=T[d.type].ports;snap();d.ports=d.ports||{};
+  for(let i=0;i<n;i++){const v=d.ports[i]||(d.ports[i]={});if(clear)delete v.note;else v.note=seqLab(first,i);if(!cleanPort(v))delete d.ports[i]}
+  render();toast(clear?`Labels cleared on ${d.label}`:`${d.label}: ports labelled ${seqLab(first,0)} to ${seqLab(first,n-1)}`)}
 function renderKey(){
   $('#keyed').innerHTML=S.key.map(k=>`<div class="krow" data-k="${esc(k.id)}"><input type="color" value="${k.c}" data-f="c" aria-label="Colour for ${esc(k.n)}"><input value="${esc(k.n)}" data-f="n" maxlength="30" aria-label="Device type name"><label class="chk"><input type="checkbox" data-f="poe"${k.poe?' checked':''}>PoE</label><span class="tr"><i></i></span><b>0</b><button data-kdel aria-label="Remove ${esc(k.n)} from the key" title="Remove ${esc(k.n)} from the key" class="x"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`).join('')||'<p class="note" style="margin:0">No device types yet. Add one to start colouring ports.</p>';
   renderCounts();
@@ -4776,6 +4793,8 @@ $('#ed').addEventListener('input',e=>{if(e.target.id!=='ed-ls')return;const d=by
 $('#ed').addEventListener('input',e=>{if(e.target.id==='ed-lpx'||e.target.id==='ed-lpy'){const d=byId(S.sel);if(!d)return;
   d.lp=lpClean({x:+$('#ed-lpx').value/100,y:1-$('#ed-lpy').value/100});const pv=$('#ed .uprev');if(pv)pv.innerHTML=devHTML(d,false);
   const b=$('#ed [data-act="lpauto"]');if(b)b.disabled=false;const au=$('#ed .lpos-ed small');if(au)au.remove();renderRack();save()}});
+$('#ed').addEventListener('input',e=>{if(e.target.id!=='pp-first')return;const d=byId(S.sel),o=$('#pp-prev');if(d&&o)o.textContent=ppLabPrev(d,e.target.value.trim())});
+$('#ed').addEventListener('keydown',e=>{if(e.target.id==='pp-first'&&e.key==='Enter'){e.preventDefault();const b=$('#ed [data-act="pplabel"]');if(b)b.click()}});
 $('#ed').addEventListener('input',e=>{if(e.target.id==='ed-label'){const d=byId(S.sel);if(d){d.label=e.target.value.slice(0,40);renderRack();renderTray();save()}}});
 // power: a socket picked for an inlet (Unit or Power tab), or the number of power supplies fitted
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-pw]');
@@ -4812,6 +4831,8 @@ $('#ed').addEventListener('click',e=>{
   if(bp){const r=bp.getBoundingClientRect();openPicker(S.sel,Number(bp.dataset.bp),r.left,r.bottom);return}
   const a=e.target.closest('[data-act]');if(!a)return;const d=byId(S.sel);if(!d)return;const act=a.dataset.act;
   if(act==='lpauto'){snap();delete d.lp;delete d.ls;renderRack();renderEditor();save();return}
+  if(act==='pplabel'){const f=($('#pp-first').value||'').trim();if(!f){toast('Type the first port\'s label first');$('#pp-first').focus();return}ppLabelAll(d,f);return}
+  if(act==='ppclear'){ppLabelAll(d,'',true);return}
   if(act==='up')moveBy(d,1);
   else if(act==='down')moveBy(d,-1);
   else if(act==='hup')moveBy(d,1/3);

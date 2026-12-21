@@ -138,10 +138,13 @@ library; everything else keeps the plain drawing.
 Patch panels and PDUs of any brand are drawn the same way, to scale, in the front, rear, 3D and printed views:
 
 - **Patch panels** have black keystone jacks, each with a label strip above and its number below. A port's strip
-  takes the colour of what it feeds, so you can see the map at a glance. 19" panels group their jacks in sixes.
+  takes the colour of what it feeds, so you can see the map at a glance. 19" panels group their jacks in eights.
   To write on a strip, click the port and type in **Port label**: the label shows on the strip (shortened if it's
   long) in the flat views, 3D and print. The back of a panel, in the Rear view, has the same numbers under its
   rear jacks.
+  To label a whole panel at once, select it and use **Label every port** on the Unit tab: type the first port's
+  label (e.g. 01/025) and its last number counts up across the panel, keeping leading zeros (01/025 to 01/048).
+  The box suggests the number after the last label on the nearest labelled panel above.
 - **UPS units** show their sockets on the back panel in the Rear view: the UK SRT 6 kVA has IEC C13 and C19
   sockets, and the built-in "UPS 2U" has UK sockets.
 - **PDUs** show their real sockets: UK sockets, IEC (C13) sockets, or DC jacks on a low-voltage strip, as many as
